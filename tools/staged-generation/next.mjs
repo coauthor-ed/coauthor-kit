@@ -30,7 +30,9 @@
  *   node next.mjs --run-export <destDir>                 validate + export (no agent needed)
  *   node next.mjs --bank ...                              same flags, Bank track (BANK-PLAN.md
  *                                                          / questions/bank/ / banks/) instead
- *                                                          of the lesson track
+ *                                                          of the lesson track: B1 plan, B2 write,
+ *                                                          B2-verify answer check (BANK-VERIFY.md),
+ *                                                          B3 assemble
  */
 
 import {
@@ -44,6 +46,10 @@ import { familyForStubText } from './lib/families.mjs';
 import { lookCap } from './lib/lookCap.mjs';
 import { directionsFor, loadNotes } from '../operator/lib/notes.mjs';
 import { bundleNotes } from './lib/bundleProfile.mjs';
+import { bankFamily, bankDocsName, typeDocLines, typeExamples } from './lib/bankFamily.mjs';
+import { readVerifyLedger, isVerified } from './lib/bankVerify.mjs';
+import { approvedButUnclosed, bankCloseCmd } from '../operator/lib/bankGuard.mjs';
+import { csPlanIssues, bankNotesIssue } from './lib/bankPlan.mjs';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 
@@ -141,7 +147,13 @@ const HELP = `staged-generation prompt assistant
                           questions one pass writes (default: 15). Never splits
                           a single topicId's own run of questions across two
                           passes - a topic with more planned questions than the
-                          cap still goes in one pass, whole.
+                          cap still goes in one pass, whole. The same batches
+                          are used for B2-verify.
+  Bank stages: B1 plan, B2 write, B2-verify (a fresh agent re-solves each written
+                          question, fixes the key/values/units, marks it in
+                          courses/<b>/BANK-VERIFY.md via tools/blind-solve.mjs mark),
+                          B3 assemble (only when every planned question is written
+                          and verified, and none is parked).
   Output: one line per run - "Read START-HERE.md and follow it. Stage: .. Bundle: ..
   Target: .." - paste it into a fresh session. START-HERE.md routes the agent to
   briefs/<stage>.md. Stage 3 runs as passes, each a fresh subagent on one scene (build, then sanity only if
@@ -276,10 +288,10 @@ function findSourceCandidate(repoDir, bundleId, part = null) {
 function parseLessonList(outlineText) {
   const sectionStart = outlineText.indexOf('## Lesson list');
   const section = sectionStart >= 0 ? outlineText.slice(sectionStart) : outlineText;
-  const strict = [...section.matchAll(new RegExp(`^- (${LESSON_ID_SRC}) — (.+?) \\(\\d+ slides?\\)\\s*$`, 'gm'))];
+  const strict = [...section.matchAll(new RegExp(`^- (${LESSON_ID_SRC}) \\u2014 (.+?) \\(\\d+ slides?\\)\\s*$`, 'gm'))];
   const matches = strict.length > 0
     ? strict
-    : [...section.matchAll(new RegExp(`^-\\s*(${LESSON_ID_SRC})\\s*[—–-]\\s*(.+?)(?:\\s*\\(\\d+\\s*slides?\\))?\\s*$`, 'gm'))];
+    : [...section.matchAll(new RegExp(`^-\\s*(${LESSON_ID_SRC})\\s*[\\u2014\\u2013-]\\s*(.+?)(?:\\s*\\(\\d+\\s*slides?\\))?\\s*$`, 'gm'))];
   return matches.map((m) => ({ id: m[1], title: m[2].trim() }));
 }
 
@@ -293,15 +305,28 @@ function lessonsForBundle(bundleDir, part = null) {
 // own `## Question list` section (docs/question-bank-generation.md): one
 // line per planned question, `- <id> - <type> - <topicId> - <difficulty>`.
 function parseQuestionList(planText) {
-  const sectionStart = planText.indexOf('## Question list');
+  const sectionStart = planText.search(/^##\s*Question list\b/im);
   const section = sectionStart >= 0 ? planText.slice(sectionStart) : planText;
-  const strict = [...section.matchAll(/^- (\S+) - (\S+) - (\S+) - (easy|medium|hard|olympiad)\s*$/gm)];
+  // Optional 5th field: the practice tag (daily|weekly|test). Captured loosely so a mistyped tag still keeps the line
+  // in the plan; detectBankState reports it (badPracticeTags).
+  const strict = [...section.matchAll(/^- (\S+) - (\S+) - (\S+) - (easy|medium|hard|olympiad)(?: - (\S+))?\s*$/gm)];
   const matches = strict.length > 0
     ? strict
-    : [...section.matchAll(/^-\s*(\S+)\s*[—–-]\s*(\S+)\s*[—–-]\s*(\S+)\s*[—–-]\s*(easy|medium|hard|olympiad)\s*$/gm)];
+    : [...section.matchAll(/^-\s*(\S+)\s*[\u2014\u2013-]\s*(\S+)\s*[\u2014\u2013-]\s*(\S+)\s*[\u2014\u2013-]\s*(easy|medium|hard|olympiad)(?:\s*[\u2014\u2013-]\s*(\S+))?\s*$/gm)];
+  // table: the plan line's intent (next line) asks for a table (P-083: a maths writer then fetches doc 8.1)
+  const intentOf = (m) => { const rest = section.slice(m.index + m[0].length).replace(/^\r?\n/, ''); const l = rest.split(/\r?\n/, 1)[0] || ''; return /^\s+intent:/.test(l) ? l : ''; };
   return matches.map((m) => ({
-    id: m[1], type: m[2], topicId: m[3], difficulty: m[4],
+    id: m[1], type: m[2], topicId: m[3], difficulty: m[4], practice: m[5] || null, ...(/\btables?\b/i.test(intentOf(m)) ? { table: true } : {}),
   }));
+}
+
+// Practice tag of a plan line or bank entry: the explicit tag, else daily for easy/medium, weekly for hard/olympiad.
+const PRACTICE_TAGS = ['daily', 'weekly', 'test'];
+function practiceOf(q) {
+  return q.practice || (/^(hard|olympiad)$/.test(q.difficulty || '') ? 'weekly' : 'daily');
+}
+function badPracticeTags(questions) {
+  return questions.filter((q) => q.practice && !PRACTICE_TAGS.includes(q.practice));
 }
 
 // Stage B2's work-splitting unit: accumulate consecutive same-topicId runs
@@ -390,7 +415,10 @@ function staleParts(noteText) {
 
 // Scenes the operator parked (orchestrate.mjs --park): never offered, listed as blocked. Key "<lesson>/<Scene>" -> reason.
 let PARKED = {};
-function setParked(map) { PARKED = map || {}; }
+// Values are reasons (orchestrate) or { reason, t } records (the file itself): both are accepted.
+function setParked(map) { PARKED = Object.fromEntries(Object.entries(map || {}).map(([k, v]) => [k, v && typeof v === 'object' ? String(v.reason || '') : String(v)])); }
+// Bank track keys in the same file: b1:plan, b3:assemble, b2:<question id>, b2-verify:<question id>.
+const BANK_KEY_RE = /^(b1|b2|b2-verify|b3|b4):/;
 // Per-bundle, like orchestrate.mjs: build/scratch/<bundle>/orchestrate-parked.json. No bundle resolved: nothing parked.
 const parkedFile = (repoDir, bundleId) => path.join(repoDir, 'build', 'scratch', bundleId, 'orchestrate-parked.json');
 function loadParked(repoDir, bundleId) {
@@ -675,8 +703,14 @@ function detectBankState(repoDir, bundleId, batchSize = 15) {
 
   // v1 scope: one bank per bundle, mirroring "one module per bundle" on the
   // lesson track - multiple banks per bundle is an explicit non-goal.
+  let assembled = false;
   if (existsSync(banksDir) && readdirSync(banksDir).some((f) => f.endsWith('.json'))) {
-    return { stage: 'done', bundleDir };
+    // every stage logs itself: a bank index without a "## Stage B3" section was not written by Stage B3 (P-017)
+    const log3 = existsSync(path.join(bundleDir, 'GENERATION-LOG.md')) ? readFileSync(path.join(bundleDir, 'GENERATION-LOG.md'), 'utf8') : '';
+    if (!/^##\s*Stage B3\b/im.test(log3)) return { stage: 'error', bundleDir, reason: 'banks/ has a bank index but GENERATION-LOG.md has no "## Stage B3" section: Stage B3 must log its run (briefs/bank3-assemble.md step 4).' };
+    // assembled: B4 (spot check, agent) and B5 (close, script) follow; a bank closed before P-080 (approved + registered) is done
+    if (!existsSync(planPath) || bankClosed(bundleDir, log3)) return { stage: 'done', bundleDir };
+    assembled = true;
   }
 
   if (!existsSync(planPath)) {
@@ -707,25 +741,132 @@ function detectBankState(repoDir, bundleId, batchSize = 15) {
       reason: 'BANK-PLAN.md exists but no "## Question list" entries could be parsed - check the format against briefs/bank1-plan.md.',
     };
   }
-
-  const questionsDir = path.join(bundleDir, 'questions', 'bank');
-  const hasQuestion = (q) => existsSync(path.join(questionsDir, `${q.id}.json`));
-  const missing = questions.filter((q) => !hasQuestion(q));
-  if (missing.length > 0) {
-    // allMissing is for status reporting across the whole plan; nextBatch
-    // (see batchMissingQuestions) drives the actual B2 prompt.
+  const badTags = badPracticeTags(questions);
+  if (badTags.length > 0) {
     return {
-      stage: 'b2', bundleDir, allMissing: missing, nextBatch: batchMissingQuestions(missing, batchSize),
+      stage: 'error',
+      bundleDir,
+      reason: `BANK-PLAN.md Question list: practice tag must be daily, weekly or test: ${badTags.map((q) => `${q.id} "${q.practice}"`).join(', ')}.`,
     };
   }
 
-  return { stage: 'b3', bundleDir };
+  // every stage logs its section (P-015: runs skipped B1/B2 log sections); a missing one stops the track here
+  const genLog = existsSync(path.join(bundleDir, 'GENERATION-LOG.md')) ? readFileSync(path.join(bundleDir, 'GENERATION-LOG.md'), 'utf8') : '';
+  if (!/^##\s*Stage B1\b/im.test(genLog)) {
+    return { stage: 'error', bundleDir, reason: 'BANK-PLAN.md exists but GENERATION-LOG.md has no "## Stage B1" section: Stage B1 must log its plan (briefs/bank1-plan.md step 7) before Stage B2 starts.' };
+  }
+  // P-087: plan-only defects (cs ids, Bank notes) stop the track at B1, not at B3 after the whole bank is written
+  {
+    const planText = readFileSync(planPath, 'utf8');
+    const issues = [...csPlanIssues(planText), ...[bankNotesIssue(bundleDir, planText)].filter(Boolean)];
+    if (issues.length) return { stage: 'error', bundleDir, planDefect: true, reason: `BANK-PLAN.md plan check (bank-lint --plan): ${issues.map((i) => `${i.rule} ${i.id ? `${i.id}: ` : ''}${i.text}`).join('; ')}. Fix BANK-PLAN.md (Stage B1 / the operator), then run again.` };
+  }
+  const questionsDir = path.join(bundleDir, 'questions', 'bank');
+  const hasQuestion = (q) => existsSync(path.join(questionsDir, `${q.id}.json`));
+  // A parked question (b2:<id> or b2-verify:<id>, orchestrate.mjs --park) is neither written nor verified by any unit,
+  // and B3 waits for it (like Stage 4 waits for parked scenes).
+  const parkKey = (q) => (PARKED[`b2:${q.id}`] !== undefined ? `b2:${q.id}` : PARKED[`b2-verify:${q.id}`] !== undefined ? `b2-verify:${q.id}` : null);
+  const parked = questions.filter(parkKey).map((q) => ({ ...q, key: parkKey(q), reason: PARKED[parkKey(q)] }));
+  const parkedIds = new Set(parked.map((q) => q.id));
+  const ledger = readVerifyLedger(bundleDir);
+  const missing = questions.filter((q) => !parkedIds.has(q.id) && !hasQuestion(q));
+  const unverified = questions.filter((q) => !parkedIds.has(q.id) && hasQuestion(q) && !isVerified(bundleDir, q.id, ledger));
+  const counts = { planned: questions.length, written: questions.filter(hasQuestion).length, verified: questions.filter((q) => hasQuestion(q) && isVerified(bundleDir, q.id, ledger)).length, parked: parked.length, missing: missing.length, unverified: unverified.length };
+  const common = { bundleDir, questions, parked, unverified, counts };
+  if (missing.length > 0) {
+    // allMissing is for status reporting across the whole plan; nextBatch
+    // (see batchMissingQuestions) drives the actual B2 prompt. Written questions
+    // still to verify ride along (--units offers them in the same round).
+    return { stage: 'b2', ...common, allMissing: missing, nextBatch: batchMissingQuestions(missing, batchSize) };
+  }
+  if (unverified.length > 0) return { stage: 'b2-verify', ...common, nextBatch: batchMissingQuestions(unverified, batchSize) };
+  if (parked.length > 0) return { stage: 'b3-blocked', ...common };
+  // B3 assembles only files the plan names and B2-verify marked at their current hash
+  const plannedIds = new Set(questions.map((q) => q.id));
+  const extra = existsSync(questionsDir) ? readdirSync(questionsDir).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, '')).filter((id) => !plannedIds.has(id)) : [];
+  if (extra.length > 0) {
+    return { stage: 'error', ...common, reason: `questions/bank has ${extra.length} file(s) the plan does not name (${extra.slice(0, 8).join(', ')}): add each to BANK-PLAN.md's Question list (it is then verified) or remove it; B3 assembles only planned, verified files.` };
+  }
+  if (!/^##\s*Stage B2\b/im.test(genLog)) {
+    return { stage: 'error', ...common, reason: `every question is written and verified, but GENERATION-LOG.md has no "## Stage B2" section: log it with node tools/log.mjs add --bundle ${bundleId} --stage "B2 - Bank questions" (briefs/bank2-questions.md step 6) before Stage B3.` };
+  }
+  if (assembled) {
+    // B4 logs its section; a wrong key it finds reopens that topic (blind-solve reopen), which shows as b2-verify above
+    if (!/^##\s*Stage B4\b/im.test(genLog)) return { stage: 'b4', ...common, parkedB4: PARKED['b4:check'] !== undefined ? PARKED['b4:check'] : null };
+    return { stage: 'b5', ...common };
+  }
+  return { stage: 'b3', ...common, parkedB3: PARKED['b3:assemble'] !== undefined ? PARKED['b3:assemble'] : null };
 }
+
+// A bank is closed when Stage B5 logged it (tools/staged-generation/bank-close.mjs), or (banks closed by hand before
+// P-080) its index is human-approved and a static manifest.json, if any, lists it.
+function bankClosed(bundleDir, genLog) {
+  if (/^##\s*Stage B5\b/im.test(genLog)) return true;
+  const banksDir = path.join(bundleDir, 'banks');
+  const idx = readdirSync(banksDir).filter((f) => f.endsWith('.json'));
+  let man = null;
+  try { man = JSON.parse(readFileSync(path.join(bundleDir, 'manifest.json'), 'utf8')); } catch { man = null; }
+  return idx.length > 0 && idx.every((f) => {
+    let j = null;
+    try { j = JSON.parse(readFileSync(path.join(banksDir, f), 'utf8')); } catch { return false; }
+    return j?.authoring?.status === 'human-approved' && (!man || (Array.isArray(man.banks) && man.banks.includes(`banks/${f}`)));
+  });
+}
+
+// Unit id of a B2 / B2-verify batch: <tag>:<first>..<last> when the batch is a contiguous run of the plan, else the
+// comma list. Both are what orchestrate.mjs --park accepts; it stores one key per question id (batches shift as
+// questions get written, question ids do not).
+function bankBatchId(tag, batch, questions) {
+  const pos = new Map(questions.map((q, i) => [q.id, i]));
+  const ids = batch.map((q) => q.id);
+  if (ids.length === 1) return `${tag}:${ids[0]}`;
+  const contiguous = ids.every((id, i) => i === 0 || pos.get(id) === pos.get(ids[i - 1]) + 1);
+  return `${tag}:${contiguous ? `${ids[0]}..${ids[ids.length - 1]}` : ids.join(',')}`;
+}
+
+// --park / --unpark for the bank track: a unit id (b1:plan, b3:assemble, b2:<id>[,<id>|..<id>],
+// b2-verify:<same>) -> the keys to store, one per question. { keys } or { error }.
+function bankParkKeys(repoDir, bundleId, spec) {
+  const m = /^(b1|b2|b2-verify|b3|b4):(.+)$/.exec(String(spec || ''));
+  if (!m) return { error: 'a bank unit id is b1:plan, b3:assemble, b4:check, b2:<id>[,<id>...|..<id>] or b2-verify:<same>' };
+  const [, tag, rest] = m;
+  if (tag === 'b1') return rest === 'plan' ? { keys: ['b1:plan'] } : { error: 'the B1 unit id is b1:plan' };
+  if (tag === 'b4') return rest === 'check' ? { keys: ['b4:check'] } : { error: 'the B4 unit id is b4:check' };
+  if (tag === 'b3') return rest === 'assemble' ? { keys: ['b3:assemble'] } : { error: 'the B3 unit id is b3:assemble' };
+  const ids = plannedQuestionsForBundle(path.join(path.resolve(repoDir), 'courses', bundleId)).map((q) => q.id);
+  if (!ids.length) return { error: `no "## Question list" in courses/${bundleId}/BANK-PLAN.md` };
+  const out = [];
+  for (const part of rest.split(',').map((x) => x.trim()).filter(Boolean)) {
+    const r = /^(.+?)\.\.(.+)$/.exec(part);
+    if (r) {
+      const a = ids.indexOf(r[1]), b = ids.indexOf(r[2]);
+      if (a < 0 || b < 0 || b < a) return { error: `${part}: not a range of planned question ids (BANK-PLAN.md order)` };
+      out.push(...ids.slice(a, b + 1));
+    } else if (ids.includes(part)) out.push(part);
+    else return { error: `${part}: not a planned question id in courses/${bundleId}/BANK-PLAN.md` };
+  }
+  return { keys: [...new Set(out)].map((id) => `${tag}:${id}`) };
+}
+
+// P-083: the bank bundle of this bundle's subject family (bank1/bank2 per family; verify/B3/B4 one each).
+const bankDocs = (stage, bundleId) => (docsNameFor(stage) ? bankDocsName(stage, bankFamily(BUNDLE_REPO || process.cwd(), bundleId)) : null);
+// The extra reads a B2 batch needs: type sections its family's bundle leaves out, plus 8.1 for a table item in maths.
+function bankReadAlso(bundleId, batch) {
+  const fam = bankFamily(BUNDLE_REPO || process.cwd(), bundleId);
+  const lines = typeDocLines(batch.map((q) => q.type), fam);
+  const ex = typeExamples(batch.map((q) => q.type), batch.some((q) => /^(hard|olympiad)$/.test(q.difficulty)));
+  if (ex) lines.unshift(ex);
+  if (fam === 'maths' && batch.some((q) => q.table)) lines.push('node tools/doc-section.mjs docs/question-bank-generation.md "8.1 Table"');
+  return lines.length ? lines.join('; ') : null;
+}
+
+// "mcq-single@2 x3, numeric-value@1 x2": the batch's type mix (its plan lines say which id is which)
+const typeCounts = (batch) => Object.entries(batch.reduce((m, q) => ({ ...m, [q.type]: (m[q.type] || 0) + 1 }), {})).map(([t, n]) => `${t} x${n}`).join(', ');
 
 function bank2PromptForBatch(bundleId, batch, remainingCount) {
   return {
     label: `Stage B2 - Bank Questions (${bundleId}): ${batch.length} question(s) (${remainingCount} remaining total)`,
-    text: invocation('B2', bundleId, { Target: batch.map((q) => q.id).join(', ') }, docsNameFor('B2')),
+    text: invocation('B2', bundleId, { Target: batch.map((q) => q.id).join(', '), Types: typeCounts(batch), 'Read also': bankReadAlso(bundleId, batch) }, bankDocs('B2', bundleId)),
   };
 }
 
@@ -733,7 +874,7 @@ function bank2PromptForBatch(bundleId, batch, remainingCount) {
 // missing questions remain, so every disjoint same-topicId batch is surfaced as
 // its own unit instead of just the next one - no new grouping logic, just
 // repetition of what batchMissingQuestions already does per docs/sprints/wip/
-// staged-generation-orchestration-design.md §4.1.
+// staged-generation-orchestration-design.md section 4.1.
 function allBankBatches(missing, batchSize) {
   const batches = [];
   let remaining = missing;
@@ -746,29 +887,84 @@ function allBankBatches(missing, batchSize) {
   return batches;
 }
 
+// the repo root above a bundle dir: the folder holding its nearest "courses" ancestor (courses/<b>/ or courses/<grade>/<subject>/<b>/)
+function repoOfBundleDir(dir) {
+  const parts = path.resolve(dir).split(path.sep);
+  const i = parts.lastIndexOf('courses');
+  return i > 0 ? parts.slice(0, i).join(path.sep) : path.dirname(path.dirname(dir));
+}
+
 function promptForBankState(bundleId, state) {
   if (state.stage === 'b1') {
     return {
       label: `Stage B1 - Bank Plan (${bundleId})`,
-      text: invocation('B1', bundleId, { Source: state.sourceCandidate ? path.relative(state.bundleDir ? path.dirname(path.dirname(state.bundleDir)) : '.', state.sourceCandidate).split(path.sep).join('/') : SOURCE_PLACEHOLDER(bundleId) }, docsNameFor('B1')),
+      text: invocation('B1', bundleId, { Source: state.sourceCandidate ? path.relative(state.bundleDir ? repoOfBundleDir(state.bundleDir) : '.', state.sourceCandidate).split(path.sep).join('/') : SOURCE_PLACEHOLDER(bundleId) }, bankDocs('B1', bundleId)),
     };
   }
   if (state.stage === 'b2') {
     // One pass = one batch (docs/staged-generation.md's Stage B2).
     return bank2PromptForBatch(bundleId, state.nextBatch, state.allMissing.length);
   }
+  if (state.stage === 'b2-verify') return bank2VerifyPromptForBatch(bundleId, state.nextBatch, state.unverified.length);
   if (state.stage === 'b3') {
-    return { label: `Stage B3 - Bank Assemble (${bundleId})`, text: invocation('B3', bundleId, {}, docsNameFor('B3')) };
+    return { label: `Stage B3 - Bank Assemble (${bundleId})`, text: invocation('B3', bundleId, {}, bankDocs('B3', bundleId)) };
   }
+  if (state.stage === 'b4') {
+    return { label: `Stage B4 - Bank Spot Check (${bundleId})`, text: invocation('B4', bundleId, {}, bankDocs('B4', bundleId)) };
+  }
+  if (state.stage === 'b5') return { label: `Stage B5 - Bank Close (${bundleId}): a script, not an agent`, text: bankCloseLine(bundleId) };
   return null;
 }
 
+// Stage B5 is the operator's script (gates, approve + register only with --approve-by, app check, log section).
+function bankCloseLine(bundleId) {
+  return `close the bank (operator): node tools/staged-generation/bank-close.mjs --bundle ${bundleId} --approve-by "<who>"   (without --approve-by: gates only, then "READY TO APPROVE")`;
+}
+
+function bank2VerifyPromptForBatch(bundleId, batch, remainingCount) {
+  return {
+    label: `Stage B2-verify - Bank Answer Check (${bundleId}): ${batch.length} question(s) (${remainingCount} unverified total)`,
+    text: invocation('B2-verify', bundleId, { Target: batch.map((q) => q.id).join(', ') }, bankDocs('B2-verify', bundleId)),
+  };
+}
+
+// Why nothing is offered on the bank track although it is not done (null: something is offered).
+function bankParkedNote(bundleId, state) {
+  const q = state.parked || [];
+  const list = q.map((x) => `  ${x.key}: ${x.reason}`).join('\n');
+  const un = 'node tools/staged-generation/orchestrate.mjs --bundle ' + bundleId + ' --unpark <key>';
+  if (state.stage === 'b1' && PARKED['b1:plan'] !== undefined) return `${bundleId}: Bank Stage B1 is parked (${PARKED['b1:plan']}). Clear with: ${un.replace('<key>', 'b1:plan')}`;
+  if (state.stage === 'b4' && state.parkedB4 != null) return `${bundleId}: Bank Stage B4 is parked (${state.parkedB4}). Clear with: ${un.replace('<key>', 'b4:check')}`;
+  if (state.stage === 'b5') return `${bundleId}: ${bankCloseLine(bundleId)}`;
+  if (state.stage === 'b3' && state.parkedB3 !== null && state.parkedB3 !== undefined) return `${bundleId}: Bank Stage B3 is parked (${state.parkedB3}). Clear with: ${un.replace('<key>', 'b3:assemble')}`;
+  if (state.stage === 'b3-blocked') return `${bundleId}: B3 is not offered while bank questions are parked (${q.length}):\n${list}\nFix each, then: ${un}`;
+  return null;
+}
+
+// P-113: approved by hand (approve.mjs --all) without bank-close: unregistered, or B5 never logged after a bank run.
+export function approvedButUnclosedFlag(bundleDir) {
+  try {
+    const bad = bundleDir ? approvedButUnclosed(bundleDir) : [];
+    return bad.length ? `APPROVED-BUT-UNCLOSED ${bad.map((b) => `${b.id} (${b.why})`).join(', ')}` : '';
+  } catch { return ''; }
+}
+
 function bankStatusLine(bundleId, state) {
+  const flag = approvedButUnclosedFlag(state.bundleDir);
+  const line = bankStatusLineRaw(bundleId, state);
+  return flag ? `${line} [${flag}; run: ${bankCloseCmd(bundleId)}]` : line;
+}
+
+function bankStatusLineRaw(bundleId, state) {
   if (state.stage === 'done') return `${bundleId}: bank done`;
   if (state.stage === 'error') return `${bundleId}: bank ERROR - ${state.reason}`;
   if (state.stage === 'b1') return `${bundleId}: Bank Stage B1 (plan) needed`;
-  if (state.stage === 'b2') return `${bundleId}: Bank Stage B2 needed - ${state.allMissing.length} question(s) remaining, next pass writes ${state.nextBatch.length}`;
-  if (state.stage === 'b3') return `${bundleId}: Bank Stage B3 needed - assemble & validate`;
+  if (state.stage === 'b2') return `${bundleId}: Bank Stage B2 needed - ${state.allMissing.length} question(s) remaining, next pass writes ${state.nextBatch.length}${state.unverified.length ? `, ${state.unverified.length} written to answer-check` : ''}${state.parked.length ? `, ${state.parked.length} parked` : ''}`;
+  if (state.stage === 'b2-verify') return `${bundleId}: Bank Stage B2-verify needed - ${state.unverified.length} question(s) to answer-check, next pass checks ${state.nextBatch.length}${state.parked.length ? `, ${state.parked.length} parked` : ''}`;
+  if (state.stage === 'b3-blocked') return `${bundleId}: Bank Stage B3 waits - ${state.parked.length} question(s) parked`;
+  if (state.stage === 'b3') return `${bundleId}: Bank Stage B3 needed - assemble & validate${state.parkedB3 != null ? ' (parked)' : ''}`;
+  if (state.stage === 'b4') return `${bundleId}: Bank Stage B4 needed - spot check 20 items${state.parkedB4 != null ? ' (parked)' : ''}`;
+  if (state.stage === 'b5') return `${bundleId}: Bank Stage B5 needed - ${bankCloseLine(bundleId)}`;
   return `${bundleId}: unknown bank state`;
 }
 
@@ -823,6 +1019,8 @@ function oneShotBank(args) {
     return;
   }
 
+  const pnote = bankParkedNote(bundleId, state);
+  if (pnote) { console.log(pnote); return; }
   const entry = promptForBankState(bundleId, state);
   const sp = splitWaiting(repoDir, bundleId, entry ? [entry] : [], true);
   for (const l of sp.lines) console.log(l);
@@ -855,6 +1053,8 @@ function watchLoopBank(args) {
         console.log(`\n[${new Date().toLocaleTimeString()}] ${bundleId}: bank complete.`);
       } else if (state.stage === 'error') {
         console.error(`\n[${new Date().toLocaleTimeString()}] ${bundleId}: ${state.reason}`);
+      } else if (bankParkedNote(bundleId, state)) {
+        console.log(`\n[${new Date().toLocaleTimeString()}] ${bankParkedNote(bundleId, state)}`);
       } else {
         const entry = promptForBankState(bundleId, state);
         console.log(`\n[${new Date().toLocaleTimeString()}] next bank step changed:`);
@@ -887,7 +1087,7 @@ function resolveBundleId(repoDir, requested, { autoLatest = false } = {}) {
   const bundles = listBundles(repoDir);
   if (requested) {
     // A new bundle is legitimate (Stage 1a starts one), a typo is not: say so, on stderr, once.
-    if (bundles.length && !bundles.includes(requested)) console.error(`note: courses/${requested} does not exist (bundles here: ${bundles.join(', ')}). If "${requested}" is a typo, fix --bundle; a new bundle starts at Stage 1a.`);
+    if (bundles.length && !bundles.includes(requested) && !existsSync(path.join(repoDir, 'courses', requested))) console.error(`note: courses/${requested} does not exist (bundles here: ${bundles.join(', ')}). If "${requested}" is a typo, fix --bundle; a new bundle starts at Stage 1a.`);
     return requested;
   }
   if (bundles.length === 1) return bundles[0];
@@ -1051,7 +1251,9 @@ function docsNameFor(stage, { pass = null, family = null } = {}) {
   if (stage === '4') return 'stage4';
   if (stage === 'B1') return 'bank1';
   if (stage === 'B2') return 'bank2';
+  if (stage === 'B2-verify') return 'bank2-verify';
   if (stage === 'B3') return 'bank3';
+  if (stage === 'B4') return 'bank4';
   if (stage === '3-look') return 'stage3-look';
   if (stage === '3') {
     if (family === 'arcade') return 'stage3-arcade';
@@ -1233,7 +1435,7 @@ function allPromptsForState(repoDir, bundleId, state) {
 }
 
 // ---------------------------------------------------------------------------
-// --units mode: docs/sprints/wip/staged-generation-orchestration-design.md §4.1.
+// --units mode: docs/sprints/wip/staged-generation-orchestration-design.md section 4.1.
 // Machine-readable enumeration of every currently-actionable unit of the
 // current stage, for a live agent session to dispatch (its own subagents) per
 // unit instead of a human pasting one prompt at a time. Additive - does not
@@ -1248,6 +1450,16 @@ function checkCmd(kind, u, rel) {
   if (kind === 'verify') return `${full} && ${passed('verify')}`;
   return full;
 }
+
+const posix = (p) => p.split(path.sep).join('/');
+// A2 write scope of a Stage 2 lesson (design 2026-11-23 sec 2). Shared files (GENERATION-LOG.md, FIGURES.md, glossary.json, build/) never in it.
+function stage2Scope(bundleId, lesson) {
+  const b = `courses/${bundleId}`, id = lesson.id;
+  if (lesson.topup?.length) return lesson.topup.flatMap((a) => ['json', 'md'].map((e) => `${b}/blocks/${id}/blk-${id.toLowerCase()}-${a}.${e}`));
+  return [`${b}/blocks/${id}/`, `${b}/questions/${id}/`, `${b}/explanations/${id}/`, `${b}/lessons/les-${lessonSlug(id)}.json`, `${b}/simulations/${id}/*.stub.md`, `${b}/media/${id}/`];
+}
+// A bank question's files: the question and its explanation slide(s) (exp-<id>.json/.md, exp-<id>-s01.json ...).
+const bankQScope = (bundleId, id) => [`courses/${bundleId}/questions/bank/${id}.json`, `courses/${bundleId}/explanations/bank/exp-${id}.*`, `courses/${bundleId}/explanations/bank/exp-${id}-*`];
 
 function unitForStage3(repoDir, x) {
   const repoPath = path.resolve(repoDir);
@@ -1266,6 +1478,9 @@ function unitForStage3(repoDir, x) {
     // say FAIL, the next pass handles that); a verify pass, a one-run scene and a look by the full check-scene.
     check: us.map((u) => checkCmd(x.kind, u, rel)).join(' && '),
     checks: us.map((u) => ({ key: path.relative(path.join(repoPath, 'courses'), u.stub).split(path.sep).slice(1).join('/'), cmd: checkCmd(x.kind, u, rel) })),
+    // A2 pause/resume: per key, the files this pass may change (scene code, design note, the helper it writes)
+    writeScope: Object.fromEntries(us.map((u) => [path.relative(path.join(repoPath, 'courses'), u.stub).split(path.sep).slice(1).join('/'),
+      [rel(u.scene), rel(u.design), ...(x.kind === 'build' && u.writesHelper && u.helper ? [rel(helperPath(u.stub, u.helper))] : [])].map(posix)])),
     ...(us.some((u) => u.alternative) ? { alternative: us.flatMap((u) => u.alternative || []) } : {}),
     parallelSafe: true,
     // cheap cost estimate the orchestrator sorts on (longest first): scenes in the unit, then arcade/game/helper-writer
@@ -1317,6 +1532,7 @@ function unitsForStateRaw(repoDir, bundleId, order) {
       sourcePaths: state.sourceCandidate ? [path.relative(repoPath, state.sourceCandidate)] : [],
       outputPaths: [`${wrelBase(bundleId, state.part)}FIGURES.md`, `courses/${bundleId}/GENERATION-LOG.md`],
       check: `node tools/staged-generation/figures-lint.mjs ${bundleId}${state.part ? ` --part ${state.part}` : ''} --stage 1a`,
+      writeScope: { '*': [`${wrelBase(bundleId, state.part)}FIGURES.md`] },
       parallelSafe: true,
     }];
   } else if (state.stage === '1b') {
@@ -1332,12 +1548,13 @@ function unitsForStateRaw(repoDir, bundleId, order) {
       ],
       outputPaths: [`${wrelBase(bundleId, state.part)}OUTLINE.md`],
       check: `node tools/staged-generation/outline-lint.mjs ${bundleId}${state.part ? ` --part ${state.part}` : ''}`,
+      writeScope: { '*': [`${wrelBase(bundleId, state.part)}OUTLINE.md`, `${wrelBase(bundleId, state.part)}FIGURES.md`] },
       parallelSafe: true,
     }];
   } else if (state.stage === 2) {
     // Every currently-missing lesson, not just state.lesson (the first one) -
     // each already writes only into its own lesson-scoped dir, so they're
-    // file-disjoint by construction (§4.1's one real generalization needed
+    // file-disjoint by construction (section 4.1's one real generalization needed
     // here). recommendedConcurrency stays "sequential" regardless: breadth
     // order's entire point is prompt-cache locality from consecutive calls
     // sharing a prefix, a different question from parallelSafe (file-safety).
@@ -1353,6 +1570,7 @@ function unitsForStateRaw(repoDir, bundleId, order) {
           ? lesson.topup.map((a) => `courses/${bundleId}/blocks/${lesson.id}/blk-${lesson.id.toLowerCase()}-${a}.json`)
           : [`courses/${bundleId}/lessons/les-${lessonSlug(lesson.id)}.json`],
         check: `node tools/staged-generation/lesson-check.mjs ${bundleId} ${lesson.id}`,
+        writeScope: { '*': stage2Scope(bundleId, lesson) },
         parallelSafe: true,
       };
     });
@@ -1368,6 +1586,9 @@ function unitsForStateRaw(repoDir, bundleId, order) {
       prompt: entry.text,
       sourcePaths: [`courses/${bundleId}/lessons`, `courses/${bundleId}/simulations`],
       outputPaths: [`courses/${bundleId}/modules`],
+      // fails when no module file was written, or it (or a lesson in scope) is invalid
+      check: `node tools/staged-generation/module-check.mjs ${bundleId}${state.part ? ` --part ${state.part}` : ''}`,
+      writeScope: { '*': [`courses/${bundleId}/modules/`] },
       parallelSafe: true,
     }];
   }
@@ -1391,8 +1612,51 @@ function unitsForBankStateRaw(repoDir, bundleId, batchSize) {
 
   let units = [];
   let recommendedConcurrency = 'sequential';
+  // Parked bank units: listed in blocked (status parked), never offered. `unit` is the key to --unpark.
+  const blocked = (state.parked || []).map((q) => ({ unit: q.key, id: q.id, stage: q.key.split(':')[0], status: 'parked', reason: `parked: ${q.reason}` }));
+  const qrel = (id) => `courses/${bundleId}/questions/bank/${id}.json`;
+  const verifyUnits = (unverified) => allBankBatches(unverified, batchSize).map((batch) => {
+    const entry = bank2VerifyPromptForBatch(bundleId, batch, unverified.length);
+    return {
+      id: bankBatchId('b2-verify', batch, state.questions),
+      stage: 'b2-verify',
+      label: entry.label,
+      prompt: entry.text,
+      sourcePaths: [`courses/${bundleId}/BANK-PLAN.md`, ...batch.map((q) => qrel(q.id))],
+      outputPaths: [...batch.map((q) => qrel(q.id)), `courses/${bundleId}/BANK-VERIFY.md`],
+      checks: batch.map((q) => ({ key: q.id, cmd: `node tools/blind-solve.mjs verified --bundle ${bundleId} --bank --ids ${q.id}` })),
+      writeScope: Object.fromEntries(batch.map((q) => [q.id, bankQScope(bundleId, q.id)])),
+      parallelSafe: true,
+    };
+  });
 
-  if (state.stage === 'b1') {
+  if (state.stage === 'b1' && PARKED['b1:plan'] !== undefined) {
+    blocked.push({ unit: 'b1:plan', stage: 'b1', status: 'parked', reason: `parked: ${PARKED['b1:plan']}` });
+  } else if (state.stage === 'b3' && state.parkedB3 != null) {
+    blocked.push({ unit: 'b3:assemble', stage: 'b3', status: 'parked', reason: `parked: ${state.parkedB3}` });
+  } else if (state.stage === 'b4' && state.parkedB4 != null) {
+    blocked.push({ unit: 'b4:check', stage: 'b4', status: 'parked', reason: `parked: ${state.parkedB4}` });
+  } else if (state.stage === 'b5') {
+    // not an agent unit: the operator runs the close script (orchestrate prints it at COMPLETE)
+    blocked.push({ unit: 'b5:close', stage: 'b5', status: 'operator', reason: bankCloseLine(bundleId) });
+  } else if (state.stage === 'b4') {
+    const entry = promptForBankState(bundleId, state);
+    units = [{
+      id: 'b4:check',
+      stage: 'b4',
+      label: entry.label,
+      prompt: entry.text,
+      sourcePaths: [`courses/${bundleId}/banks`, `courses/${bundleId}/BANK-VERIFY.md`],
+      outputPaths: [`courses/${bundleId}/GENERATION-LOG.md`, `courses/${bundleId}/BANK-VERIFY.md`],
+      // passes once the B4 section is logged (next stage b5, or b2-verify when it reopened a topic)
+      check: `node tools/staged-generation/next.mjs --bank --bundle ${bundleId} --units 2>/dev/null | node -e 'let s="";process.stdin.on("data",(d)=>{s+=d;}).on("end",()=>{let j={};try{j=JSON.parse(s);}catch{}if(!j.stage||j.stage==="b4"||j.stage==="error"){console.log("FAIL: B4 not done: "+(j.reason||"no ## Stage B4 section in GENERATION-LOG.md"));process.exit(1);}console.log("PASS: B4 logged, next stage "+j.stage);})'`,
+      writeScope: { '*': [`courses/${bundleId}/GENERATION-LOG.md`, `courses/${bundleId}/BANK-VERIFY.md`] },
+      parallelSafe: true,
+    }];
+  } else if (state.stage === 'b2-verify') {
+    units = verifyUnits(state.unverified);
+    if (units.length > 1) recommendedConcurrency = 'parallel';
+  } else if (state.stage === 'b1') {
     const entry = promptForBankState(bundleId, state);
     units = [{
       id: 'b1:plan',
@@ -1401,24 +1665,32 @@ function unitsForBankStateRaw(repoDir, bundleId, batchSize) {
       prompt: entry.text,
       sourcePaths: state.sourceCandidate ? [path.relative(repoPath, state.sourceCandidate)] : [],
       outputPaths: [`courses/${bundleId}/BANK-PLAN.md`, `courses/${bundleId}/FIGURES.md`],
+      // passes once next.mjs moves past B1 (plan parsed, FIGURES.md and the B1 log section present); prints its reason otherwise
+      check: `node tools/staged-generation/next.mjs --bank --bundle ${bundleId} --units 2>/dev/null | node -e 'let s="";process.stdin.on("data",(d)=>{s+=d;}).on("end",()=>{let j={};try{j=JSON.parse(s);}catch{}if(!j.stage||j.stage==="b1"||j.stage==="error"){console.log("FAIL: B1 not done: "+(j.reason||"next.mjs still offers B1"));process.exit(1);}console.log("PASS: B1 plan accepted, next stage "+j.stage);})'`,
+      writeScope: { '*': [`courses/${bundleId}/BANK-PLAN.md`, `courses/${bundleId}/FIGURES.md`] },
       parallelSafe: true,
     }];
   } else if (state.stage === 'b2') {
     const batches = allBankBatches(state.allMissing, batchSize);
     let remainingCount = state.allMissing.length;
-    units = batches.map((batch, i) => {
+    units = batches.map((batch) => {
       const entry = bank2PromptForBatch(bundleId, batch, remainingCount);
       remainingCount -= batch.length;
       return {
-        id: `b2:batch${i + 1}`,
+        id: bankBatchId('b2', batch, state.questions),
         stage: 'b2',
         label: entry.label,
         prompt: entry.text,
         sourcePaths: [`courses/${bundleId}/BANK-PLAN.md`],
-        outputPaths: batch.map((q) => `courses/${bundleId}/questions/bank/${q.id}.json`),
+        outputPaths: batch.map((q) => qrel(q.id)),
+        // one check per question id, so a failing id is parked alone and the rest of the batch flows on
+        checks: batch.map((q) => ({ key: q.id, cmd: `node validators/validate.mjs ${qrel(q.id)} && node validators/bank-lint.mjs --bundle ${bundleId} --ids ${q.id}` })),
+        writeScope: Object.fromEntries(batch.map((q) => [q.id, bankQScope(bundleId, q.id)])),
         parallelSafe: true,
       };
     });
+    // written questions not yet answer-checked run in the same round (they touch other files)
+    units.push(...verifyUnits(state.unverified));
     if (units.length > 1) recommendedConcurrency = 'parallel';
   } else if (state.stage === 'b3') {
     const entry = promptForBankState(bundleId, state);
@@ -1429,13 +1701,17 @@ function unitsForBankStateRaw(repoDir, bundleId, batchSize) {
       prompt: entry.text,
       sourcePaths: [`courses/${bundleId}/questions/bank`],
       outputPaths: [`courses/${bundleId}/banks`],
+      // bank-lint exits 1 only on a FAIL rule; its WARN lines are for the B3 report and the --auto summary
+      check: `node validators/validate.mjs courses/${bundleId}/questions/bank/*.json courses/${bundleId}/banks/*.json && node validators/bank-lint.mjs --bundle ${bundleId}`,
+      writeScope: { '*': [`courses/${bundleId}/banks/`] },
       parallelSafe: true,
     }];
   }
 
   return {
     repo: repoPath, bundle: bundleId, track: 'bank', stage: state.stage,
-    recommendedConcurrency, blocked: [], units,
+    ...(state.counts ? { counts: state.counts } : {}),
+    recommendedConcurrency, blocked, units,
   };
 }
 
@@ -1575,9 +1851,8 @@ function decorateUnit(repoDir, bundleId, u) {
 
 // Per-bundle lines (subject pack, look/audience override, owned source) and, when on, the two Interactive lines; nothing for a default bundle.
 function withNotes(entries, repoDir, bundleId) {
-  const n = bundleId ? bundleNotes(path.resolve(repoDir), bundleId) : '';
   return entries.map((e) => {
-    let extra = n;
+    let extra = bundleId ? bundleNotes(path.resolve(repoDir), bundleId, e.text) : '';
     const mode = interactiveFor(repoDir, bundleId, e.text);
     if (mode) extra = extra ? `${extra}\n${interactiveLines(mode)}` : interactiveLines(mode);
     return extra ? { ...e, text: `${e.text}\n${extra}` } : e;
@@ -1902,16 +2177,24 @@ export {
   stage3PassPrompt,
   stage2PromptForLesson,
   unitsForState,
+  unitsForStateRaw,
   // Bank track (independent of the lesson-track exports above)
   detectBankState,
   promptForBankState,
   bankStatusLine,
   parseQuestionList,
+  practiceOf,
+  badPracticeTags,
   batchMissingQuestions,
   plannedQuestionsForBundle,
   oneShotBank,
   watchLoopBank,
   bank2PromptForBatch,
+  bank2VerifyPromptForBatch,
   allBankBatches,
   unitsForBankState,
+  unitsForBankStateRaw,
+  bankParkKeys,
+  bankParkedNote,
+  BANK_KEY_RE,
 };

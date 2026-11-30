@@ -6,7 +6,7 @@
 // of crashing, and §6 says the browser preview harness doesn't prove.
 import fs from 'node:fs';
 import path from 'node:path';
-import { countSteps } from './vendor/splitSteps.js';
+import { countSteps } from '../narration/vendor/splitSteps.js';
 import { getDeclaredBeatCount } from './parseBeatStepMap.mjs';
 
 const blockPath = process.argv[2];

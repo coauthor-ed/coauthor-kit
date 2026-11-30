@@ -26,6 +26,9 @@ A big course (several books or volumes) is one bundle split into parts: `courses
 | R | `briefs/stageR-critique.md` | critique one lesson: files review notes only (`Check: facts / pedagogy / answers`) |
 | 5 | `briefs/stage5-showcase.md` | after approval: Discover card text and screenshot targets (`showcase.json`, `intro.md`) |
 | B1 / B2 / B3 | `briefs/bank1-plan.md`, `bank2-questions.md`, `bank3-assemble.md` | question bank track |
+| B2-verify | `briefs/bank2-verify.md` | bank track: re-solve one written batch blind, fix wrong keys/values/units, mark it (`tools/blind-solve.mjs`); B3 waits for it |
+| B4 | `briefs/bank4-check.md` | bank track, after B3: spot check 20 items; a wrong key reopens its topic for B2-verify. B5 is the operator's script (`bank-close.mjs`). COMPLETE is not the end: run bank-close; never approve.mjs on a bank |
+| Banks, several at once | `docs/antigravity-swarm-banks.md` | Antigravity `/swarm`: one worker per module (owner types `/swarm`); not cheaper, about 3x faster |
 
 **Bundled invocation:** if your invocation names a file under `briefs/bundles/`, that one file already holds this START-HERE, your brief (the section `=== FILE: briefs/<brief>.md ===`) and every kit doc the brief tells you to read: use it, and skip each "read X" for a file listed in its `=== BUNDLE INFO ===` footer (read course files, run tools, view images as the brief says).
 
@@ -45,10 +48,10 @@ Read your brief in full now. It names everything else you read, and when. Read n
    - Bound every command's output: pipe anything that may be long through `| head -40` (or use `--no-text`). One 25K-character result is re-sent on every later turn.
    - Make all the edits you know of in ONE turn (independent tool calls side by side), not one edit per turn: every turn re-sends the whole conversation.
 4. Every stage ends with its own check passing (your brief names it). FAIL must be fixed. A WARN about what a learner sees or what breaks is fixed or explained in one line in the log or design note; `note:` lines are advisory and need nothing.
-5. `GENERATION-LOG.md` is a write-only trail for a human reviewer, written only through `node tools/log.mjs add --bundle <Bundle> --stage <S> --lesson <L> --model "<name>" "<text>"` (never edit or read the file); it is never your state or your source of precedents. Stages 1a, 1b, 2, 4 and the bank stages add their own section at the end, opening with `Model: <name>` (what you are), terse: decisions, flags, deviations. Stage 3 never touches it directly: `log-stage3.mjs` writes it (or prints LOG TEXT for the operator). Nobody reads it to learn what earlier lessons or scenes did, or whether a target is done: the files, the design note's `Status:` and `## Progress` say that. Stage 1b is the one exception: it reads the Stage 1a section for the figures flagged unclear.
+5. `GENERATION-LOG.md` is a write-only trail for a human reviewer, written only through `node tools/log.mjs add --bundle <Bundle> --stage <S> --lesson <L> --model "<name>" "<text>"` (never edit or read the file); it is never your state or your source of precedents. Stages 1a, 1b, 2, 4 and the bank stages add their own section at the end, opening with `Model: <name>` (what you are), terse: decisions, flags, deviations. Stage 3 never touches it directly: `log-stage3.mjs` writes it (or prints LOG TEXT for the operator). Nobody reads it to learn what earlier lessons or scenes did, or whether a target is done: the files, the design note's `Status:` and `## Progress` say that. Two exceptions: Stage 1b reads the Stage 1a section for the figures flagged unclear; Stage B1 reads it for source corrections.
 6. Numbers you state (counts of slides, figures, scenes) come from a command's output, never from memory.
 7. Say what you could not do or verify. Do not stop before the report is written. Do not start the next stage.
-8. **Your target's files already exist** (`Resume:` in the invocation, or you find a design note or scene file of your target): they are your own earlier work, from a run that died. Do not guess whether they are right, committed or "suspicious". Read the design note and its `## Progress` lines, run the stage's check, and redo only what is not marked done. A stale note (no `## Progress`, or no Layout, Beats, Numbers or Tests to run) with code present: run `ident-lint` and the check, add Progress for what exists, APPEND the missing sections; do not rewrite, do not explore kit source.
+8. **Your target's files already exist** (`Resume:` in the invocation, or you find a design note or scene file of your target): they are your own earlier work, from a run that died. The conductor rolls back a killed run's unfinished pass, so what you find was finished, or is a Resume. Do not guess whether they are right, committed or "suspicious". Read the design note and its `## Progress` lines, run the stage's check, and redo only what is not marked done. A stale note (no `## Progress`, or no Layout, Beats, Numbers or Tests to run) with code present: run `ident-lint` and the check, add Progress for what exists, APPEND the missing sections; do not rewrite, do not explore kit source.
 9. **Hedging costs the budget.** If you change your mind three times on one question, take the simpler option, write it in the design note under `## Decisions` (or `## Requests` if the stub or slide is at fault) and move on. A stub that contradicts itself or its slide: take the reading closest to the slide's point, one line under `## Requests`.
 
 10. **No web.** Never call a web search or page-fetch tool unless the invocation has `Web: on` (or the operator allows it in an interactive run: `briefs/reference/interactive.md` rule 9); an unverifiable fact is flagged in the log, not searched. Never run anything in `tools/operator/` (one exception: Stages 3-slides and 4 run `tools/operator/slide-shots.mjs`).
@@ -79,8 +82,14 @@ These serve every stage. Each brief lists the tools only its stage uses (Stage 3
 | `node tools/sim-test/scene-info.mjs <L0N/Scene> --bundle <b>` | what to build: attaching slides, REAL beat counts, beat texts |
 | `node tools/narration-lint.mjs --bundle <b> <L0N> [--all]` | a narration script before audio: every beat scripted, no talking past the screen, cue ids exist, waits well formed |
 | `node validators/validate.mjs <file...>` | JSON structure |
+| `node validators/bank-lint.mjs --bundle <b> [--ids a,b] [--against <dir>]` | bank quality: FAIL broken guided builds and empty units; WARN key skew, long sentences, off-source words, textbook refs, plan vs list, repeats of another bank (`--against` or BANK-NOTES `Avoid:`) |
 | `node tools/find-source.mjs "<term>" [--bundle B]` | does the source say it? (offline fact check; bounded output) |
 | `node tools/find-scene.mjs "<what it shows>"` | a verified scene of another bundle to reuse (Stage 2/3 only) |
+| `node tools/staged-generation/quota.mjs` | how much of the plan limit is used (`--probe`, `--watch -- <cmd>`, `--statusline claude`, `--agy-hook on`) |
+
+## Quota keys (for the teacher)
+
+Run `node tools/operator/harness-setup.mjs --harness <h>` (claude-code, opencode or antigravity): it writes the permission file and prints the key setup.
 
 === FILE: briefs/reference/scene-rules.md ===
 # Scene rules learned the hard way (read once before writing code)
@@ -143,6 +152,11 @@ Each rule came from a real incident in an earlier course (93+ scenes, plus a ful
 - Numbers: a live worked line as written in the book. A rounded value shows the approx sign, never `=`.
 - State each result in symbols and plain words; `callout="result"` on payoff beats.
 - Proof headings name the move (use the book's terms). Module plan: say if one step should be performed by the figure.
+
+## Focus tags (every course; docs/narration.md 8c)
+
+- Tag each part the stub's `Focus:` line names, and each part the prose cues (`<!-- CUE:focus.<id> -->`), with `data-narr="id"` (kit `SimNarration.js` `na(id)`, `tagEach`). A canvas scene: `narrParts()` returning `{ '<id>': [x, y, w, h] }` in design px for the frame just drawn (docs/narration.md sec 8d); the engine draws the veil. List them in the header comment: `Narration focus ids:`.
+- Inert with Focus and narration off: text mode must not change by a pixel. `node tools/focus-lint.mjs --bundle <B> L0N`: no CUE-UNKNOWN.
 
 ## Narrated courses (OUTLINE says `Narration: narrated`; docs/narration.md 5, 6, 8, 13)
 
@@ -231,6 +245,8 @@ Briefs quote this card. Holds on top of `docs/look-base.md`. Reference: `SPEC.md
 10. Celebrate the find only. A scene never fires confetti. When the learner finds the idea, the scene calls its kit `celebrate()`: the kit shows a small ring and twinkles on the found thing and announces the find; Quill reacts from outside the scene (nod, clap, point, twirl). Once per find. Run and misses never celebrate.
 
 Maths is the exception: flat, graph paper, no texture, no glow.
+
+Thinking components (Q-135a, Q-135c): use the shared stake chip, jar, compass, route map, tool belt, teach-Quill, world lever, break-it card, predict-grid (table/showdown), evidence-board (case/council), skill stamps and museum shelf as built; tokens only, no verdict colours, no XP. See docs/thinking-layer.md.
 
 === FILE: briefs/stage3-simulation.md ===
 # Stage 3 - One scene: design note, code, checks, look
@@ -322,6 +338,8 @@ E. Look at three images before you design: `examples/media/quill-look/GOOD-Kudav
 - One hero at least a third of the width; no empty middle band. [check: browser "empty centre" is advisory; never fix it by adding decoration]
 - Draw what is true; flag what is not; do not fix the slide.
 - Scene-type rules (canvas, SVG, DOM, geo) are in your guide.
+- Worlds (stub names a lever, break-it, whatIf/probe world or predict-grid column): `static WORLDS` = presets of params the scene already draws, never new art; non-CONTROLS keys go through `applyWorldParams`; `worldValues()` adds any count a break-it goal reads. Run `node tools/sim-test/worlds-audit.mjs --bundle <b>` (docs/thinking-layer.md Sim worlds).
+- What-if grid (stub names `simulation.whatIf`): pure `static outcome(params)` sharing the draw's maths, and the scene draws every lever's change so Before and After differ (simulation-authoring.md 4.8 traps: hidden-control `_guard`, batches, start state).
 - Motion checklist (full rules: `docs/simulation-authoring.md` 4.7; use `kit/SimAnim.js` for eases, springs, cues):
   - One focus colour; write the concept -> `--sim-series-N` map in the note before drawing; at most 4 meaning colours, 2 focus points.
   - Act the idea out; earlier beats stay complete, only the current beat moves, subjects settle and stop.
@@ -551,6 +569,10 @@ export class EnergyFormsSortScene extends ArcadeSortScene {
 
 Worked examples on work and energy: `examples/simulations/arcade/` (one scene per archetype and skin, one shared deck file). Screenshots: `examples/media/arcade/GOOD-*.png`.
 
+## A course's own world
+
+A course with a story setting may replace the polar world and Quill with its own place and cast, in one course-local base module (e.g. `simulations/shared/<Place>Arcade.js`) that each game's archetype import goes through. Set `static OWN_WORLD = true` and override `drawWorld` (and `drawFloe` for the floor at `floeY()`); the set pieces are hooks with the polar defaults: Sort `drawBin` / `drawBelt`, Judge `drawDoor`, Match `drawTarget`, Order `drawRail` / `drawRailMount`, Route `drawTrack` / `drawSide` / `drawRunner` (each archetype's header lists the arguments). `castHost(where)` puts the course's hosts in Quill's four spots (`menu`, `field`, `why`, `end`): return `{ moods: { idle: 'media/cast/x.png', ... }, ax, ay, top, size, front, say }` and the engine moves the still (walk in, hop, shake, sink, lean, crown); one `idle` image is enough. A cut-off bust needs `front` (a sill or counter drawn over the cut). Return `false` for nobody, `null` for Quill. Draw with tokens only; a background image goes under a token scrim so the cards stay readable. Never name a course character in kit files.
+
 ## Why it works (what the engine does for you)
 
 - The tap IS the learning operation (sort, route, match, order, judge) - nothing to learn outside it.
@@ -560,7 +582,8 @@ Worked examples on work and energy: `examples/simulations/arcade/` (one scene pe
 - Pace starts slow, rises with a streak, eases after a slip; reduced motion caps it.
 - Groups take turns (interleaved), bins swap places, doors swap sides: position is never the cue.
 - The boss round (last 4 items, worth double, crowned) is the learner's own mix-ups plus items marked `myth: true`. A streak of 8 starts a short double-score bonus.
-- The end card lists the learner's own mix-ups with the right answers.
+- Popups (floatText) replace the live one in their slot: fast answers never stack chips. Sort cards grow to keep every word at 14 CSS px or more (sortCard()); cssPx(n) gives the design px for n CSS px.
+- The end card lists the learner's own mix-ups with the right answers. Default line: "name: not <said> - <answer>". To word it your way, override `mixupLine(m)` (m: `{ name, said, answer, item }`) and return one line, e.g. "candle flame breaks GROWS"; return null to keep the default.
 
 ## Does it fit? Check before you add one
 
@@ -615,7 +638,7 @@ Every item's `why` is the one line the why card shows after a mix-up: evidence, 
 
 On a phone (canvas under 2/3 scale) the HUD, menu, why card and end card redraw with text at 13 px on screen, and `ArcadeMatchScene` draws bigger bubbles and targets. Other archetypes keep their in-play sizes; a subclass can read `phoneUi()` and `uiPx(n)`.
 
-Common CONFIG: `title` (required), `skin`, `rounds`, `lives` (3), `relaxed: true` (no hearts), `how` (replace the one-line how-to), `boss: false`, and per archetype the starting speed (`fall`, `gate`, `drift`, `fuse`, `think`, in seconds; Catch: `fall`).
+Common CONFIG: `title` (required), `skin`, `rounds`, `lives` (3), `relaxed: true` (no hearts), `how` (replace the one-line how-to), `boss: false`, `streakLabel` (the streak sign word, default `COMBO`; set it once in the course deck file, e.g. `STREAK`), and per archetype the starting speed (`fall`, `gate`, `drift`, `fuse`, `think`, in seconds; Catch: `fall`).
 
 Keyboard (every archetype): Tab focuses the game, Enter or Space starts and replays, Escape pauses. Catch steers with Left/Right or A/D; Judge calls with Right/T and Left/F. `art` on an item: a bundle image path (`media/...`, shown in a circle), a course drawing as `{ svg: '<svg ...>' }` (fitted whole in the circle; `var(--sim-*)` colours follow the theme), a short glyph, `false` (no picture), or nothing (a friendly face). Microbes, plants and other things that must not get a face take `{ svg }` or `false`. Never art or colour that gives the answer away (a "KE" badge on a kinetic item). A bad CONFIG throws a plain message at setup, which `check-scene` shows.
 
@@ -636,7 +659,7 @@ Keyboard (every archetype): Tab focuses the game, Enter or Space starts and repl
 
 `node tools/sim-test/check-scene.mjs <scene>` (the deck is validated at setup; lint, sanity, come-to-rest, the real-browser text report). Look at it: `node tools/sim-test/shoot.mjs <scene> --steps='[{"tap":[150,424],"wait":3500,"name":"play"}]'` taps PLAY and shows the game running after the 3-2-1-GO countdown (Catch: PLAY is at `[196,336]`, lower when a long title pushes it down: see the sheet); add taps on bins, doors or targets to see the why card.
 
-=== FILE: briefs/reference/look-rubric.md ===
+=== FILE: briefs/reference/look-rubric.md (part) ===
 # Look rubric (Stage 3 look step and Stage 3-look)
 
 The bar: the course's look card (the one in your bundle or named in the prompt; default the Quill look, `packs/look/quill/CARD.md`), on top of `docs/look-base.md`. Passing every check is required and is not enough: bare-but-correct scenes have been rejected twice with every check green. The note's `## Checks explained` is the builder's claim, not a verdict: judge the picture.
@@ -670,7 +693,6 @@ Walk every look-base rule and card rule, then:
 1. Is anything clipped, overlapping or off-canvas, in EITHER theme?
 2. Empty middle band: move or scale the hero into the hero zone (canvas: `ZONES.hero`; SVG/DOM: the stage middle; shoot prints the ink centre), never add decoration (plain: no setting unless the course names `casefile`). Before adding any drawing, check the stub's `Note card:` and `Not yet taught:`.
 3. Readings in side cards, a chip for every label, chips at the edges, never on the evidence. Would it sit beside your look's anchors (Quill: the GOOD images above; plain: `packs/look/plain/SHOWCASE.md`)?
-4. Glyph boxes: A box (tofu) or blank where a special glyph should be in a shot (the rupee sign, a tick, an arrow, a superscript, any non-Latin letter or symbol) is the screenshot browser's missing font, not a scene bug: never swap the glyph for words or CSS drawings, never add a replacement chip, and do not hunt fonts or kit source. If the character comes from `fmtINR`/`fmtNum` or another kit formatter, the source holds a backslash-u escape and there is nothing to check; otherwise, only when a box is visible, check the source holds the real character (a plain `grep` of the file). Log it once under `open:` (never `left -`) as `glyph box: <char>, harness font`.
 5. Loop: shoot reads it AT the shot, before the 1.5 s idle park, so `loop running` on a static scene is expected. Parking is tested by check-scene's freeze probe, not here.
 6. Geography: right silhouette for the landform (V vs U valley, meander, delta, fold) - compare with a real photo; vertical exaggeration and time named in chips; the same strata order and elevation ramp as the module's other scenes; India's border from the Survey of India layer with its credit. 3D: backdrop right in the light theme, chips not clipped or overlapping at any beat's camera shot, hero not cropped in portrait.
 7. Humanities and maths: dates and durations read at a glance; order or cause visible without prose; seat, vote and money totals add up on screen; geometry labels off the lines; fractions stacked when the lesson stacks them; DOM boards checked in portrait. Maths stays flat: graph paper, no glow (both looks; plain's other subjects: flat paper, the chart's own gridlines).
@@ -684,14 +706,14 @@ Walk every look-base rule and card rule, then:
 One line per round or pass, appended with `scene-pass.mjs ... look "<line>"` (never hand-edited): `round N (<shots viewed>): seen - <problems>; changed - <edits>; left - <...>` (verify's own look, 2 rounds) or `pass N (<images viewed>): seen - ...; changed - ...; left - ...` (3-look, see briefs/stage3-look.md). Anything still wrong at the end goes under `open:` with why it was left. Status is set only by `log-stage3.mjs`.
 
 === BUNDLE INFO ===
-bundle stage3-arcade, sha256 2576586fe229a48f. GENERATED by tools/staged-generation/build-bundles.mjs from:
-- START-HERE.md (11478 chars)
-- briefs/reference/scene-rules.md (11569 chars)
+bundle stage3-arcade, sha256 4ec5f96f2224a232. GENERATED by tools/staged-generation/build-bundles.mjs from:
+- START-HERE.md (12805 chars)
+- briefs/reference/scene-rules.md (12150 chars)
 - briefs/reference/gotchas.md (2858 chars)
 - docs/look-base.md (1699 chars)
-- packs/look/quill/CARD.md (1556 chars)
-- briefs/stage3-simulation.md (21027 chars)
+- packs/look/quill/CARD.md (1869 chars)
+- briefs/stage3-simulation.md (21640 chars)
 - briefs/stage3/arcade.md (7070 chars)
-- docs/arcade-games.md (11420 chars)
-- briefs/reference/look-rubric.md (5198 chars)
-Do not edit: change the sources and rebuild. Everything above is the full text of those sources; do not open them again.
+- docs/arcade-games.md (13073 chars)
+- briefs/reference/look-rubric.md (part: -"Questions, per beat" items 4) (4529 chars)
+Do not edit: change the sources and rebuild. Everything above is the full text of those sources ("part": the sections and items listed here are cut, as your stage does not need them; a step that names one says how to fetch it); do not open them again.

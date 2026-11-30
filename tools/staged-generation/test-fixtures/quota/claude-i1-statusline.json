@@ -1,0 +1,16 @@
+{
+ "rate_limits": {
+  "seven_day": {
+   "used_percentage": 8,
+   "resets_at": 1795950000
+  }
+ },
+ "version": "2.1.330",
+ "cost": {
+  "total_cost_usd": 0.1158253,
+  "total_duration_ms": 34485,
+  "total_api_duration_ms": 7080,
+  "total_lines_added": 0,
+  "total_lines_removed": 0
+ }
+}

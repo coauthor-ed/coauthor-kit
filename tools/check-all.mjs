@@ -56,6 +56,7 @@ rec('bundle', 'prose-lint', run(T('prose-lint.mjs'), ['--bundle', B, ...(want ? 
 if (!want) {
   rec('bundle', 'question-mix', run(T('staged-generation', 'question-mix.mjs'), [B]));
   try { if (Object.keys(JSON.parse(fs.readFileSync(path.join(B, 'bundle.json'), 'utf8')).renderers || {}).length) rec('bundle', 'renderer-lint', run(T('staged-generation', 'renderer-lint.mjs'), [B])); } catch { /* no bundle.json */ }
+  rec('bundle', 'flow-lint', run(path.join(KIT_ROOT, 'validators', 'flow-lint.mjs'), ['--bundle', B]));
   rec('bundle', 'recipe-lint', run(T('staged-generation', 'recipe-lint.mjs'), [B]));
   if (fs.existsSync(path.join(B, 'glossary.json'))) rec('bundle', 'glossary-lint', run(T('glossary-lint.mjs'), [B]));
 }

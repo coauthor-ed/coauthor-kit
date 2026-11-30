@@ -1,0 +1,13 @@
+# Known faults: engine work (paste verbatim into build and fix briefs)
+- Edit engine only under coauthor/. No git, no pkill; stop only PIDs you started.
+- No backticks inside any JS template literal. Run node --check after every .js edit.
+- Write tool turns \uXXXX into glyphs: grep non-ASCII after writing.
+- No crypto.randomUUID / crypto.subtle (plain-HTTP portal).
+- No hardcoded colours outside src/ui/theme.css.
+- No innerHTML with content. Teacher or link text goes through one escape gate only; never escape twice.
+- Markdown + maths: an escaped delimiter must stay text; maths HTML is inserted after DOMPurify, so latex must be HTML-escaped.
+- Never mount a plugin by hand. Schema change = new migration file.
+- After a src/ edit: bump CACHE_NAME in sw.js (read it first) and precache new files.
+- Plain look in Playwright: onboard as "College or adult"; localStorage coauthor:look is ignored.
+- UI workers reach 100K before their browser run: build first, smoke run, leave the matrix to a verifier.
+- Dialogs appended to document.body must close on hashchange/popstate.

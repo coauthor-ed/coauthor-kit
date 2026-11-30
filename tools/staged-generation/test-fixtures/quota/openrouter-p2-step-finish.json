@@ -1,0 +1,3 @@
+{
+ "out": "{\"type\":\"step_finish\",\"timestamp\":1795417249070,\"sessionID\":\"ses_x\",\"part\":{\"id\":\"prt_x\",\"sessionID\":\"ses_x\",\"messageID\":\"msg_x\",\"type\":\"step-finish\",\"reason\":\"stop\",\"snapshot\":\"ef8634eff9f9ec9ae17e223cfbf02dcbfb48e090\",\"cost\":0,\"tokens\":{\"input\":8020,\"output\":2,\"reasoning\":1,\"cache\":{\"read\":1792,\"write\":0}}}}\n"
+}

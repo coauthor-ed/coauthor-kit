@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "data-table@1",
+  "title": "data-table@1 data",
+  "description": "A small numbers table: columns with a unit line, a row head per row, numeric cells right aligned. Content only: no sizes, colours or coordinates.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["columns", "rows"],
+  "$defs": {
+    "text": { "oneOf": [ { "type": "string", "minLength": 1 }, { "type": "object", "required": ["en"], "properties": { "en": { "type": "string", "minLength": 1 } } } ] },
+    "step": { "type": "integer", "minimum": 1, "maximum": 9, "description": "1-based beat this part appears at; default 1" },
+    "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,23}$", "description": "Short, unique across rows, columns and notes; no dots." },
+    "cell": { "oneOf": [ { "type": "string", "maxLength": 24 }, { "type": "number" }, { "type": "null" } ] }
+  },
+  "properties": {
+    "corner": { "$ref": "#/$defs/text", "description": "Header over the row heads, e.g. Cause of death." },
+    "columns": {
+      "type": "array", "minItems": 1, "maxItems": 8,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "label"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "label": { "$ref": "#/$defs/text", "description": "At most 28 chars; short words." },
+          "unit": { "$ref": "#/$defs/text", "description": "Unit line under the label, at most 40 chars, e.g. per 1,000 a year." },
+          "highlight": { "type": "boolean", "description": "The key column: signature kicker and rule." },
+          "step": { "$ref": "#/$defs/step" }
+        }
+      }
+    },
+    "rows": {
+      "type": "array", "minItems": 1, "maxItems": 12,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "label", "cells"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "label": { "$ref": "#/$defs/text", "description": "Row head, at most 40 chars." },
+          "cells": { "type": "array", "items": { "$ref": "#/$defs/cell" }, "description": "One per column, in column order; strings keep their decimals; null or empty = blank." },
+          "total": { "type": "boolean", "description": "A total row: ruled off above, bold." },
+          "step": { "$ref": "#/$defs/step" }
+        }
+      }
+    },
+    "notes": {
+      "type": "array", "maxItems": 3,
+      "description": "Lines under the table: a units note, a rule, a worked difference.",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["text"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "label": { "$ref": "#/$defs/text", "description": "Kicker, at most 24 chars." },
+          "text": { "$ref": "#/$defs/text", "description": "At most 120 chars." },
+          "step": { "$ref": "#/$defs/step" }
+        }
+      }
+    },
+    "focus": {
+      "description": "Per-beat text-mode focus, as docs/figures.md; false turns it off.",
+      "oneOf": [
+        { "const": false },
+        { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["step", "on"],
+          "properties": { "step": { "type": "integer", "minimum": 1 }, "on": { "type": "array", "items": { "type": "string" } } } } }
+      ]
+    }
+  }
+}

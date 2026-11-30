@@ -1,4 +1,4 @@
-=== FILE: START-HERE.md ===
+=== FILE: START-HERE.md (part) ===
 # START HERE - one staged-generation run
 
 You were given one line like:
@@ -6,30 +6,6 @@ You were given one line like:
     Read START-HERE.md and follow it. Stage: 3. Bundle: work-energy. Target: simulations/L02/RampScene.stub.md.
 
 A target named `...-return.stub.md` (or `-case2`, `-payload`) is a normal scene, a second mount of a helper: not the shorter name. It may also carry `Part:` (multi-part bundles, below), `Source:` (the chapter file), `Helper:` (Stage 3), `Targets:` (Stage 3: several scenes of one lesson in one run, see the brief), `Only:` (a Stage 2 top-up: just the named slides of an existing lesson), `Look:` (Stage 3: `later` = no `shoot` at all (peeks included), close with `Status: look-pending`; the default is `Look: later` when the model cannot view images or is not Claude: it never self-certifies a look) and `Pass:` (Stage 3 only: `build`, `sanity` or `verify`, see the table), `Resume:` (your target's files exist from an earlier run that died: continue it), `Skip:` (a brief item you leave out), `Notes:` (operator directions: rule 11) and `Review: manual` (Stage 3: no tests run, no shoot, no look; your brief says how to close). The bundle is `courses/<Bundle>/`. Do exactly one stage for that target (or each of the listed `Targets:`), report, and stop.
-
-## 0. Multi-part bundles
-
-A big course (several books or volumes) is one bundle split into parts: `courses/<Bundle>/parts/<NN>/` holds that part's own `OUTLINE.md` and `FIGURES.md`. Its lessons are coded `L<NN>-<module>-<lesson>` (e.g. `L03-07-01`; files `les-03-07-01.json`, `blocks/L03-07-01/`, `simulations/L03-07-01/`) and its modules are `modules/mod-<NN>-*.json`. Blocks, questions, lessons, simulations (including `simulations/shared/`) and GENERATION-LOG.md stay bundle-wide, so scenes and helpers are shared across parts. Rule: wherever a brief says `courses/<Bundle>/OUTLINE.md` or `FIGURES.md`, read and write `courses/<Bundle>/parts/<NN>/OUTLINE.md` / `FIGURES.md` instead, where `<NN>` is the `Part:` field or the first segment of the lesson code. `lesson-check` finds the right outline from the lesson code by itself; `outline-lint` and `figures-lint` take `--part <NN>`. A bundle with no `parts/` folder is a plain one-chapter bundle and none of this applies.
-
-## 1. Open your brief
-
-| Stage | Brief | Job |
-|---|---|---|
-| 1a | `briefs/stage1a-source-scan.md` | read the chapter source, write FIGURES.md |
-| 1b | `briefs/stage1b-outline.md` | design the lessons, write OUTLINE.md |
-| 2 | `briefs/stage2-lesson.md` | one lesson: blocks, questions, lesson file, scene stubs |
-| 3 | `Pass: build` -> `briefs/stage3-build.md`; `Pass: sanity` -> `briefs/stage3-sanity.md`; `Pass: verify` -> `briefs/stage3-verify.md`; no `Pass:` -> `briefs/stage3-simulation.md` | one scene in up to 3 short passes (build; sanity only if build's quick check failed; verify), or in one run |
-| 3-look | `briefs/stage3-look.md` | review one built scene in screenshots (needs image viewing); a pass that fixes nothing closes `done`, at most 3 |
-| 3-slides | `briefs/stage3-slides.md` | once per lesson, after all its scenes are `done`: judge every WHOLE slide in the real app (desktop + phone, light + dark) |
-| N | `briefs/stageN-narration.md` | narrated courses only, after 3-slides: one lesson's teacher script, scene cues and focus tags, opening pictures (`Audio: build` to voice it) |
-| 4 | `briefs/stage4-module.md` | module file, validate the whole chapter, record each lesson's 3-slides result |
-| R | `briefs/stageR-critique.md` | critique one lesson: files review notes only (`Check: facts / pedagogy / answers`) |
-| 5 | `briefs/stage5-showcase.md` | after approval: Discover card text and screenshot targets (`showcase.json`, `intro.md`) |
-| B1 / B2 / B3 | `briefs/bank1-plan.md`, `bank2-questions.md`, `bank3-assemble.md` | question bank track |
-
-**Bundled invocation:** if your invocation names a file under `briefs/bundles/`, that one file already holds this START-HERE, your brief (the section `=== FILE: briefs/<brief>.md ===`) and every kit doc the brief tells you to read: use it, and skip each "read X" for a file listed in its `=== BUNDLE INFO ===` footer (read course files, run tools, view images as the brief says).
-
-Read your brief in full now. It names everything else you read, and when. Read nothing else unless a step sends you there. Stages 1-2 only: if `courses/<Bundle>/COURSE-BRIEF.md` exists, read it too (course-specific story, cast and style that add to the brief). Stage 3 takes these from the stub.
 
 ## 2. Rules for every stage
 
@@ -45,10 +21,10 @@ Read your brief in full now. It names everything else you read, and when. Read n
    - Bound every command's output: pipe anything that may be long through `| head -40` (or use `--no-text`). One 25K-character result is re-sent on every later turn.
    - Make all the edits you know of in ONE turn (independent tool calls side by side), not one edit per turn: every turn re-sends the whole conversation.
 4. Every stage ends with its own check passing (your brief names it). FAIL must be fixed. A WARN about what a learner sees or what breaks is fixed or explained in one line in the log or design note; `note:` lines are advisory and need nothing.
-5. `GENERATION-LOG.md` is a write-only trail for a human reviewer, written only through `node tools/log.mjs add --bundle <Bundle> --stage <S> --lesson <L> --model "<name>" "<text>"` (never edit or read the file); it is never your state or your source of precedents. Stages 1a, 1b, 2, 4 and the bank stages add their own section at the end, opening with `Model: <name>` (what you are), terse: decisions, flags, deviations. Stage 3 never touches it directly: `log-stage3.mjs` writes it (or prints LOG TEXT for the operator). Nobody reads it to learn what earlier lessons or scenes did, or whether a target is done: the files, the design note's `Status:` and `## Progress` say that. Stage 1b is the one exception: it reads the Stage 1a section for the figures flagged unclear.
+5. `GENERATION-LOG.md` is a write-only trail for a human reviewer, written only through `node tools/log.mjs add --bundle <Bundle> --stage <S> --lesson <L> --model "<name>" "<text>"` (never edit or read the file); it is never your state or your source of precedents. Stages 1a, 1b, 2, 4 and the bank stages add their own section at the end, opening with `Model: <name>` (what you are), terse: decisions, flags, deviations. Stage 3 never touches it directly: `log-stage3.mjs` writes it (or prints LOG TEXT for the operator). Nobody reads it to learn what earlier lessons or scenes did, or whether a target is done: the files, the design note's `Status:` and `## Progress` say that. Two exceptions: Stage 1b reads the Stage 1a section for the figures flagged unclear; Stage B1 reads it for source corrections.
 6. Numbers you state (counts of slides, figures, scenes) come from a command's output, never from memory.
 7. Say what you could not do or verify. Do not stop before the report is written. Do not start the next stage.
-8. **Your target's files already exist** (`Resume:` in the invocation, or you find a design note or scene file of your target): they are your own earlier work, from a run that died. Do not guess whether they are right, committed or "suspicious". Read the design note and its `## Progress` lines, run the stage's check, and redo only what is not marked done. A stale note (no `## Progress`, or no Layout, Beats, Numbers or Tests to run) with code present: run `ident-lint` and the check, add Progress for what exists, APPEND the missing sections; do not rewrite, do not explore kit source.
+8. **Your target's files already exist** (`Resume:` in the invocation, or you find a design note or scene file of your target): they are your own earlier work, from a run that died. The conductor rolls back a killed run's unfinished pass, so what you find was finished, or is a Resume. Do not guess whether they are right, committed or "suspicious". Read the design note and its `## Progress` lines, run the stage's check, and redo only what is not marked done. A stale note (no `## Progress`, or no Layout, Beats, Numbers or Tests to run) with code present: run `ident-lint` and the check, add Progress for what exists, APPEND the missing sections; do not rewrite, do not explore kit source.
 9. **Hedging costs the budget.** If you change your mind three times on one question, take the simpler option, write it in the design note under `## Decisions` (or `## Requests` if the stub or slide is at fault) and move on. A stub that contradicts itself or its slide: take the reading closest to the slide's point, one line under `## Requests`.
 
 10. **No web.** Never call a web search or page-fetch tool unless the invocation has `Web: on` (or the operator allows it in an interactive run: `briefs/reference/interactive.md` rule 9); an unverifiable fact is flagged in the log, not searched. Never run anything in `tools/operator/` (one exception: Stages 3-slides and 4 run `tools/operator/slide-shots.mjs`).
@@ -62,30 +38,10 @@ Read your brief in full now. It names everything else you read, and when. Read n
 - Decisions a reviewer should look at, and flags for a human.
 - What you could not do or verify.
 
-## 4. Tools (run from the repo root; run one with no arguments for its usage)
-
-These serve every stage. Each brief lists the tools only its stage uses (Stage 3 and 3-look: the scene tools and the kit guides under `briefs/stage3/`).
-
-| Tool | What it answers |
-|---|---|
-| `node tools/doc-section.mjs <doc> "<heading>"` | one section of a doc |
-| `tools/rasterize-pdf.sh <pdf> [dpi]`, `tools/crop-page.sh <pdf> <page> <x%> <y%> <w%> <h%>` | page images; a region enlarged |
-| `node tools/staged-generation/figures-lint.mjs <bundle> [--part NN] [--stage 1a]` | FIGURES.md format and counts |
-| `node tools/staged-generation/add-renderer.mjs <bundle> <name@major>` / `--list` | add a ready-made renderer from the kit library (renderers/) and bind it |
-| `node tools/staged-generation/renderer-lint.mjs <bundle>` | course-local renderers: bindings, folder, rules, validate() |
-| `node tools/staged-generation/outline-lint.mjs <bundle> [--part NN] [--backfill]` | OUTLINE.md format, per-lesson counts; fills FIGURES.md Used by |
-| `node tools/staged-generation/lesson-check.mjs <bundle> <L0N> [--fix-verbatim]` | one lesson: validate, stubs, scene paths, verbatim copies |
-| `node tools/staged-generation/question-mix.mjs <bundle>` | question types and where the correct mcq options sit |
-| `node tools/sim-test/scene-info.mjs <L0N/Scene> --bundle <b>` | what to build: attaching slides, REAL beat counts, beat texts |
-| `node tools/narration-lint.mjs --bundle <b> <L0N> [--all]` | a narration script before audio: every beat scripted, no talking past the screen, cue ids exist, waits well formed |
-| `node validators/validate.mjs <file...>` | JSON structure |
-| `node tools/find-source.mjs "<term>" [--bundle B]` | does the source say it? (offline fact check; bounded output) |
-| `node tools/find-scene.mjs "<what it shows>"` | a verified scene of another bundle to reuse (Stage 2/3 only) |
-
 === FILE: briefs/bank3-assemble.md ===
 # Stage B3 - Assemble and validate the bank
 
-Target: the bank; every planned question has its file. Output: `courses/<Bundle>/banks/bank-<Bundle>.json`, validation clean.
+Target: the bank; every planned question has its file and is answer-checked (BANK-VERIFY.md, Stage B2-verify). Output: `courses/<Bundle>/banks/bank-<Bundle>.json`, validation clean.
 
 ## Read
 
@@ -98,14 +54,16 @@ Target: the bank; every planned question has its file. Output: `courses/<Bundle>
 
 ## Procedure
 
-1. `type: "question-bank@1"`; one `questions[]` entry per planned question with `{ ref, type, topicId, difficulty, weight, estimatedTimeSec }` copied from that question's file. `weight` from the mark-value table (it lives only on the bank entry); for `comprehension-set@1`, the SUM of that file's `items[].weight`.
-2. `chapterId`/`chapterIds` only if confidently known (e.g. from the lesson track's OUTLINE.md); otherwise leave them out for a human.
-3. Validate: `node validators/validate.mjs courses/<Bundle>/questions/bank/*.json courses/<Bundle>/explanations/bank/*.json courses/<Bundle>/banks/*.json`. Fix every error.
-4. Read the bank once end to end for a `hard`/`olympiad` question without its explanationSlide, or a weight/time that looks copy-pasted. Log under `## Stage B3 - Bank assemble` with a `Model:` line.
+0. `node validators/bank-lint.mjs --bundle <Bundle>` first. A FAIL: fix that question file, do NOT write the bank, and report `RE-VERIFY: <ids>` (the edit un-verifies it; the next run re-checks it, then B3 runs again). WARN lines go in your report as they are. A FAIL you may not fix from this write-scope (a BANK-PLAN.md defect such as `planned-missing` for ids that are not files, `cs-id-*`, a missing tool): park your own unit, `node tools/staged-generation/orchestrate.mjs --bundle <Bundle> --bank --park b3:assemble "operator: <rule and what to fix>"`, report `OPERATOR: <same text>` and end. Never rename, move or delete a verified question file to make a check pass.
+1. `type: "question-bank@1"`; one `questions[]` entry per planned question with `{ ref, type, topicId, difficulty, weight, estimatedTimeSec }` copied from that question's file, plus `practice` copied from its plan line's 5th field (daily | weekly | test; a line without one: leave `practice` out, the default applies; bank-lint `practice-plan` checks the copy). `weight` from the mark-value table (it lives only on the bank entry); for `comprehension-set@1`, the SUM of that file's `items[].weight`.
+2. If the bundle has lessons: `chapterId` = the lessons' own `chapterId` (copy it; none if they have none). Lessons that disagree (bank-lint `chapter-ids`): leave `chapterId` out and report both values; never pick one. Every entry gets `afterLesson`: the lesson path as in manifest.json `lessons` (e.g. `lessons/les-05.json`) that first teaches the LAST idea the question needs, judged per item from the lessons' blocks and questions (the method its explanation uses counts: a sum/difference pair solved by adding equations needs the elimination lesson). `node tools/bank-afterlesson.mjs --bundle <Bundle>` lists, per item, its key terms and the first lesson that uses each: a hint to check, not an answer. Never a fixed topic->lesson table, never textbook order, never a script that writes the index. A question joining two lessons takes the later one; every lesson gets >= 4 and none more than 40% (bank-lint FAIL `lesson-spread`; under 6 is a WARN); bank-lint WARN `after-lesson-early` names an item whose key term first appears after its afterLesson. Practice picks a bank question only after that lesson (or, without `afterLesson`, that chapter) is done. No lessons: `chapterId`/`chapterIds` only if confidently known, otherwise leave them out for a human.
+3. Validate: `node validators/validate.mjs --quiet courses/<Bundle>/questions/bank/*.json courses/<Bundle>/explanations/bank/*.json courses/<Bundle>/banks/*.json`. Fix every error. Then `node validators/bank-lint.mjs --bundle <Bundle>` again: fix `practice-tag` / `practice-plan` in the bank index (no RE-VERIFY needed).
+Write the index by hand, never with a script.
+4. Read the bank once end to end for a `hard`/`olympiad` question without its explanationSlide, or a weight/time that looks copy-pasted. Compare the plan matrix with the files (bank-lint `plan-matrix`) and report any difference. Log: `node tools/log.mjs add --bundle <Bundle> --stage "B3 - Bank assemble" --model "<name>" "<text>"`.
 
 Do not export; the operator does.
 
-Report (START-HERE.md section 3) plus: validator results, final count and difficulty mix, and anything the end-to-end read flagged.
+Report (START-HERE.md section 3) plus: validator results, the bank-lint summary line and its WARN lines, final count and difficulty mix, and anything the end-to-end read flagged.
 
 === SECTION: docs/question-bank-generation.md :: "Assemble" ===
 ## 5. Assemble the bank index
@@ -133,7 +91,24 @@ Report (START-HERE.md section 3) plus: validator results, final count and diffic
 }
 ```
 
-**`chapterId`/`chapterIds` are optional - fine to leave out of an AI draft.**
+**Bundle with lessons: the bank is its practice pool.** Set `chapterId` to
+the lessons' own `chapterId`, and give every entry `afterLesson` (lesson path
+as in manifest.json `lessons`, e.g. `lessons/les-05.json`): the lesson that
+first teaches the LAST idea the question needs, judged per item from the
+lessons' blocks and questions (not the topic name, a fixed topic->lesson
+table, textbook order or a script; `tools/bank-afterlesson.mjs` lists each
+item's key terms and the first lesson using each; olympiad items are not
+checked, read them yourself); practice offers the question once that
+lesson is done. Every lesson gets >= 4 entries, none
+more than 40% (bank-lint FAIL `lesson-spread`). Without
+either, practice never offers it. A question joining two lessons takes the
+later one. Lessons that disagree on `chapterId`: leave it out and report
+both values; never pick one.
+Bank first: once a bank entry is offered for a lesson (its `afterLesson`,
+or its `chapterId` without one), daily/weekly practice drops that lesson's
+own questions; lessons no entry covers keep theirs. To always mix both, set
+manifest.json `"practice": { "bankFirst": false }`. Tests are unaffected.
+**No lessons: `chapterId`/`chapterIds` are optional - fine to leave out of an AI draft.**
 Set one only if the real curriculum chapter id(s) are already confidently
 known (e.g. from this bundle's own lesson-track `OUTLINE.md`) - `chapterId`
 for one, `chapterIds` (array) for several, never both. Otherwise leave both
@@ -141,9 +116,33 @@ unset; a human reviewer associates the bank with real chapter id(s) later
 via authoring-app. See `examples/example-bank-multi-chapter.json` for the
 `chapterIds` shape.
 
-See `examples/example-bank.json`, and `examples/example-question-bank-with-
-explanation-slide.json` for a `hard` question's full `explanationSlide`
-(with a companion simulation) wired end to end.
+Concept-bank items (P-142 audit; also any bank MCQ):
+- Swap test: a new setting, the key in plain words, not the slide's. One angle per item per lesson.
+- No test-wise cues: the key is not the longest or the only option with a different first word; the stem never echoes the key; no joke options or reasons.
+- A decoy or distractor is false in every reading. No fact beyond the item's lesson. A toy-model rule is scoped: "In the <model>, ...".
+- A fresh reviewer reads the science before fixes: a blind solve checks keys, not science.
+
+See `examples/example-bank.json`.
+
+### 5.1 Practice tag
+
+Each entry may carry `practice`: `daily` | `weekly` | `test` (B1 sets it on
+the plan line, B3 copies it onto the entry; `validate.mjs` checks the enum,
+bank-lint `practice-plan` checks the copy). Absent = `daily` for easy/medium,
+`weekly` for hard/olympiad.
+- `daily`: short walk items. Stem <= 25 words, one skill, one tap or one
+  short entry; mcq options <= 32 rendered characters or one `$...$` each.
+- `weekly`: long reads, multi-step, `sequence-order@1` proofs, `comprehension-set@1`,
+  hard items, `math-workspace@1`.
+- `test`: exam-only items (`semantic-descriptive@1` in practice banks, long
+  CBSE-mark answers, the olympiad tier): parent-built tests only, never a
+  daily or weekly walk.
+Never `daily` on a hard/olympiad item (bank-lint `hard-daily`). Every
+`olympiad` item is tagged `test` explicitly (bank-lint WARN `olympiad-tag`;
+the untagged default is `weekly`).
+
+Optional bank-level `purpose`: leave it out (= `exam-prep`, the only kind practice
+uses); another value is kept for later and practice skips that bank.
 
 === FILE: examples/example-bank.json ===
 {
@@ -216,10 +215,10 @@ explanation-slide.json` for a `hard` question's full `explanationSlide`
 }
 
 === BUNDLE INFO ===
-bundle bank3, sha256 3b9b18ec71d5ddf0. GENERATED by tools/staged-generation/build-bundles.mjs from:
-- START-HERE.md (11478 chars)
-- briefs/bank3-assemble.md (1538 chars)
-- docs/question-bank-generation.md :: "Assemble" (1199 chars)
+bundle bank3, sha256 1e457c34a4d65952. GENERATED by tools/staged-generation/build-bundles.mjs from:
+- START-HERE.md (part: -"0. Multi-part" -"1. Open your brief" -"4. Tools" -"Quota keys") (6499 chars)
+- briefs/bank3-assemble.md (3955 chars)
+- docs/question-bank-generation.md :: "Assemble" (3818 chars)
 - examples/example-bank.json (740 chars)
 - examples/example-bank-multi-chapter.json (792 chars)
-Do not edit: change the sources and rebuild. Everything above is the full text of those sources; do not open them again.
+Do not edit: change the sources and rebuild. Everything above is the full text of those sources ("part": the sections and items listed here are cut, as your stage does not need them; a step that names one says how to fetch it); do not open them again.

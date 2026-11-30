@@ -289,6 +289,7 @@ if (scene) {
     if (!result.idleApplicable) {
       console.log('skip: idle check - static CONTINUOUS === true (perpetual motion, expected to keep drawing)');
     } else {
+      if (result.capped) console.log(`NOTE: busy() stayed true or drawing for the whole ${result.capMs / 1000} s idle cap (BUSY_CAP_MS in harness.mjs); a film longer than that cannot be settle-checked`);
       step('idle: draw calls stop growing once nothing is animating', () => {
         if (!result.idleOk) {
           throw new Error(`draw-call count kept growing after settling (${result.mid} -> ${result.end} over 20 further idle pumped frames, well past the ${result.budgetMs}ms budget) - the loop never parks (missing static CONTINUOUS, or a mutation site not covered by animateFor())`);

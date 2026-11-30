@@ -69,25 +69,43 @@ Numbers are always zero-padded to 2 digits: `L01`/`s01`/`les-01`, combined `L02S
 
 `validators/validate.mjs` catches a mismatched pairing when you validate the lesson file (it resolves `blockRef`s), but know the rule directly rather than relying on that.
 
-**Questions** (`registry/questions.json`): `mcq-single@2`, `numeric-value@1`, `fuzzy-descriptive@1`, `drag-match@1`, `equation-input@1`, `diagram-hotspot@1`, `diagram-label@1`, `sequence-order@1`, `match-categorize@1`, `fill-blank@1`, `fill-blank@2`, `statement-judgment@1`, `semantic-descriptive@1`, `semantic-descriptive@2`, `plot-function@1`, `assertion-reason@1`, `comprehension-set@1`, `error-correction@1`, `math-workspace@1` (maths answers: steps, forms, sets, slots - see `docs/math-workspace.md`) (`molecule-drag-match@1` is a legacy alias for `drag-match@1` - never author it, it's kept only so old content keeps loading; `structured-descriptive@1` is **deprecated - never author it**, its negation-aware keyword-pattern scorer produces unreliable grading in practice, `validators/validate.mjs` hard-fails any file still using it - convert to `semantic-descriptive@1` instead, see `docs/descriptive-questions-and-cbse-marks.md`)
+### Question types
+
+**Questions** (`registry/questions.json`): `mcq-single@2`, `numeric-value@1`, `fuzzy-descriptive@1`, `drag-match@1`, `diagram-hotspot@1`, `diagram-label@1`, `sequence-order@1`, `match-categorize@1`, `fill-blank@1`, `fill-blank@2`, `statement-judgment@1`, `semantic-descriptive@1`, `semantic-descriptive@2`, `plot-function@1`, `assertion-reason@1`, `comprehension-set@1`, `error-correction@1`, `math-workspace@1` (maths answers: steps, forms, sets, slots - see `docs/math-workspace.md`) (`equation-input@1` is banned - validate.mjs fails it; use `math-workspace@1` `expression`. `molecule-drag-match@1` is a legacy alias for `drag-match@1` - never author it, it's kept only so old content keeps loading; `structured-descriptive@1` is **deprecated - never author it**, its negation-aware keyword-pattern scorer produces unreliable grading in practice, `validators/validate.mjs` hard-fails any file still using it - convert to `semantic-descriptive@1` instead, see `docs/descriptive-questions-and-cbse-marks.md`)
 
 See `examples/example-question-mcq.json` / `example-question-numeric.json` for the two most common shapes, and `examples/example-question-match-categorize.json` for `match-categorize@1` (`stem`, `categories`, `chips`) - classification exercises. For any other type, match existing engine-repo content - ask rather than guess at an unfamiliar one's fields.
 
 The CBSE formats below (assertion-reason, the 2/3/5-mark and writing-skill uses of semantic-descriptive, cloze, error-correction) are school-board shapes; a non-school audience card may set them aside (`packs/audience/`).
 
+#### `assertion-reason@1`
+
 `assertion-reason@1`: CBSE Assertion/Reason format - `{ assertion: {en}, reason: {en}, correctOptionId }`, letters `a`-`d` (`optionSet: "standard5"` adds `e`). Never author `stem`/`options`; the CBSE option texts are fixed in the plugin. Optional `optionFeedback: {b,c,d}` gives per-wrong-letter feedback instead of a generic "Incorrect." - `explanation` is separate, always shown regardless of correctness. See `examples/example-question-assertion-reason.json`.
 
-`semantic-descriptive@1` is the **primary type for social-studies chapters** and CBSE 2/3/5-mark descriptive answers generally - rubric-graded free response, tiered nudge -> clue -> guided-build scaffold, optional `mode: "coach"` for a mid-lesson (vs. review/test) instance. Read `docs/descriptive-questions-and-cbse-marks.md` first. See `examples/example-question-semantic-descriptive.json` for the shape. For a maths/physics/chemistry equation, derivation, or step-by-step proof answer, set `"answerMode": "math"` and see that doc's "Math-heavy and step-by-step answers" section (`examples/example-question-semantic-descriptive-math.json` for the shape) - do not use `equation-input@1` for a mostly-prose proof, it is for answers that are a single equation only.
+#### `semantic-descriptive@1`
+
+`semantic-descriptive@1` is the **primary type for social-studies chapters** and CBSE 2/3/5-mark descriptive answers generally - rubric-graded free response, tiered nudge -> clue -> guided-build scaffold, optional `mode: "coach"` for a mid-lesson (vs. review/test) instance. Read `docs/descriptive-questions-and-cbse-marks.md` first. See `examples/example-question-semantic-descriptive.json` for the shape. For a maths/physics/chemistry equation, derivation, or step-by-step proof answer, set `"answerMode": "math"` and see that doc's "Math-heavy and step-by-step answers" section (`examples/example-question-semantic-descriptive-math.json` for the shape) - a single expression or equation answer is `math-workspace@1` `expression` (`equation-input@1` is banned).
+
+#### `semantic-descriptive@2`
 
 `semantic-descriptive@2` is the **primary type for CBSE writing-skill tasks** (notice/letter/dialogue/paragraph) - a strict superset of `@1` adding `wordLimit` (live counter + scored compliance band) and `formatChecks[]` (regex presence rules - heading/salutation/date/signature - scored with no model load). `rubric` still works exactly like `@1` for whatever content the prompt itself enumerates, and may be an empty array for a pure format/word-limit question. Read `docs/writing-skills-rubric.md` first - it is not a fallback of `@1`, it is the type for this content shape. See `examples/example-question-semantic-descriptive-v2-writing.json`.
 
+#### `comprehension-set@1`
+
 `comprehension-set@1` is a **shared-stimulus, multi-part question** - one passage/source/extract plus several dependent sub-items (each an ordinary question of any other registered type: `mcq-single@2`, `fill-blank@2`, `semantic-descriptive@1`/`@2`, ...), rendered as one unit and scored as a weighted composite. Not English-only - use it for CBSE reading-comprehension passages, extract-based literature questions, **and any subject's case-based/source-based questions** (an SST source note quoting Locke/Montesquieu, a geography extract, a data table with sub-questions - see `docs/question-bank-generation.md`'s "Shared-stimulus / case-based questions" section). Never author 6-8 near-duplicate standalone questions that each re-paste the same stimulus into their own `stem`/`prompt`. When planning a bank (`docs/question-bank-generation.md`), this type gets its own separate "Comprehension sets" list sized by how many distinct passages/extracts/sources the bank needs - never squeeze it into the per-topic coverage matrix as a same-shape type column, which under-covers whatever skill it represents (see that doc's section 8 for why). See `examples/example-question-comprehension-set.json` (English) and `examples/example-question-comprehension-set-case-study.json` (SST). The stimulus is original synthesis by default, same as everywhere else in this kit - only an English literature extract may quote the prescribed text verbatim in `passage`, a narrow, scoped exception, see `docs/copyright-and-sourcing.md`.
 
+#### `fill-blank@2`
+
 `fill-blank@2` adds an optional `options[]` per blank (renders as a fixed multiple-choice select instead of a free-text input) - use for a CBSE cloze passage ("choose the most appropriate option"), never `fill-blank@1`, for that shape. Matching/scoring is otherwise identical to `@1`. See `examples/example-question-fill-blank-cloze-mcq.json`.
+#### `error-correction@1`
+
 
 `error-correction@1` is the CBSE "the passage has not been edited, one error per line" editing task - `lines[]`, each `{ text, incorrectWord, correction }`; the student identifies the wrong word and supplies its fix, scored per line (half credit each for identification vs. correction). See `examples/example-question-error-correction.json`.
+#### Graphs: `plot-function@1`, `graph`
+
 
 Graphing/coordinate-plane exercises: use `plot-function@1` or the read-only `graph` companion field, not a simulation - see `docs/graphing-and-plotting.md` and `examples/example-question-plot-function.json`/`example-question-graph-field.json`. Includes a plain Coordinate Geometry question with no function at all (quadrant/reflection/midpoint/distance/collinearity) via `graph.points[].label` - see `examples/example-question-graph-labeled-points.json`. A piecewise line or a shaded area under a curve (work, displacement) is `graph` too (`functions[].points`, `fill`) - `examples/example-question-graph-area.json`.
+#### Geometry figures: `diagram`
+
 
 A geometry question with a labeled synthetic figure (a triangle, angle-chase, circle/sector, quadrilateral) uses the `diagram` companion field, not a simulation or static image - the engine draws an original SVG from plain `points`/`segments`/`circles`/`angles` JSON. See `docs/geometry-diagrams.md` and `examples/example-question-semantic-descriptive-geometry.json`. Supported on `mcq-single@2`, `numeric-value@1`, `semantic-descriptive@1`/`@2`, `statement-judgment@1`, and most other question types - mutually exclusive with `image`/`simulation`/`graph`.
 
@@ -218,6 +236,8 @@ Always include the lesson file itself - only lesson-level validation resolves `b
 Don't skip the module file - it's the only check for a missing `moduleId` or empty `lessons` array, and neither looks broken to a human skimming the JSON.
 
 Fix every reported `FAIL`. See `validators/validate.mjs`'s header comment for exactly what it does and doesn't check.
+
+Maths items: run `node validators/mw-lint.mjs --bundle <id>` before committing `math-workspace@1` items. It fails a key outside its own `form`, a `mistakes` entry that cannot match or equals the answer, `prefill`/`given` as long as the chain, an unknown keypad `topic`, and `equation-input@1`; validate.mjs runs the same rules. Shapes and fields: `docs/math-workspace.md`; slips and coaching: `packs/subject/mathematics/CARD.md`.
 
 ## Simulations that advance with the slide's beats
 

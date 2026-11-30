@@ -1,0 +1,20 @@
+{
+ "killed_by_probe": false,
+ "seconds": 2.32,
+ "event_types": [
+  "step_start",
+  "error"
+ ],
+ "errors": [
+  {
+   "type": "provider.free-limit",
+   "message": "Free usage limit reached. Connect a provider or subscribe to OpenCode Go to keep going, or switch models.",
+   "status": 429,
+   "response": {
+    "body": "{\"type\": \"error\", \"error\": {\"type\": \"FreeUsageLimitError\", \"message\": \"Free usage limit exceeded\"}}"
+   },
+   "retryAfterMs": 18000000
+  }
+ ],
+ "stderr": ""
+}

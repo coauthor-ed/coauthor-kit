@@ -1,0 +1,17 @@
+KNOWN FAULTS (engine data / IndexedDB / sync work)
+- Engine code is edited ONLY in the engine repo (coauthor/). A vendored or submodule copy of the engine inside another repo is never edited.
+- Any new store, index or keyPath = a new numbered file in src/core/migrations/ run by migrationRunner.js. Never edit ProgressStore's schema in place.
+- ProgressStore.put is a whole-record replace: every field you omit is deleted. Spread the old row first.
+- A plain delete of a synced row comes back from the other device on the next sync. Delete with a tombstone or a watermark the merge honours.
+- Merge rules must stay commutative, associative and idempotent (mergeRules.js header). Two devices must reach the same rows.
+- Every row is per profileId (several children on one device). Every query and every new store keys on profileId.
+- No crypto.subtle / crypto.randomUUID for ids or shuffles: use Math.random() or core/PRNG.js.
+- No backtick inside any JS template literal, including comments in Lit css/html. Run node --check on every file you edit, right after the edit.
+- Business logic lives in src/core or engines, never in src/ui shell components.
+- Never run git (no stash, reset, commit). Never pkill or kill by name; stop only PIDs you started.
+- After any src/ edit bump CACHE_NAME in coauthor/sw.js by one.
+- Docs under content-repo-template/ are terse and ASCII-only (no em-dash, curly quotes, arrows, ellipsis).
+- Practice derive code (src/core/practice/derive.js) recomputes streak, lamps, XP from rows: a compacted row must still yield the same derived numbers.
+- Never trust a date from the clock or a peer as a delete bound: cap it (today minus a margin) both on input and when stored rows are read back. A clock set ahead once must not hide or delete later rows.
+- A row may be deleted only when its own summary folded it. Never delete by a global watermark alone.
+- A read-modify-write of several stores runs in ONE readwrite transaction, or a sync landing in between is overwritten.

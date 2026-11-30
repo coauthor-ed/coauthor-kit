@@ -1,0 +1,604 @@
+{
+  "id": "q-l07-p02",
+  "type": "decision-problem@1",
+  "subject": "mathematics",
+  "grade": 9,
+  "chapterId": "iemh1-ch6",
+  "topicId": "area-of-circle",
+  "bloomLevel": "analyze",
+  "title": {
+    "en": "The park with a path and a pond (given, assume, symbols)"
+  },
+  "stem": {
+    "en": "A panchayat park is a rectangle with a path all round it, just inside the boundary. The path is paved with square tiles, a circular pond sits at the centre, and the rest of the park inside the path is lawn."
+  },
+  "given": [
+    {
+      "param": "L",
+      "label": {
+        "en": "Length of the park"
+      },
+      "unit": "m"
+    },
+    {
+      "param": "B",
+      "label": {
+        "en": "Width of the park"
+      },
+      "unit": "m"
+    },
+    {
+      "param": "w",
+      "label": {
+        "en": "Width of the path"
+      },
+      "unit": "m"
+    },
+    {
+      "param": "tile",
+      "label": {
+        "en": "Side of each square tile"
+      },
+      "unit": "cm"
+    },
+    {
+      "param": "r",
+      "label": {
+        "en": "Radius of the pond"
+      },
+      "unit": "m"
+    },
+    {
+      "value": {
+        "en": "$\\tfrac{ {{p.piN}} }{ {{p.piD}} }$"
+      },
+      "label": {
+        "en": "Value of $\\pi$"
+      }
+    }
+  ],
+  "assume": {
+    "en": "The path is the same width on all four sides."
+  },
+  "symbols": [
+    {
+      "sym": "$L$",
+      "meaning": {
+        "en": "length of the park"
+      }
+    },
+    {
+      "sym": "$B$",
+      "meaning": {
+        "en": "width of the park"
+      }
+    },
+    {
+      "sym": "$w$",
+      "meaning": {
+        "en": "width of the path"
+      }
+    },
+    {
+      "sym": "$r$",
+      "meaning": {
+        "en": "radius of the pond"
+      }
+    }
+  ],
+  "hero": {
+    "en": "drawing"
+  },
+  "params": {
+    "L": 28,
+    "B": 20,
+    "w": 2,
+    "r": 7,
+    "tile": 40,
+    "piN": 22,
+    "piD": 7,
+    "cmPerM": 100
+  },
+  "simulation": {
+    "src": "simulations/L07/PathGardenScene.js",
+    "role": "setup"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "part": "a",
+      "story": {
+        "en": "The path runs along all four sides, inside the boundary. It is {{p.w}} m wide everywhere."
+      },
+      "ask": {
+        "en": "How do you find the area of the path?"
+      },
+      "options": [
+        {
+          "id": "perimW",
+          "method": "perimW",
+          "kind": "trap",
+          "misconception": "path-area-from-perimeter",
+          "label": {
+            "en": "Perimeter $\\times$ width, as one long strip"
+          },
+          "work": [
+            {
+              "en": "Perimeter of the park: $2 \\times ({{p.L}} + {{p.B}}) = {{truth.perim}}\\,\\text{m}$"
+            },
+            {
+              "en": "Lay the path out as one strip: perimeter $\\times$ width $= {{truth.perim}} \\times {{p.w}}$"
+            },
+            {
+              "en": "Path $= {{claim.path}}\\,\\text{m}^2$"
+            }
+          ],
+          "result": {
+            "en": "It says the path is ${{claim.path}}\\,\\text{m}^2$."
+          },
+          "contradiction": {
+            "en": "Lay the four strips along the four sides. At each corner, two strips cover the same ${{p.w}}\\,\\text{m} \\times {{p.w}}\\,\\text{m}$ square. So each corner square is counted twice. That is $4 \\times {{truth.corner}} = {{truth.corners}}\\,\\text{m}^2$ too much. The real path is ${{claim.path}} - {{truth.corners}} = {{truth.path}}\\,\\text{m}^2$."
+          }
+        },
+        {
+          "id": "rightOuterInner",
+          "method": "rightOuterInner",
+          "kind": "right",
+          "label": {
+            "en": "Whole park minus the inner rectangle"
+          },
+          "work": [
+            {
+              "en": "Whole park: ${{p.L}} \\times {{p.B}} = {{truth.outer}}\\,\\text{m}^2$"
+            },
+            {
+              "en": "The path takes ${{p.w}}\\,\\text{m}$ from both ends of each side, so each side loses $2 \\times {{p.w}} = {{truth.twoW}}\\,\\text{m}$: ${{p.L}} - {{truth.twoW}} = {{truth.iL}}\\,\\text{m}$ and ${{p.B}} - {{truth.twoW}} = {{truth.iB}}\\,\\text{m}$"
+            },
+            {
+              "en": "Inner rectangle: ${{truth.iL}} \\times {{truth.iB}} = {{truth.inner}}\\,\\text{m}^2$"
+            },
+            {
+              "en": "Path $= {{truth.outer}} - {{truth.inner}} = {{truth.path}}\\,\\text{m}^2$"
+            }
+          ],
+          "result": {
+            "en": "The path is the ring between two rectangles. The inner one is shorter by the path width at both ends."
+          }
+        },
+        {
+          "id": "once",
+          "method": "once",
+          "kind": "trap",
+          "misconception": "subtract-width-once",
+          "label": {
+            "en": "Inner rectangle $({{p.L}} - {{p.w}}) \\times ({{p.B}} - {{p.w}})$, then whole park minus it"
+          },
+          "work": [
+            {
+              "en": "Whole park: ${{p.L}} \\times {{p.B}} = {{truth.outer}}\\,\\text{m}^2$"
+            },
+            {
+              "en": "Inner sides: ${{p.L}} - {{p.w}} = {{claim.iL}}\\,\\text{m}$ and ${{p.B}} - {{p.w}} = {{claim.iB}}\\,\\text{m}$"
+            },
+            {
+              "en": "Inner rectangle: ${{claim.iL}} \\times {{claim.iB}} = {{claim.inner}}\\,\\text{m}^2$"
+            },
+            {
+              "en": "Path $= {{truth.outer}} - {{claim.inner}} = {{claim.path}}\\,\\text{m}^2$"
+            }
+          ],
+          "result": {
+            "en": "It says the inner rectangle is ${{claim.iL}}\\,\\text{m}$ by ${{claim.iB}}\\,\\text{m}$, so the path is ${{claim.path}}\\,\\text{m}^2$."
+          },
+          "contradiction": {
+            "en": "The path is on both ends of the length: ${{p.w}}\\,\\text{m}$ on the left and ${{p.w}}\\,\\text{m}$ on the right. So the inner length is ${{p.L}} - 2 \\times {{p.w}} = {{truth.iL}}\\,\\text{m}$, not ${{claim.iL}}\\,\\text{m}$. In the same way the inner width is ${{truth.iB}}\\,\\text{m}$. Inner area ${{truth.inner}}\\,\\text{m}^2$, path ${{truth.outer}} - {{truth.inner}} = {{truth.path}}\\,\\text{m}^2$."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "part": "b",
+      "story": {
+        "en": "You found the path area in (a), in square metres. The tile side is in cm."
+      },
+      "ask": {
+        "en": "How do you find the number of tiles?"
+      },
+      "options": [
+        {
+          "id": "cmAsM",
+          "method": "cmAsM",
+          "kind": "trap",
+          "misconception": "unit-mismatch",
+          "label": {
+            "en": "One tile is ${{p.tile}} \\times {{p.tile}}$; divide the path area by that"
+          },
+          "work": [
+            {
+              "en": "One tile: ${{p.tile}} \\times {{p.tile}} = {{truth.tileCm2}}$"
+            },
+            {
+              "en": "Tiles $=$ path area $\\div$ one tile $= {{truth.path}} \\div {{truth.tileCm2}}$"
+            },
+            {
+              "en": "$= {{claim.tiles}}$ tiles"
+            }
+          ],
+          "result": {
+            "en": "It says the path needs ${{claim.tiles}}$ tiles, less than one tile."
+          },
+          "contradiction": {
+            "en": "Less than one tile cannot pave ${{truth.path}}\\,\\text{m}^2$. One tile is smaller than one square metre, so the path needs more than ${{truth.path}}$ tiles. The ${{truth.tileCm2}}$ is in $\\text{cm}^2$, but the path is in $\\text{m}^2$. Change the side first: ${{p.tile}}\\,\\text{cm} = {{p.tile}} \\div {{p.cmPerM}} = {{truth.tileM}}\\,\\text{m}$. One tile is ${{truth.tileM}} \\times {{truth.tileM}} = {{truth.tileArea}}\\,\\text{m}^2$, and ${{truth.path}} \\div {{truth.tileArea}} = {{truth.tiles}}$ tiles."
+          }
+        },
+        {
+          "id": "hundred",
+          "method": "hundred",
+          "kind": "trap",
+          "misconception": "square-metre-100-cm",
+          "label": {
+            "en": "Find the tile in $\\text{cm}^2$, then divide by ${{p.cmPerM}}$ to get $\\text{m}^2$"
+          },
+          "work": [
+            {
+              "en": "One tile: ${{p.tile}} \\times {{p.tile}} = {{truth.tileCm2}}\\,\\text{cm}^2$"
+            },
+            {
+              "en": "Take one square metre as ${{p.cmPerM}}\\,\\text{cm}^2$: ${{truth.tileCm2}} \\div {{p.cmPerM}} = {{claim.tileArea}}\\,\\text{m}^2$"
+            },
+            {
+              "en": "Tiles $= {{truth.path}} \\div {{claim.tileArea}} = {{claim.tiles}}$"
+            }
+          ],
+          "result": {
+            "en": "It says one tile covers ${{claim.tileArea}}\\,\\text{m}^2$, so the path needs ${{claim.tiles}}$ tiles."
+          },
+          "contradiction": {
+            "en": "One metre is ${{p.cmPerM}}\\,\\text{cm}$. So one square metre is ${{p.cmPerM}}\\,\\text{cm} \\times {{p.cmPerM}}\\,\\text{cm} = {{truth.cm2PerM2}}\\,\\text{cm}^2$, not ${{p.cmPerM}}\\,\\text{cm}^2$. A tile of ${{claim.tileArea}}\\,\\text{m}^2$ would be ${{claim.tileM}}\\,\\text{m}$ on each side. Really one tile is ${{truth.tileCm2}} \\div {{truth.cm2PerM2}} = {{truth.tileArea}}\\,\\text{m}^2$, and ${{truth.path}} \\div {{truth.tileArea}} = {{truth.tiles}}$ tiles."
+          }
+        },
+        {
+          "id": "tileM2",
+          "method": "tileM2",
+          "kind": "right",
+          "label": {
+            "en": "Change the tile side into metres, then divide the path area by one tile's area"
+          },
+          "work": [
+            {
+              "en": "Tile side in metres: ${{p.tile}}\\,\\text{cm} = {{p.tile}} \\div {{p.cmPerM}} = {{truth.tileM}}\\,\\text{m}$"
+            },
+            {
+              "en": "One tile: ${{truth.tileM}} \\times {{truth.tileM}} = {{truth.tileArea}}\\,\\text{m}^2$"
+            },
+            {
+              "en": "Tiles $=$ path area $\\div$ one tile $= {{truth.path}} \\div {{truth.tileArea}} = {{truth.tiles}}$"
+            }
+          ],
+          "result": {
+            "en": "Along each side of one square metre, ${{p.cmPerM}} \\div {{p.tile}}$ tiles fit, so one square metre takes the area of ${{truth.perM2}}$ tiles. The path needs ${{truth.tiles}}$ tiles. Change cm into m before you use square metres."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "part": "c",
+      "story": {
+        "en": "The lawn is inside the path, in the inner rectangle from (a). The pond has radius ${{p.r}}\\,\\text{m}$."
+      },
+      "ask": {
+        "en": "How do you find the area of the lawn?"
+      },
+      "options": [
+        {
+          "id": "innerMinusPond",
+          "method": "innerMinusPond",
+          "kind": "right",
+          "label": {
+            "en": "Inner rectangle minus the pond, $\\pi r^2$"
+          },
+          "work": [
+            {
+              "en": "Inner rectangle: ${{truth.iL}} \\times {{truth.iB}} = {{truth.inner}}\\,\\text{m}^2$"
+            },
+            {
+              "en": "Pond: $\\pi r^2 = \\tfrac{ {{p.piN}} }{ {{p.piD}} } \\times {{p.r}} \\times {{p.r}} = {{truth.pond}}\\,\\text{m}^2$"
+            },
+            {
+              "when": "fits & !touches",
+              "en": "Check it fits: the pond is $2 \\times {{p.r}} = {{truth.d}}\\,\\text{m}$ across. The inner rectangle is ${{truth.iMin}}\\,\\text{m}$ wide. It fits, with ${{truth.gap}}\\,\\text{m}$ to spare on each side"
+            },
+            {
+              "when": "touches",
+              "en": "Check it fits: the pond is $2 \\times {{p.r}} = {{truth.d}}\\,\\text{m}$ across, the same as the inner width, ${{truth.iMin}}\\,\\text{m}$. It just fits and touches the path"
+            },
+            {
+              "when": "!fits",
+              "en": "Check it fits: the pond is $2 \\times {{p.r}} = {{truth.d}}\\,\\text{m}$ across, but the inner rectangle is only ${{truth.iMin}}\\,\\text{m}$ wide. The pond does not fit inside the path, so there is no lawn to find. The answer is: does not fit, not zero"
+            },
+            {
+              "when": "fits",
+              "en": "Lawn $=$ inner $-$ pond $= {{truth.inner}} - {{truth.pond}} = {{truth.lawn}}\\,\\text{m}^2$"
+            }
+          ],
+          "result": {
+            "en": "The lawn is what is left of the inner rectangle once the pond is taken out."
+          }
+        },
+        {
+          "id": "bigPond",
+          "method": "bigPond",
+          "kind": "trap",
+          "misconception": "diameter-as-radius",
+          "label": {
+            "en": "Inner rectangle minus the pond: $\\pi \\times (2 \\times {{p.r}}) \\times (2 \\times {{p.r}})$, since the pond is $2 \\times {{p.r}}\\,\\text{m}$ across"
+          },
+          "work": [
+            {
+              "en": "Pond across: $2 \\times {{p.r}} = {{truth.d}}\\,\\text{m}$. Use it as $r = {{claim.rUsed}}\\,\\text{m}$"
+            },
+            {
+              "en": "Pond: $\\tfrac{ {{p.piN}} }{ {{p.piD}} } \\times {{claim.rUsed}} \\times {{claim.rUsed}} = {{claim.pond}}\\,\\text{m}^2$"
+            },
+            {
+              "en": "Lawn $=$ inner $-$ pond $= {{truth.inner}} - {{claim.pond}}$. This lawn is too small, or there is none left: the pond really has radius ${{p.r}}\\,\\text{m}$, not ${{claim.rUsed}}\\,\\text{m}$"
+            }
+          ],
+          "result": {
+            "en": "It takes the radius as ${{claim.rUsed}}\\,\\text{m}$, the full distance across the pond, so the pond is ${{claim.pond}}\\,\\text{m}^2$."
+          },
+          "contradiction": {
+            "en": "In $\\pi r^2$, $r$ is the radius: the distance from the centre to the edge. The radius is ${{p.r}}\\,\\text{m}$. ${{truth.d}}\\,\\text{m}$ is the diameter, twice the radius. Use $r = {{p.r}}$: the pond is ${{truth.pond}}\\,\\text{m}^2$, and the lawn is ${{truth.inner}} - {{truth.pond}} = {{truth.lawn}}\\,\\text{m}^2$."
+          }
+        },
+        {
+          "id": "circA",
+          "method": "circA",
+          "kind": "trap",
+          "misconception": "circumference-as-area",
+          "label": {
+            "en": "Inner rectangle minus the pond, $2 \\pi r$"
+          },
+          "work": [
+            {
+              "en": "Round the pond: $2 \\pi r = 2 \\times \\tfrac{ {{p.piN}} }{ {{p.piD}} } \\times {{p.r}} = {{truth.circ}}\\,\\text{m}$"
+            },
+            {
+              "en": "Take it from the inner rectangle: ${{truth.inner}} - {{truth.circ}}$"
+            },
+            {
+              "en": "Lawn $= {{claim.lawn}}\\,\\text{m}^2$"
+            }
+          ],
+          "result": {
+            "en": "It takes away ${{claim.circ}}\\,\\text{m}$, the distance round the pond, as if it were an area."
+          },
+          "contradiction": {
+            "en": "${{truth.circ}}\\,\\text{m}$ is a length: the distance round the edge of the pond. A length cannot be taken away from an area in $\\text{m}^2$. The space the pond covers is $\\pi r^2 = {{truth.pond}}\\,\\text{m}^2$. So the lawn is ${{truth.inner}} - {{truth.pond}} = {{truth.lawn}}\\,\\text{m}^2$."
+          }
+        },
+        {
+          "id": "fromOuter",
+          "method": "fromOuter",
+          "kind": "trap",
+          "misconception": "outer-instead-of-inner",
+          "label": {
+            "en": "Whole park minus the pond"
+          },
+          "work": [
+            {
+              "en": "Whole park: ${{p.L}} \\times {{p.B}} = {{truth.outer}}\\,\\text{m}^2$"
+            },
+            {
+              "en": "Pond: $\\tfrac{ {{p.piN}} }{ {{p.piD}} } \\times {{p.r}} \\times {{p.r}} = {{truth.pond}}\\,\\text{m}^2$"
+            },
+            {
+              "en": "Lawn $= {{truth.outer}} - {{truth.pond}} = {{claim.lawn}}\\,\\text{m}^2$"
+            }
+          ],
+          "result": {
+            "en": "It takes the pond from the whole park, ${{claim.outer}}\\,\\text{m}^2$, so the path is counted as lawn."
+          },
+          "contradiction": {
+            "en": "The whole park includes the path, and the path is tiles, not grass. The lawn starts at the inner rectangle: ${{truth.inner}} - {{truth.pond}} = {{truth.lawn}}\\,\\text{m}^2$. The answer ${{claim.lawn}}\\,\\text{m}^2$ is too big by ${{truth.path}}\\,\\text{m}^2$: exactly the path."
+          }
+        }
+      ]
+    }
+  ],
+  "final": {
+    "ecf": true,
+    "params": {
+      "L": 32,
+      "B": 22,
+      "w": 2,
+      "tile": 40,
+      "r": 3.5
+    },
+    "parts": [
+      {
+        "id": "a",
+        "step": "s1",
+        "of": "path",
+        "unit": "m^2",
+        "units": [
+          "m^2"
+        ],
+        "tol": 0.05,
+        "label": {
+          "en": "(a) area of the path, in $\\text{m}^2$"
+        },
+        "hints": [
+          {
+            "en": "The path is at both ends of each side. Take its width off twice."
+          },
+          {
+            "en": "Inner rectangle: $({{p.L}} - 2 \\times {{p.w}}) \\times ({{p.B}} - 2 \\times {{p.w}})$. The path is the whole park minus this."
+          }
+        ],
+        "work": [
+          {
+            "en": "Whole park: ${{p.L}} \\times {{p.B}} = {{truth.outer}}\\,\\text{m}^2$"
+          },
+          {
+            "en": "Inner sides: ${{p.L}} - {{truth.twoW}} = {{truth.iL}}\\,\\text{m}$ and ${{p.B}} - {{truth.twoW}} = {{truth.iB}}\\,\\text{m}$"
+          },
+          {
+            "en": "Inner rectangle: ${{truth.iL}} \\times {{truth.iB}} = {{truth.inner}}\\,\\text{m}^2$"
+          },
+          {
+            "en": "Path $= {{truth.outer}} - {{truth.inner}} = {{truth.path}}\\,\\text{m}^2$"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "step": "s2",
+        "of": "tiles",
+        "unit": "tiles",
+        "units": [
+          "tiles"
+        ],
+        "tol": 0.5,
+        "label": {
+          "en": "(b) number of tiles needed"
+        },
+        "hints": [
+          {
+            "en": "Change the tile side into metres before you use it with square metres."
+          },
+          {
+            "en": "One tile is ${{truth.tileM}}\\,\\text{m} \\times {{truth.tileM}}\\,\\text{m}$. Divide the path area by its area."
+          }
+        ],
+        "work": [
+          {
+            "en": "${{p.tile}}\\,\\text{cm} = {{p.tile}} \\div {{p.cmPerM}} = {{truth.tileM}}\\,\\text{m}$"
+          },
+          {
+            "en": "One tile: ${{truth.tileM}} \\times {{truth.tileM}} = {{truth.tileArea}}\\,\\text{m}^2$"
+          },
+          {
+            "en": "Tiles $= {{truth.path}} \\div {{truth.tileArea}} = {{truth.tiles}}$"
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "step": "s3",
+        "of": "lawn",
+        "unit": "m^2",
+        "units": [
+          "m^2"
+        ],
+        "tol": 0.05,
+        "label": {
+          "en": "(c) area of the lawn, in $\\text{m}^2$"
+        },
+        "hints": [
+          {
+            "en": "The lawn is inside the path. Start from the inner rectangle, not the whole park."
+          },
+          {
+            "en": "Use the radius in $\\pi r^2$, not the diameter. Take the pond away from the inner rectangle."
+          }
+        ],
+        "work": [
+          {
+            "en": "Inner rectangle: ${{truth.inner}}\\,\\text{m}^2$"
+          },
+          {
+            "en": "Pond: $\\tfrac{ {{p.piN}} }{ {{p.piD}} } \\times {{p.r}} \\times {{p.r}} = {{truth.pond}}\\,\\text{m}^2$"
+          },
+          {
+            "when": "fits & !touches",
+            "en": "The pond is ${{truth.d}}\\,\\text{m}$ across, the inner width is ${{truth.iMin}}\\,\\text{m}$: it fits"
+          },
+          {
+            "en": "Lawn $= {{truth.inner}} - {{truth.pond}} = {{truth.lawn}}\\,\\text{m}^2$"
+          }
+        ]
+      }
+    ],
+    "units": [
+      "m^2",
+      "tiles"
+    ]
+  },
+  "whatIf": {
+    "levers": [
+      {
+        "id": "w",
+        "param": "w",
+        "values": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "unit": "m",
+        "label": {
+          "en": "Path width"
+        }
+      },
+      {
+        "id": "r",
+        "param": "r",
+        "values": [
+          3.5,
+          7,
+          10.5
+        ],
+        "unit": "m",
+        "label": {
+          "en": "Pond radius"
+        }
+      },
+      {
+        "id": "tile",
+        "param": "tile",
+        "values": [
+          20,
+          40,
+          50
+        ],
+        "unit": "cm",
+        "label": {
+          "en": "Tile side"
+        }
+      }
+    ],
+    "otherOption": true,
+    "rowsPass1": [
+      "outer",
+      "inner"
+    ],
+    "rows": [
+      "path",
+      "tiles",
+      "inner"
+    ]
+  },
+  "method": {
+    "en": "The path is the whole park minus the inner rectangle; the width comes off both ends of each side. Change cm into m before you use square metres. The pond is $\\pi r^2$ with the radius, taken from the inner rectangle only."
+  },
+  "explanation": {
+    "en": "(a) Take the path width off both ends of each side, then subtract the inner rectangle from the whole park. (b) Change the tile side into metres, find one tile's area in $\\text{m}^2$, and divide the path area by it. (c) Take the pond, $\\pi r^2$ with the radius, away from the inner rectangle, not the whole park."
+  },
+  "tags": [
+    "area-of-circle",
+    "exam-problem",
+    "decision-problem"
+  ],
+  "authoring": {
+    "status": "ai-draft",
+    "flags": [
+      "P-152"
+    ],
+    "model": "claude-sonnet-5-5",
+    "reviewedBy": null,
+    "reviewedAt": null
+  }
+}

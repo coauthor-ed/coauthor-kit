@@ -1,0 +1,21 @@
+{
+  "id": "q-bank-004",
+  "type": "numeric-value@1",
+  "difficulty": "easy",
+  "bloomLevel": "apply",
+  "stem": {
+    "en": "Double 12. What do you get?"
+  },
+  "expectedValue": 24,
+  "tolerance": 0,
+  "explanation": {
+    "en": "Multiply by two each step."
+  },
+  "hints": [],
+  "tags": [],
+  "authoring": {
+    "status": "human-approved",
+    "flags": [],
+    "reviewedAt": "2026-11-23T00:00:00.000Z"
+  }
+}

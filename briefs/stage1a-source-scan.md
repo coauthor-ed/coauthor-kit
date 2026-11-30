@@ -33,7 +33,7 @@ Why this is its own stage: it wants a model that reads images well. Stage 1b (th
    Two entries with the same label (two "Portrait" boxes): the page number tells them apart; keep it.
    Geography: a photo of a real place or event also gets `- Real photo: <place, event>; source/licence candidate: <e.g. Wikimedia Commons search term> | none found` (Stage 1b then chooses image vs scene). Maps: note whether India's border is shown (scenes redraw it only from the Survey of India layer).
 4. No text-extraction tool at all (you read pages only as images): FIGURES.md also carries the load-bearing facts, numbers and definitions from those pages - Stage 1b has no other way to get them.
-5. Log under `## Stage 1a - Source scan` in GENERATION-LOG.md: `Model:` line, pages viewed vs text-only, figures you found unclear (they still get an entry saying what is unclear). Terse.
+5. Log with `node tools/log.mjs add --bundle <Bundle> --stage "1a - Source scan" --model "<name>" "<text>"` (heading and `Model:` line): pages viewed vs text-only, figures you found unclear (they still get an entry saying what is unclear). Terse.
 6. Check: `node tools/staged-generation/figures-lint.mjs <Bundle> --stage 1a` until PASS. Quote its counts in the report.
 
 ## Scope rules (Stage 1b cannot check your reading against the image - a mistake here spreads silently)

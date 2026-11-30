@@ -15,5 +15,6 @@ A course copy must match the library byte for byte; renderer-lint FAILs on any d
 | name | draws | use when | not when |
 |---|---|---|---|
 | epi-curve@1 | epidemic curve: cases by onset day or hour, one box per case; optional exposure line, incubation bracket, stacked groups, notes | outbreak onsets over time (point source vs person-to-person, peak, incubation); small to medium counts | rates, cumulative counts, two time axes; the learner operates something (scene); a timeline of periods (`timeline` layout) |
+| data-table@1 | a small numbers table: columns with a unit line, row heads, right-aligned figures; key column, total row, notes; ids per row, column and cell | rates by group, a ratio beside a difference, a planning table; the voice names rows, columns or cells | the learner moves the numbers (scene); a 2x2 the learner fills (scene); long series over time (graph, epi-curve@1); words in boxes (`figure` layout) |
 
 Each folder has card.md (full data format) and example.json.

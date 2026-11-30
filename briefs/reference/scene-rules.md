@@ -59,6 +59,11 @@ Each rule came from a real incident in an earlier course (93+ scenes, plus a ful
 - State each result in symbols and plain words; `callout="result"` on payoff beats.
 - Proof headings name the move (use the book's terms). Module plan: say if one step should be performed by the figure.
 
+## Focus tags (every course; docs/narration.md 8c)
+
+- Tag each part the stub's `Focus:` line names, and each part the prose cues (`<!-- CUE:focus.<id> -->`), with `data-narr="id"` (kit `SimNarration.js` `na(id)`, `tagEach`). A canvas scene: `narrParts()` returning `{ '<id>': [x, y, w, h] }` in design px for the frame just drawn (docs/narration.md sec 8d); the engine draws the veil. List them in the header comment: `Narration focus ids:`.
+- Inert with Focus and narration off: text mode must not change by a pixel. `node tools/focus-lint.mjs --bundle <B> L0N`: no CUE-UNKNOWN.
+
 ## Narrated courses (OUTLINE says `Narration: narrated`; docs/narration.md 5, 6, 8, 13)
 
 - Extend `withNarrationCues` from `simulations/base/kit/SimNarration.js` when the stub lists cue ids: `static CUES`, `applyCue(id, ms)`, `cueBase()`, `cueReset(base)`; all cue state in `this._nc`. A cue is the teacher's hand: the same visible change a learner's move gives. A cue never calls `interactDone`.

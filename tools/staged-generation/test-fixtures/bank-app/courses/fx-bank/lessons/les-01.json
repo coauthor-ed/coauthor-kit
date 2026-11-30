@@ -1,0 +1,19 @@
+{
+  "id": "les-01",
+  "lessonId": "les-01",
+  "type": "lesson",
+  "title": {
+    "en": "Doubling"
+  },
+  "blocks": [
+    {
+      "blockRef": "questions/bank/q-bank-001.json"
+    }
+  ],
+  "flow": {},
+  "authoring": {
+    "status": "human-approved",
+    "flags": [],
+    "reviewedAt": "2026-11-23T00:00:00.000Z"
+  }
+}

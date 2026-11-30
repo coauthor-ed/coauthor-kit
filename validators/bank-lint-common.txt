@@ -1,0 +1,98 @@
+# bank-lint off-source-word: plain English words of 8+ letters that a chapter may simply not use.
+# One or more per line, lower case. Not subject terms: a word a student must be taught never goes here.
+# Word forms are matched by stem (calculate covers calculated, calculating).
+absolutely abundant accepted accepting accessible accidentally accompany accomplish according accordingly accounts
+accumulate accurate accurately achieved achievement acquired activity actually addition additional adequate adjacent
+adjusted admitted advantage advantages adventure advertisement afternoon afterward afterwards aggressive agreement
+allocate allocation allowance alongside alphabet alternate alternative although altogether ambitious amounted analysis
+analyse analyze announced annually answered anything anywhere apparent apparently appearance applicable application
+appointed appreciate approach appropriate approved approximate approximately argument arrangement arranged arriving
+articles aspects assemble assessment assigned assistance assistant associate associated assortment assume assumption
+atmosphere attached attempted attention attitude attractive audience automatic automatically available avoiding
+awareness backward backwards balanced baseline basically beautiful beginning behaviour behavior believed belonging
+beneficial benefits besides biggest birthday blanket borrowed boundary breakfast breaking breathing brightly brilliant
+broadcast brothers building business calculate calculation calendar campaign capacity captured carefully carrying
+category ceremony certainly challenge challenging champion changing channels character characteristic characteristics
+cheaper checking chemical children choosing circular circumstances citizens classify classification classroom clearly
+climbing clothing collected collection colleges colourful colorful combination combined comfortable commercial
+committee commonly communicate communication community companion company comparing comparison compensate competing
+competition complain complete completed completely complex complicated component composed concentrate concept concern
+concerned conclude conclusion condition conditions conducted confident confirm confused connected connection
+consciously consequence consequently consider considerable considered constant constantly construct
+constructed consumed consumer contained container contains continue continued continuous contrast contribute
+contribution controlled convenient conversely conversation convinced corrected correctly countries courage covering
+creature creatures critical crucial crucially cultural currently customer customers dangerous daughter deadline
+decision declared decrease decreased decreasing defended definite definitely definition delicate delivered demand
+demonstrate demonstrating department depending describe described description deserve designed desirable detailed
+details detached determine determined develop developed developing development dictated difference different
+difficult difficulty dimension directly direction disagree disappear disappeared discover discovered discussion
+displayed distance distinct distinguish distribute distributed district dividing division document domestic doubtful
+downstream downward downwards dramatic dramatically drinking dropping duration earliest economic educated education
+effective effectively efficient efficiently eighteen electric electricity elements elsewhere embarrassed emergency
+emphasis emphasize emphasise employed employee encounter encourage endangered energetic engineer enjoyable enormous
+enormously ensuring entirely entrance envelope environment equipment especially essential establish established
+estimate evaluate evaluates evening eventually everybody everyone everything everywhere evidence exactly examined
+example examples excellent exception excessive exchange excited exciting excluding exclusive exclusively exercise
+existing expected expensive experience experiment explain explained explanation explore exposure expressed extended
+extensive extremely extremes facility familiar families favourite favorite featured february festival finished
+flexible followed following football foremost forgotten formally formation formulated fortunate forward fragment
+freedom frequency frequent frequently friendly friendship fruitful functional fundamental fundamentally furniture
+furthermore gathered generally generate generated generation generous gentleman genuinely geography gradually
+graduate grateful greatest guarantee guidance guidelines handling happened happening happiness hardware headline
+heritage highlight historic historical holidays homework hospital household however humorous hundreds hurriedly
+identical identify identified illustrate illustrated illustration illustrative imagine immediate immediately
+impossible important impossible impressed improved improvement incapable incident include included including income
+incomplete increase increased increasingly incorrect incorrectly incredible indicate indicated individual industry
+inevitable influence information initially injected innocent innermost inspection instance instantly instead
+institute instructions instrument insurance intended intention interest interested interesting internal interval
+introduce introduced introducing introduction invention investment invisible invitation involved irregular
+isolated journalist judgement judgment junction justified keyboard kilogram kilometre kilometer knowledge landscape
+language largely laughing learning leftover legislation lifespan lifetime likelihood limitation listening literally
+literature location locations magazine maintain maintained maintenance majority manager managing marketable material
+materials maturity maximum meanwhile measured measurement mechanical mechanism mentioned midnight military millions
+minister minimum minority miniature mistake mistaken moderate modified monitored morning mountain movement multiple
+multiply musician mystery narrator national naturally navigate nearby nearest necessary negative neighbour neighbor
+nevertheless notebook noticeable noticed numerous objective observed obstacle obtained obvious obviously occasion
+occasionally occupied occurred occurring official officially operation operator opinion opportunity opposite
+ordinary organise organize organised organized original otherwise outbreak outcomes outdoors overcome overview
+packaged painting paragraph parallel parents particular particularly partners passenger patience peaceful
+percentage perfectly performance perhaps permanent permanently permission permitting personal personally perspective
+persuade phenomenon physical physically platform pleasant pleasure plummets political pollution popularity
+portable portion position positive possessed possesses possessing possible possibly potential powerful practical
+practice practise precisely predictable prefer preference pregnant preparation prepared presence presented
+preserve preserving pressure previous previously primarily principal principle principles priority probability
+probably problem procedure proceeds process produce produced producing product production profession professional
+progress prohibition project promised properly property proportion proportions proposal protected protection
+provided province publicly published punishable purchase purpose quantity quarter question questions quickly
+quadruples randomly recently recognise recognize recommend recommended recorded recovery reduction reference
+reflection regarding regional register regular regularly regulation relation relationship relatively relevant
+reliable reliably remember remembered removing repeated repeatedly replacement represent represented representative
+requirement research resemble reserved resident resource resources respected response responsible restaurant
+restored restoring restricted retained returning revealing reversed revision rotation routinely ruptures
+sanctuary satisfied scenario scenarios schedule scheduled scientist scientists scientifically searching secondary
+security selected selection sensation sensible sensitive sentence separate separated separation sequence seriously
+settlement seventeen severely shelter sheltered shielded shopping shortage shoulder shuffling signature significance
+significant significantly silently similarly simplest simultaneously situation slightly smallest software solution
+somebody somehow someone something sometimes somewhat somewhere specific specifically spectator spending
+splitting spreading stability standard standing starting statement statistics stopping straight strategy strength
+strengthen stretched striking stripped strongest structure struggle students studying subsequently substantial
+substantially subtract successful successfully sufficient suggested suggestion suitable sunlight sunshine superior
+supplementary supplied supporting suppose supposed surprise surprised surround surrounded surrounding survival
+suspended swimming sympathy taxation teaching teammate technical technique technology teenager telephone television
+temperature temporarily temporary tendency terminal terrible therefore thinking thirteen thorough thoroughly
+thousand thousands threatened throughout together tomorrow totally tourists traditional traditionally training
+transfer transform transformed transition translate transport transported traveller treatment tremendous triggers
+triangle troubled ultimately unable uncertain uncommon underground understand understanding unexpected unfair
+unfortunately uniform uniformity unintended unknown unlikely unneeded unopened unpredictable unprotected unsafe
+unsuccessful unusual unusually upstairs urgently usefully vacation valuable variable variation variety various
+vegetable vehicle versions vertical viewpoint vigorous village violence visible visitors vocabulary volunteer
+watching waterfall weakness wealthy weekends welcome whatever whenever wherever whichever whispered wildlife
+withdrawn withstand wonderful workplace worksheet yesterday youngest
+arresting bleeding bypasses channeling chronological complement concentric constancy cucumber dehydration
+dissolved earthworm earthworms enclosed encloses exhaustion fluctuating freshwater honeybee honeybees hydration
+illnesses invasion irritation microscopic nitrogen outperforming penetrate poisonous propelled retarding
+safeguarding seedling spherical submerged suppress terminating transmits vulnerability vulnerabilities watermelon
+# '!' lines: subject terms, never common even when a kit doc uses them (a student must be taught them)
+! collinear consistent inconsistent
+# everyday Indian words (P-018): not chapter terms, fine in any bank's settings
+groundnut groundnuts rickshaw rickshaws autorickshaw sugarcane mandi mandis

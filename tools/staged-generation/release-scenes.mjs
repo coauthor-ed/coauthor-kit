@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * release-scenes - the OWNER's tool for scenes a killed run left owned (Status: building | sanity | verifying).
- * Nothing releases them automatically: orchestrate.mjs only reports them. Run this when you are sure no agent is alive.
+ * recover.mjs (and every dispatch) releases them once quiet for leaseMin; this is the manual override. Run it only when you are sure no agent is alive.
  *
  *   node tools/staged-generation/release-scenes.mjs --bundle <id> [--part NN] (--all | --lesson L02 | --stub <path|name>) [--dry-run] [--yes]
  *
@@ -16,12 +16,14 @@
  * "build end: check-quick FAIL" or "sanity started" -> sanity-pending; "verify started" -> verify-pending; no usable Progress
  * -> back to the pass's own start status (a build becomes build-pending: offered again as a Resume, never rewritten).
  * Only that one Status line changes (no code, no log, no Progress line). Each release adds one "release" event to
- * build/scratch/<bundle>/orchestrate-ledger.ndjson. Then re-run orchestrate.mjs.
+ * build/scratch/<bundle>/orchestrate-ledger.ndjson. An open step (A2 journal) of a released scene is closed with
+ * `release` (no restore), so recover never rolls back over this release. Then re-run orchestrate.mjs.
  */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, appendFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { resumeStatus, OWNED, resolveBundleId, isCheckout } from './next.mjs';
 import { partsOf } from '../sim-test/lib/bundle.mjs';
+import { openKeys, release } from './lib/txn.mjs';
 
 const RECENT_MIN = 5;
 const argv = process.argv.slice(2);
@@ -30,7 +32,7 @@ const has = (n) => argv.includes(n);
 const USAGE = 'node tools/staged-generation/release-scenes.mjs --bundle <id> [--part NN] (--all | --lesson L02 | --stub <path|name>) [--dry-run] [--yes] [--repo <dir>]';
 const KNOWN = new Set(['--bundle', '--part', '--all', '--lesson', '--stub', '--dry-run', '--yes', '--repo', '--help', '-h']);
 for (const a of argv) if (a.startsWith('-') && !KNOWN.has(a)) { console.error(`unknown flag ${a}\nusage: ${USAGE}`); process.exit(2); }
-if (has('--help') || has('-h')) { console.log(`usage: ${USAGE}\n\n${readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(2, 22).map((l) => l.replace(/^ ?\* ?/, '')).join('\n').replace(/\$\{RECENT_MIN\}/g, RECENT_MIN)}`); process.exit(0); }
+if (has('--help') || has('-h')) { console.log(`usage: ${USAGE}\n\n${((t) => t.slice(2, t.findIndex((l) => l.startsWith(' */'))))(readFileSync(new URL(import.meta.url), 'utf8').split('\n')).map((l) => l.replace(/^ ?\* ?/, '')).join('\n').replace(/\$\{RECENT_MIN\}/g, RECENT_MIN)}`); process.exit(0); }
 
 const repoDir = path.resolve(val('--repo') || process.cwd());
 if (!isCheckout(repoDir)) { console.error(`${repoDir} doesn't look like a content-repo-template checkout (missing AGENTS.md or courses/).`); process.exit(2); }
@@ -85,7 +87,11 @@ for (const sc of scenes) {
   }
   rows.push(`${has('--dry-run') ? 'WOULD  ' : 'RELEASE'} ${label}: ${status} -> ${next}`);
   changed += 1;
+  const stubKey = `simulations/${sc.lesson}/${sc.name}.stub.md`;
+  const open = openKeys(repoDir, bundleId).filter((k) => k.key === stubKey || k.key.endsWith(`/${stubKey}`));
+  for (const k of open) rows.push(`        ${has('--dry-run') ? 'would close' : 'closed'} its open step ${k.unit} (release, no restore)`);
   if (has('--dry-run')) continue;
+  for (const k of open) release(repoDir, bundleId, k.unit, [k.key], { text: 'release-scenes' });
   const out = /^Status:.*$/m.test(text) ? text.replace(/^Status:.*$/m, `Status: ${next}`) : `Status: ${next}\n${text}`;
   writeFileSync(sc.design, out);
   mkdirSync(path.dirname(ledger), { recursive: true });

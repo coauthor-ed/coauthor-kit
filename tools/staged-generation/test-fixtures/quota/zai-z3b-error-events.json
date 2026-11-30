@@ -1,0 +1,29 @@
+{
+ "killed_by_probe": false,
+ "requests": [
+  [
+   1.9,
+   "/v1/chat/completions"
+  ],
+  [
+   1.9,
+   "/v1/chat/completions"
+  ]
+ ],
+ "seconds": 2.05,
+ "event_types": [
+  "step_start",
+  "error"
+ ],
+ "errors": [
+  {
+   "type": "provider.quota",
+   "message": "Weekly/Monthly Limit Exhausted. Your limit will reset at 2026-11-29 09:00:00",
+   "status": 429,
+   "response": {
+    "body": "{\"error\": {\"code\": \"1310\", \"message\": \"Weekly/Monthly Limit Exhausted. Your limit will reset at 2026-11-29 09:00:00\"}}"
+   }
+  }
+ ],
+ "stderr": ""
+}

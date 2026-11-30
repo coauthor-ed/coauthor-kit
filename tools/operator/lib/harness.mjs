@@ -3,7 +3,34 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const WEB_DENY = { claude: ['WebSearch', 'WebFetch'], opencode: ['webfetch', 'websearch'] };
+export const WEB_DENY = { claude: ['WebSearch', 'WebFetch'], opencode: ['webfetch', 'websearch'], antigravity: ['read_url(*)', 'execute_url(*)'] };
+
+// OpenCode carries BOTH forms (verified on OpenCode 2.4.0, 2026-11-23): V1 `permission` object (older installs)
+// and V2 `permissions` array. Keep them in step.
+const isV2Web = (r) => r && r.effect === 'deny' && r.resource === '*' && WEB_DENY.opencode.includes(r.action);
+export function openWebAdd(o) {
+  o.permission = { ...(o.permission || {}) };
+  for (const t of WEB_DENY.opencode) o.permission[t] = 'deny';
+  const arr = Array.isArray(o.permissions) ? o.permissions : [];
+  for (const t of WEB_DENY.opencode) if (!arr.some((r) => isV2Web(r) && r.action === t)) arr.push({ action: t, resource: '*', effect: 'deny' });
+  o.permissions = arr;
+  return o;
+}
+export function openWebRemove(o) {
+  if (o.permission) for (const t of WEB_DENY.opencode) delete o.permission[t];
+  if (Array.isArray(o.permissions)) o.permissions = o.permissions.filter((r) => !isV2Web(r));
+  return o;
+}
+// Per-harness desired web-deny content merged into an existing config (keeps every foreign key, removes nothing).
+export function mergeWebDeny(harness, cur) {
+  const o = JSON.parse(JSON.stringify(cur || {}));
+  if (harness === 'opencode') return openWebAdd(o);
+  const key = harness === 'claude-code' ? 'claude' : 'antigravity';
+  o.permissions = o.permissions || {};
+  if (harness === 'antigravity') for (const k of ['allow', 'ask', 'deny']) o.permissions[k] = o.permissions[k] || [];
+  o.permissions.deny = [...new Set([...(o.permissions.deny || []), ...WEB_DENY[key]])];
+  return o;
+}
 
 export function readJson(p) { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return {}; } }
 export function writeJson(p, j) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, JSON.stringify(j, null, 2) + '\n'); }
@@ -19,9 +46,7 @@ export function setWeb(root, allowed) {
   c.permissions.deny = [...deny];
   writeJson(claudeP(root), c);
   const o = readJson(openP(root));
-  o.permission = o.permission || {};
-  for (const t of WEB_DENY.opencode) o.permission[t] = allowed ? 'allow' : 'deny';
-  writeJson(openP(root), o);
+  writeJson(openP(root), allowed ? openWebRemove(o) : openWebAdd(o));
 }
 
 export function webState(root) {

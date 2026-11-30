@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "note": "Bundle-local id (no kit id fits): the route for a new id. Kit ids need no copy here.",
+  "ids": [
+    {
+      "id": "outer-instead-of-inner",
+      "topic": "mensuration",
+      "en": "The lawn inside a path is the whole park minus the pond",
+      "card": {
+        "title": "The path is not lawn",
+        "killedBy": "The whole park includes the path. The lawn starts at the inner rectangle, so whole park minus pond is too big by exactly the path."
+      }
+    }
+  ]
+}

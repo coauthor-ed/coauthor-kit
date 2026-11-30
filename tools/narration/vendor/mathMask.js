@@ -1,3 +1,4 @@
+// Vendored from the engine repo (src/core/...), synced by hand. Only import paths and non-ASCII glyphs changed.
 /**
  * Swap LaTeX out of a markdown string and back, so anything that wants to
  * *parse* the markdown can do so without a `$$...$$` expression being read as
@@ -57,4 +58,30 @@ export function restoreMath(text, blocks) {
     const block = blocks[Number(i)];
     return block ? block.raw : placeholder;
   });
+}
+
+/**
+ * Does the first `___` fill-blank placeholder in `text` sit inside a
+ * $...$/$$...$$/\(...\) math span (e.g. "$(-a+b+c)^2 = ___$")? A caller that
+ * naively does `text.split('___')` and renders each half through its own
+ * <markdown-renderer> - the pattern semantic-descriptive's coaching UI used
+ * everywhere the blank appears - hands each half an unbalanced delimiter:
+ * neither half has a matching pair for maskMath() above to find, so neither
+ * renders as math at all - the raw '$'/LaTeX source leaks into the page
+ * instead of a typeset equation. Confirmed the real cause of a live
+ * complaint (a model-answer reveal showing literal "$(-a+b+c)^2 = " next to
+ * a plain-text answer next to a stray "$."). Callers use this to fall back
+ * to substituting the blank's value directly into `text` and rendering it as
+ * one combined string instead - see chained-blank-builder.js's
+ * _renderLineBody()/_renderStaticLineBody() for the pattern.
+ */
+export function blankInsideMath(text) {
+  const idx = String(text ?? '').indexOf('___');
+  if (idx === -1) return false;
+  const ranges = [];
+  const collect = (re) => { let m; while ((m = re.exec(text))) ranges.push([m.index, m.index + m[0].length]); };
+  collect(/\$\$[\s\S]+?\$\$/g);
+  collect(/\\\([\s\S]+?\\\)/g);
+  collect(/(?:^|[^\\])\$[^$]+?\$/g);
+  return ranges.some(([start, end]) => idx > start && idx < end);
 }

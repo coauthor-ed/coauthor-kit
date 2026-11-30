@@ -1,7 +1,8 @@
 // The DOM counterpart of shoot's canvas text report: what a learner can READ in a DomSimulation, measured in the
 // browser in design px. Text at opacity ~0, display:none, visibility:hidden, or clipped away by an overflow ancestor is
 // not read, so it is not checked (nor is visually-hidden screen-reader text: 1px clipped box, clip rect(0,0,0,0), clip-path inset(50%)). Runs in the page (page.evaluate(analyseDom)); it must stay self-contained.
-//   overlap    two different texts whose boxes intersect
+//   overlap    two different texts whose line boxes intersect (per line: a wrapped sentence is not one big box), never
+//              two runs of the same paragraph or SVG <text> (an inline italic letter inside a sentence is not an overlap)
 //   small      text under 14 design px (the DOM floor)
 //   contrast   text against its own background under 3:1 (skipped over a gradient or picture)
 //   off-frame  text outside the scene frame
@@ -26,6 +27,17 @@ export function analyseDom() {
       if (c && c[3] > 0.6) return c.slice(0, 3);
     }
     return null;
+  };
+  // The paragraph a text run flows in: up through inline, unpositioned parents (an <i>, <b>, <span>, an SVG <tspan>).
+  const flowOf = (el) => {
+    let e = el;
+    while (e && e !== root) {
+      if (e instanceof SVGElement) { if (e.localName === 'text') return e; if (e.localName === 'tspan' || e.localName === 'a' || e.localName === 'textPath') { e = e.parentElement; continue; } return e; }
+      const cs = getComputedStyle(e);
+      if (cs.display === 'inline' && cs.position === 'static' && e.parentElement) { e = e.parentElement; continue; }
+      return e;
+    }
+    return e;
   };
   const boxes = [];
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -53,8 +65,10 @@ export function analyseDom() {
     if (gone || op < 0.35) continue;
     const cs = getComputedStyle(el);
     const fg = parseCol(cs.color), bg = bgOf(el);
+    const lines = [...rg.getClientRects()].filter((q) => q.width > 0 && q.height > 0)
+      .map((q) => ({ x0: (q.left - rr.left) / scale, x1: (q.right - rr.left) / scale, y0: (q.top - rr.top) / scale, y1: (q.bottom - rr.top) / scale }));
     boxes.push({ text, x0: (r.left - rr.left) / scale, x1: (r.right - rr.left) / scale, y0: (r.top - rr.top) / scale, y1: (r.bottom - rr.top) / scale,
-      fontPx: parseFloat(cs.fontSize), ratio: fg && bg ? ratio(fg, bg) : null, el });
+      fontPx: parseFloat(cs.fontSize), ratio: fg && bg ? ratio(fg, bg) : null, el, flow: flowOf(el), lines });
   }
   const W = root.offsetWidth, H = root.offsetHeight;
   const q = (t) => JSON.stringify(t.length > 28 ? t.slice(0, 26) + '..' : t);
@@ -66,9 +80,14 @@ export function analyseDom() {
     if (A.ratio != null && A.ratio < 3) issues.push(`contrast ${q(A.text)} ${A.ratio.toFixed(1)}:1`);
     for (let j = i + 1; j < boxes.length; j++) {
       const B = boxes[j];
-      if (A.text === B.text || A.el === B.el) continue;
-      const ix = Math.min(A.x1, B.x1) - Math.max(A.x0, B.x0), iy = Math.min(A.y1, B.y1) - Math.max(A.y0, B.y0);
-      if (ix > 2 && iy > 2) issues.push(`overlap ${q(A.text)} x ${q(B.text)} at (${Math.round(Math.max(A.x0, B.x0))},${Math.round(Math.max(A.y0, B.y0))})`);
+      if (A.text === B.text || A.el === B.el || (A.flow && A.flow === B.flow)) continue;
+      const la = A.lines.length ? A.lines : [A], lb = B.lines.length ? B.lines : [B];
+      let hit = null;
+      for (const a of la) for (const b of lb) {
+        const ix = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), iy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+        if (!hit && ix > 2 && iy > 2) hit = [Math.max(a.x0, b.x0), Math.max(a.y0, b.y0)];
+      }
+      if (hit) issues.push(`overlap ${q(A.text)} x ${q(B.text)} at (${Math.round(hit[0])},${Math.round(hit[1])})`);
     }
   }
   return { texts: boxes.length, issues: [...new Set(issues)].slice(0, 12), dom: true };

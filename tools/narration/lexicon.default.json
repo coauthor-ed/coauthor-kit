@@ -1,0 +1,16 @@
+{
+  "_note": "Shared default respellings (TTS input only; captions keep the original word). A course adds narration/lexicon.json, merged over this. Keys are matched whole-word, case-insensitive.",
+  "aetiology": "ee tee ology",
+  "etiology": "ee tee ology",
+  "mg": "milligrams",
+  "kg": "kilograms",
+  "g": "grams",
+  "mm": "millimetres",
+  "cm": "centimetres",
+  "km": "kilometres",
+  "ml": "millilitres",
+  "e.g.": "for example",
+  "i.e.": "that is",
+  "vs": "versus",
+  "etc.": "and so on"
+}

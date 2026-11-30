@@ -1,0 +1,27 @@
+{
+ "rate_limit_info": [
+  {
+   "status": "allowed",
+   "resetsAt": 1795950000,
+   "rateLimitType": "seven_day",
+   "overageStatus": "rejected",
+   "overageDisabledReason": "org_level_disabled",
+   "isUsingOverage": false,
+   "unifiedWindows": {
+    "seven_day": {
+     "utilization": 0.08,
+     "resetsAt": 1795950000,
+     "status": "allowed"
+    }
+   }
+  }
+ ],
+ "statusline": [],
+ "event_types": [
+  "assistant",
+  "rate_limit_event",
+  "result",
+  "system"
+ ],
+ "stderr": ""
+}

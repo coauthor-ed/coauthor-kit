@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { stage3Plan, stage3Units, setSplitLook, setOnePass, setSceneBatch, setPassBatch, setBundledDocs, setForceRebuild, setParked } from './next.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+process.env.KIT_QUOTA = 'off';   // A3: no real quota reads from spawned orchestrate runs
 const ROOT = path.resolve(HERE, '..', '..');
 let fails = 0, n = 0;
 const t = (name, ok, extra = '') => { n++; if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : `\n      ${extra}`}`); };
@@ -134,9 +135,71 @@ try {
   const pf = path.join(repo, 'build', 'scratch', 'algb', 'orchestrate-prompt-build.md');
   const body = fs.existsSync(pf) ? fs.readFileSync(pf, 'utf8') : '';
   t('orchestrate: prompt file exists, no ORCH-STATUS line or markers, and its path is printed', body.startsWith('Drive the') && !/PROMPT (START|END)|ORCH-STATUS/.test(body) && orch.stdout.includes(pf), body.slice(0, 120));
-  const firstUnit = (orch.stdout.split('\nUNITS\n')[1] || '').split('\n')[0];
+  const firstUnit = (orch.stdout.split(/\nUNITS[^\n]*\n/)[1] || '').split('\n')[0];
   t('orchestrate: the 4-scene unit is listed first', /Targets: .*ConsecutiveSquaresScene/.test(firstUnit), firstUnit.slice(0, 200));
   t('orchestrate: report wording carries requests: N and the log is appended at the END', /requests: N/.test(orch.stdout) && !/under an existing heading/.test(orch.stdout), '');
+  // 4b. A2 pause and resume: [id] on UNITS lines, PAUSED, --begin / --commit, overlap, park abandons
+  {
+    const O = (...a) => spawnSync(process.execPath, [path.join(HERE, 'orchestrate.mjs'), '--bundle', 'algb', '--repo', repo, ...a], { encoding: 'utf8', env: { ...process.env, KIT_RESUME_LEASE_MIN: '60', KIT_RESUME_QUIET_MIN: '15' } });
+    const scratch = path.join(repo, 'build', 'scratch', 'algb');
+    const journal = () => (fs.existsSync(path.join(scratch, 'txn', 'journal.ndjson')) ? fs.readFileSync(path.join(scratch, 'txn', 'journal.ndjson'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
+    const unitIds = (out) => (out.split(/\nUNITS[^\n]*\n/)[1] || '').split('\n').map((l) => (/^\[([^\]]+)\] /.exec(l) || [])[1]).filter(Boolean);
+    const firstId = unitIds(orch.stdout)[0];
+    t('A2: UNITS lines carry [id], and the bracket is said not to be part of the prompt', /^\[stage3:L\d\d:/.test(firstUnit) && /the \[<id>\] prefix is not part of/.test(orch.stdout) && /--begin <id> --harness claude-code --run r\d{14}-[0-9a-f]{4}/.test(orch.stdout) && /--commit <id>/.test(orch.stdout), firstUnit.slice(0, 120));
+    const lr = JSON.parse(fs.readFileSync(path.join(scratch, 'orchestrate-last-run-lesson.json'), 'utf8'));
+    t('A2: the dispatch writes orchestrate-last-run-lesson.json with its argv', lr.argv.includes('--only') && lr.argv.includes('build'), JSON.stringify(lr));
+    let o = O('--pause', '429 usage limit', '--reset', '23:59');
+    t('A2: --pause writes the pause and prints the plain message', /^PAUSED 429 usage limit\nPaused: your plan's limit was reached\. It resets around/.test(o.stdout), o.stdout + o.stderr);
+    o = O('--harness', 'claude-code', '--no-bundled-docs');
+    t('A2: a PAUSED dispatch prints the PAUSED status line, the message and no units or prompt file', /^ORCH-STATUS: PAUSED {10}429 usage limit; resets around /.test(o.stdout) && /Paused: your plan's limit/.test(o.stdout) && !/UNITS|PROMPT START/.test(o.stdout) && !fs.existsSync(path.join(scratch, 'orchestrate-prompt-all.md')), o.stdout + o.stderr);
+    o = O('--begin', firstId, '--harness', 'claude-code', '--run', 'r1');
+    t('A2: --begin while paused prints PAUSED, exits 3, takes no snapshot', o.status === 3 && /^PAUSED /.test(o.stdout) && !journal().length, o.stdout + o.stderr);
+    o = O('--status');
+    t('A2: --status shows the pause', /pause: PAUSED since \d\d:\d\d, resets around .*429 usage limit/.test(o.stdout) && /open steps: none/.test(o.stdout), o.stdout);
+    fs.rmSync(path.join(scratch, 'txn', 'paused.json'));
+    // round trip on a synthetic stage-2 unit (found through the handed-out list)
+    const reg = JSON.parse(fs.readFileSync(path.join(scratch, 'orchestrate-units.json'), 'utf8'));
+    const realScope = Object.values(reg[firstId].writeScope)[0];
+    reg['stage2:L09'] = { id: 'stage2:L09', stage: 2, writeScope: { '*': ['courses/algb/blocks/L09/'] }, check: 'test -f courses/algb/blocks/L09/ok.json' };
+    reg['stage2:L08'] = { id: 'stage2:L08', stage: 2, writeScope: { '*': [`${path.posix.dirname(realScope[0])}/`] }, check: 'true' };
+    fs.writeFileSync(path.join(scratch, 'orchestrate-units.json'), JSON.stringify(reg));
+    o = O('--begin', 'stage2:L09', '--harness', 'claude-code', '--run', 'r1');
+    t('A2: --begin of a stage-2 unit prints BEGIN (attempt 1) and journals begin', o.status === 0 && o.stdout.trim() === 'BEGIN stage2:L09 (attempt 1)' && journal().some((l) => l.op === 'begin' && l.unit === 'stage2:L09' && l.run === 'r1'), o.stdout + o.stderr);
+    fs.mkdirSync(path.join(bundle, 'blocks', 'L09'), { recursive: true });
+    fs.writeFileSync(path.join(bundle, 'blocks', 'L09', 'a.json'), '{}\n');
+    o = O('--commit', 'stage2:L09');
+    t('A2: --commit with a failing check prints FAIL and OPEN, exits 1', o.status === 1 && /^FAIL \*: /m.test(o.stdout) && /^OPEN stage2:L09: 1 key\(s\) failed$/m.test(o.stdout), o.stdout + o.stderr);
+    o = O('--begin', 'stage2:L09', '--harness', 'claude-code', '--run', 'r1');
+    t('A2: the retry --begin keeps the unit open: attempt 2', o.stdout.trim() === 'BEGIN stage2:L09 (attempt 2)', o.stdout + o.stderr);
+    fs.writeFileSync(path.join(bundle, 'blocks', 'L09', 'ok.json'), '{}\n');
+    o = O('--commit', 'stage2:L09');
+    t('A2: --commit with a passing check prints PASS and COMMITTED, files kept', o.status === 0 && /^PASS \*$/m.test(o.stdout) && /^COMMITTED stage2:L09$/m.test(o.stdout) && journal().some((l) => l.op === 'commit' && l.unit === 'stage2:L09') && fs.existsSync(path.join(bundle, 'blocks', 'L09', 'a.json')), o.stdout + o.stderr);
+    // overlap: an open unit on the lesson folder withholds the real stage-3 unit; its own --begin is BLOCKED
+    o = O('--begin', 'stage2:L08', '--harness', 'claude-code', '--run', 'r1');
+    const d = O('--harness', 'claude-code', '--only', 'build', '--scenes-per-agent', '1', '--no-bundled-docs');
+    t('A2: a unit overlapping an open step is withheld and listed as still running elsewhere', o.status === 0 && !unitIds(d.stdout).includes(firstId) && d.stdout.includes(`  ${firstId}: still running elsewhere (last change`), d.stdout.split('PROMPT START')[0]);
+    o = O('--begin', firstId, '--harness', 'claude-code', '--run', 'r1');
+    t('A2: --begin of an overlapping unit prints BLOCKED, exits 4', o.status === 4 && /^BLOCKED /.test(o.stdout), o.stdout + o.stderr);
+    o = O('--status');
+    t('A2: --status lists the open step with attempt, run, harness, live', /open steps \(1;/.test(o.stdout) && /  stage2:L08 attempt 1 run r1 harness claude-code last change \S+ live/.test(o.stdout), o.stdout);
+    O('--commit', 'stage2:L08');
+    // park abandons the open key of that scene
+    o = O('--begin', firstId, '--harness', 'claude-code', '--run', 'r2');
+    const key = reg[firstId] && Object.keys(reg[firstId].writeScope)[0];
+    const sceneKey = key.replace(/^simulations\//, '').replace(/\.stub\.md$/, '');
+    const pk = O('--park', sceneKey, 'stalled');
+    t('A2: park abandons the open step of that scene', o.status === 0 && /abandoned open step/.test(pk.stdout) && journal().some((l) => l.op === 'abandon' && l.unit === firstId && l.keys.includes(key)), o.stdout + pk.stdout + pk.stderr);
+    O('--unpark', sceneKey);
+    o = O('--event', 'limit', firstId, '5-hour limit reached, resets 11:58pm');
+    t('A2: --event limit logs once and pauses', /PAUSED 5-hour limit/.test(o.stdout) && fs.existsSync(path.join(scratch, 'txn', 'paused.json')) && fs.readFileSync(path.join(scratch, 'orchestrate-ledger.ndjson'), 'utf8').split('\n').filter((l) => /"kind":"limit"/.test(l)).length === 2, o.stdout);
+    fs.rmSync(path.join(scratch, 'txn'), { recursive: true, force: true });
+    // an owned scene with no open step, changed just now: left alone with a continue time (no release-scenes path)
+    const note = path.join(sims, `${sceneKey}.design.md`);
+    fs.writeFileSync(note, `# x\nStatus: building\n`);
+    o = O('--harness', 'claude-code', '--only', 'build', '--scenes-per-agent', '1', '--no-bundled-docs');
+    t('A2: an owned scene still changing is left alone with a continue time, release-scenes not suggested', /still changing: left alone, run continue after \d\d:\d\d/.test(o.stdout) && !/release-scenes/.test(o.stdout) && /Status: building/.test(fs.readFileSync(note, 'utf8')), o.stdout.split('PROMPT START')[0]);
+    fs.rmSync(note);
+  }
   // 5. interactive steering plumbing (S1): flag, sticky key, refusals, per-course audience notes. Own fixture repo.
   const r2 = fs.mkdtempSync(path.join(os.tmpdir(), 'test-next-i-'));
   try {

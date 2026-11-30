@@ -90,7 +90,7 @@ export class HybridCanvasLabelsScene extends DomSimulation {
     canvas.width = W;
     canvas.height = H;
     this.root.appendChild(canvas);
-    this._ctx = canvas.getContext('2d');
+    this._cv2d = canvas.getContext('2d');
     this._drawTriangle();
 
     this._addLabel('a', this._legAX, this._legAY, 0.55);
@@ -99,11 +99,11 @@ export class HybridCanvasLabelsScene extends DomSimulation {
   }
 
   refreshTheme() {
-    if (this._ctx) this._drawTriangle();
+    if (this._cv2d) this._drawTriangle();
   }
 
   _drawTriangle() {
-    const ctx = this._ctx;
+    const ctx = this._cv2d;
     const ax = 100, ay = 280;   // right-angle corner
     const bx = 380, by = 280;   // base corner
     const cx = 100, cy = 60;    // apex

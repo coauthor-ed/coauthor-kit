@@ -26,6 +26,9 @@ A big course (several books or volumes) is one bundle split into parts: `courses
 | R | `briefs/stageR-critique.md` | critique one lesson: files review notes only (`Check: facts / pedagogy / answers`) |
 | 5 | `briefs/stage5-showcase.md` | after approval: Discover card text and screenshot targets (`showcase.json`, `intro.md`) |
 | B1 / B2 / B3 | `briefs/bank1-plan.md`, `bank2-questions.md`, `bank3-assemble.md` | question bank track |
+| B2-verify | `briefs/bank2-verify.md` | bank track: re-solve one written batch blind, fix wrong keys/values/units, mark it (`tools/blind-solve.mjs`); B3 waits for it |
+| B4 | `briefs/bank4-check.md` | bank track, after B3: spot check 20 items; a wrong key reopens its topic for B2-verify. B5 is the operator's script (`bank-close.mjs`). COMPLETE is not the end: run bank-close; never approve.mjs on a bank |
+| Banks, several at once | `docs/antigravity-swarm-banks.md` | Antigravity `/swarm`: one worker per module (owner types `/swarm`); not cheaper, about 3x faster |
 
 **Bundled invocation:** if your invocation names a file under `briefs/bundles/`, that one file already holds this START-HERE, your brief (the section `=== FILE: briefs/<brief>.md ===`) and every kit doc the brief tells you to read: use it, and skip each "read X" for a file listed in its `=== BUNDLE INFO ===` footer (read course files, run tools, view images as the brief says).
 
@@ -45,10 +48,10 @@ Read your brief in full now. It names everything else you read, and when. Read n
    - Bound every command's output: pipe anything that may be long through `| head -40` (or use `--no-text`). One 25K-character result is re-sent on every later turn.
    - Make all the edits you know of in ONE turn (independent tool calls side by side), not one edit per turn: every turn re-sends the whole conversation.
 4. Every stage ends with its own check passing (your brief names it). FAIL must be fixed. A WARN about what a learner sees or what breaks is fixed or explained in one line in the log or design note; `note:` lines are advisory and need nothing.
-5. `GENERATION-LOG.md` is a write-only trail for a human reviewer, written only through `node tools/log.mjs add --bundle <Bundle> --stage <S> --lesson <L> --model "<name>" "<text>"` (never edit or read the file); it is never your state or your source of precedents. Stages 1a, 1b, 2, 4 and the bank stages add their own section at the end, opening with `Model: <name>` (what you are), terse: decisions, flags, deviations. Stage 3 never touches it directly: `log-stage3.mjs` writes it (or prints LOG TEXT for the operator). Nobody reads it to learn what earlier lessons or scenes did, or whether a target is done: the files, the design note's `Status:` and `## Progress` say that. Stage 1b is the one exception: it reads the Stage 1a section for the figures flagged unclear.
+5. `GENERATION-LOG.md` is a write-only trail for a human reviewer, written only through `node tools/log.mjs add --bundle <Bundle> --stage <S> --lesson <L> --model "<name>" "<text>"` (never edit or read the file); it is never your state or your source of precedents. Stages 1a, 1b, 2, 4 and the bank stages add their own section at the end, opening with `Model: <name>` (what you are), terse: decisions, flags, deviations. Stage 3 never touches it directly: `log-stage3.mjs` writes it (or prints LOG TEXT for the operator). Nobody reads it to learn what earlier lessons or scenes did, or whether a target is done: the files, the design note's `Status:` and `## Progress` say that. Two exceptions: Stage 1b reads the Stage 1a section for the figures flagged unclear; Stage B1 reads it for source corrections.
 6. Numbers you state (counts of slides, figures, scenes) come from a command's output, never from memory.
 7. Say what you could not do or verify. Do not stop before the report is written. Do not start the next stage.
-8. **Your target's files already exist** (`Resume:` in the invocation, or you find a design note or scene file of your target): they are your own earlier work, from a run that died. Do not guess whether they are right, committed or "suspicious". Read the design note and its `## Progress` lines, run the stage's check, and redo only what is not marked done. A stale note (no `## Progress`, or no Layout, Beats, Numbers or Tests to run) with code present: run `ident-lint` and the check, add Progress for what exists, APPEND the missing sections; do not rewrite, do not explore kit source.
+8. **Your target's files already exist** (`Resume:` in the invocation, or you find a design note or scene file of your target): they are your own earlier work, from a run that died. The conductor rolls back a killed run's unfinished pass, so what you find was finished, or is a Resume. Do not guess whether they are right, committed or "suspicious". Read the design note and its `## Progress` lines, run the stage's check, and redo only what is not marked done. A stale note (no `## Progress`, or no Layout, Beats, Numbers or Tests to run) with code present: run `ident-lint` and the check, add Progress for what exists, APPEND the missing sections; do not rewrite, do not explore kit source.
 9. **Hedging costs the budget.** If you change your mind three times on one question, take the simpler option, write it in the design note under `## Decisions` (or `## Requests` if the stub or slide is at fault) and move on. A stub that contradicts itself or its slide: take the reading closest to the slide's point, one line under `## Requests`.
 
 10. **No web.** Never call a web search or page-fetch tool unless the invocation has `Web: on` (or the operator allows it in an interactive run: `briefs/reference/interactive.md` rule 9); an unverifiable fact is flagged in the log, not searched. Never run anything in `tools/operator/` (one exception: Stages 3-slides and 4 run `tools/operator/slide-shots.mjs`).
@@ -79,8 +82,14 @@ These serve every stage. Each brief lists the tools only its stage uses (Stage 3
 | `node tools/sim-test/scene-info.mjs <L0N/Scene> --bundle <b>` | what to build: attaching slides, REAL beat counts, beat texts |
 | `node tools/narration-lint.mjs --bundle <b> <L0N> [--all]` | a narration script before audio: every beat scripted, no talking past the screen, cue ids exist, waits well formed |
 | `node validators/validate.mjs <file...>` | JSON structure |
+| `node validators/bank-lint.mjs --bundle <b> [--ids a,b] [--against <dir>]` | bank quality: FAIL broken guided builds and empty units; WARN key skew, long sentences, off-source words, textbook refs, plan vs list, repeats of another bank (`--against` or BANK-NOTES `Avoid:`) |
 | `node tools/find-source.mjs "<term>" [--bundle B]` | does the source say it? (offline fact check; bounded output) |
 | `node tools/find-scene.mjs "<what it shows>"` | a verified scene of another bundle to reuse (Stage 2/3 only) |
+| `node tools/staged-generation/quota.mjs` | how much of the plan limit is used (`--probe`, `--watch -- <cmd>`, `--statusline claude`, `--agy-hook on`) |
+
+## Quota keys (for the teacher)
+
+Run `node tools/operator/harness-setup.mjs --harness <h>` (claude-code, opencode or antigravity): it writes the permission file and prints the key setup.
 
 === FILE: briefs/reference/scene-rules.md ===
 # Scene rules learned the hard way (read once before writing code)
@@ -143,6 +152,11 @@ Each rule came from a real incident in an earlier course (93+ scenes, plus a ful
 - Numbers: a live worked line as written in the book. A rounded value shows the approx sign, never `=`.
 - State each result in symbols and plain words; `callout="result"` on payoff beats.
 - Proof headings name the move (use the book's terms). Module plan: say if one step should be performed by the figure.
+
+## Focus tags (every course; docs/narration.md 8c)
+
+- Tag each part the stub's `Focus:` line names, and each part the prose cues (`<!-- CUE:focus.<id> -->`), with `data-narr="id"` (kit `SimNarration.js` `na(id)`, `tagEach`). A canvas scene: `narrParts()` returning `{ '<id>': [x, y, w, h] }` in design px for the frame just drawn (docs/narration.md sec 8d); the engine draws the veil. List them in the header comment: `Narration focus ids:`.
+- Inert with Focus and narration off: text mode must not change by a pixel. `node tools/focus-lint.mjs --bundle <B> L0N`: no CUE-UNKNOWN.
 
 ## Narrated courses (OUTLINE says `Narration: narrated`; docs/narration.md 5, 6, 8, 13)
 
@@ -232,6 +246,8 @@ Briefs quote this card. Holds on top of `docs/look-base.md`. Reference: `SPEC.md
 
 Maths is the exception: flat, graph paper, no texture, no glow.
 
+Thinking components (Q-135a, Q-135c): use the shared stake chip, jar, compass, route map, tool belt, teach-Quill, world lever, break-it card, predict-grid (table/showdown), evidence-board (case/council), skill stamps and museum shelf as built; tokens only, no verdict colours, no XP. See docs/thinking-layer.md.
+
 === FILE: briefs/stage3-build.md ===
 # Stage 3, pass 1 - Build: design note, code, ONE quick check
 
@@ -288,7 +304,7 @@ E. A good stub and note, and three images (skip the images if you cannot view th
 4. **One quick check, then hand over. Do not iterate.** Run `ident-lint` once and `check-scene ... --no-browser --no-probes` once. Then exactly one of:
    - both clean: `scene-pass.mjs ... end build --check PASS`
    - anything FAIL: do NOT fix it, the sanity pass does. Write its whole to-do first: `scene-pass.mjs ... progress "diagnosis: <EVERY edit sanity must make, incl. the BEAT_STEP_MAP or stage-hook half of a repair>"`, then `end build --check FAIL "<the first failing line>"`. Sanity is a fresh agent that applies exactly that list.
-   A WARN is not a FAIL. TESTS FILE, before `end build`: write `build/scratch/<Bundle>/<Scene>-tests.json` (verify RUNS it): the note's `## Tests to run` rows as drive steps, at most 5 steps per row; ONE flat JSON array (never nested arrays or `{"rows":...}`; a beat-less game, stub `Beats: none`, has no `{"beat":N}` rows: write its steps as one flat list and ignore the rows WARN), a row starts at each `{"beat":N}` (DOM scene, two rows: `[{"beat":0},{"probe":"sc.stage","expect":0},{"beat":2},{"click":"button:has-text(\"Run\")"},{"probe":"sc.checkObjective().ok","expect":true}]`; a canvas scene has no `click`/`set` (drive.mjs rejects them): its second row is `{"beat":2},{"ctrl":["run",true]},{"until":"idle"},{"probe":"sc.checkObjective().ok","expect":true}` or a `{"tap":[x,y]}` step; a boolean expect is `"expect":true`); shape and probe forms: `briefs/reference/probe-cookbook.md` ("Minimal probe template"); an action Must-get-right (drag, tap) needs a click or drag step, not only a `sc.testState()` read; no probe over 120 chars, no layout/width/overlap probe (sim-layout and check-scene do those), scene fields read only `sc.stage` (SimScene) or `sc.stepIndex` (DomSimulation, SvgScene: use it wherever an example says `sc.stage`) / `sc.checkObjective` / `sc.testState()` (override `testState()` to return the plain object of key values the Tests rows need: stage, picked, locked; canvas probes read it as `d.state()`); a probe never stores a counter on `sc`. `expect` is `==`; a regex only as `{"expect":["sel","/re/"]}`; sup text reads as `x2` in textContent; click an SVG hit region by its `[data-region]` element, a button by `button:has-text("..")`. Example (canvas: `ctrl` for `set`/`click`): `[{"beat":0},{"probe":"sc.stage","expect":0},{"beat":2},{"set":["#len",1.2]},{"click":"button:has-text(\"Run\")"},{"until":"idle"},{"expect":["#f","/85\\.7 N/"]}]`. STRICT: never run it (drive-dom or otherwise); verify does. Then `progress "tests file written (not run)"`. With several targets: after the owner scene, write the other scenes' notes and code, then run `ident-lint` and `check-scene` for ALL of them side by side in ONE turn and record each result with its own `scene-pass.mjs` call (a shared root cause is then found once).
+   A WARN is not a FAIL. TESTS FILE, before `end build`: write `build/scratch/<Bundle>/<Scene>-tests.json` (verify RUNS it): the note's `## Tests to run` rows in the shape and limits of `briefs/reference/probe-cookbook.md` ("Minimal probe template"). Beyond it: a beat-less game (stub `Beats: none`) has no `{"beat":N}` rows: one flat list, ignore the rows WARN; DOM second row e.g. `{"beat":2},{"click":"button:has-text(\"Run\")"},{"probe":"sc.checkObjective().ok","expect":true}`; a canvas scene has no `click`/`set` (drive.mjs rejects them; use `ctrl`): `{"beat":2},{"ctrl":["run",true]},{"until":"idle"},{"probe":"sc.checkObjective().ok","expect":true}` or a `{"tap":[x,y]}` step; an action Must-get-right (drag, tap) needs a click or drag step, not only a `sc.testState()` read; scene fields: `sc.stage` (SimScene) or `sc.stepIndex` (DomSimulation, SvgScene: use it wherever an example says `sc.stage`), `sc.checkObjective`, `sc.testState()` (override it to return the plain object of key values the rows need: stage, picked, locked; canvas probes read it as `d.state()`); a probe never stores a counter on `sc`; `expect` is `==`. STRICT: never run it (drive-dom or otherwise); verify does. Then `progress "tests file written (not run)"`. With several targets: after the owner scene, write the other scenes' notes and code, then run `ident-lint` and `check-scene` for ALL of them side by side in ONE turn and record each result with its own `scene-pass.mjs` call (a shared root cause is then found once).
 4a. **`Review: manual`** (in the invocation): put `Review: manual` on the note's line after `Started:`. Step 4 as written: the tests file is written, never run. A PASS `end build` then sets `Status: review-pending` (no verify, shoot or look: the operator runs the tests); close with the `log-stage3.mjs ... --status review-pending` line it prints. A FAIL goes to sanity as usual.
 5. **Report** (one line per scene, nothing else): `BUILD <Scene>: check-quick PASS|FAIL; requests: N; tests file: written (not run); note simulations/L0N/<Scene>.design.md` (N = lines under the note's `## Requests`, 0 if none).
 
@@ -399,7 +415,7 @@ Check-scene prints a `note` when a scene defines one of these itself.
 | zoom or pan into a part, parallax | withCamera, pushTo, cameraAt, layer (canvas); cameraG, cameraLive, cameraTransform, pointWorld (SVG, DOM) | SimCamera.js; SimCameraSvg.js | SimCameraShowcaseScene.js; maths/SvgCameraShowcaseScene.js |
 | name the thing to look at on the figure: a callout with a leader, an underline, a highlighter sweep, a ring (at most 3; the newest is the beat) | annotations({ max }): callout(target, text, { sub, side, at, key }), underline({ x1, x2, y }), highlight(box), ring(target), clear(key); SVG under()/svg()/over(), canvas draw(ctx, c, { layer }); annotateDom(host) for DOM | SimAnnotate.js | data/PeopleToCellsScene.js; data/TableHighlightScene.js |
 | axes that build, a line that plots, bars that grow, a callout | axesOn, plotLine, barsOn, drawCallout (canvas); axesOnSvg, plotLineSvg, barsOnSvg, calloutSvg, plotHit (SVG, DOM) | SimPlot.js; SimPlotSvg.js | SimPlotShowcaseScene.js; maths/SvgPlotShowcaseScene.js |
-| coordinate plane on graph paper (equal units, x / y / O, arrows), points with tags, y = ax + b, step triangle, y-intercept, drag a point on the grid | planeFrame, planeSvg, pointSvg, lineSvg, lineThroughSvg, lineDrawOn, stepTriangleSvg, interceptSvg, dragPoint, planeHit (SvgScene) | SimPlaneSvg.js | maths/PlaneShowcaseScene.js |
+| coordinate plane on graph paper (equal units, x / y / O, arrows), points with tags, y = ax + b, step triangle, y-intercept, drag a point on the grid; maths text with stacked fractions, slope readout (undefined for vertical); reflection, translation, angle theta, intercept triangle, quadrants I-IV | planeFrame, planeSvg, pointSvg, lineSvg, lineThroughSvg, lineDrawOn, stepTriangleSvg, interceptSvg, dragPoint, planeHit; mathSvg, slopeSvg, mirrorSvg, reflectPoint, translateSvg, angleArcSvg, cutTriangleSvg, quadrantsSvg (SvgScene) | SimPlaneSvg.js | maths/PlaneShowcaseScene.js |
 | isometric blocks, exploded view | solidOf, drawSolid, explode (canvas); isoSvg, isoLive, explodeLive, pickFace (SVG, DOM) | SimIso.js; SimIsoSvg.js, SimIsoSpec.js | SimIsoShowcaseScene.js; maths/SvgIsoShowcaseScene.js |
 | picture A becomes picture B; a soft contact shadow | stageBridge, contactShadow (canvas); stageBridgeSvg, contactShadowSvg, shadowTone (SVG, DOM) | SimStage.js; SimStageSvg.js, SimStageSpec.js | SimStageShowcaseScene.js; maths/SvgStageShowcaseScene.js |
 | limbs, two-bone reach, crank, lever | ik2, limb, muscle, crankSlider, lever (canvas); limbSvg, muscleSvg, leverSvg, crankSvg, trackPoint (SVG, DOM) | SimRig.js; SimRigSvg.js | SimRigShowcaseScene.js; maths/SvgRigShowcaseScene.js |
@@ -827,6 +843,18 @@ await document.fonts.load('700 16px Nunito', '\u2713');  // use the weight/size 
 
 Do this in the scene's async setup, not per frame. Prefer a DOM label when the glyph is not part of the drawing itself. Do not hand-draw ticks as a workaround.
 
+### 4.6.2 Phone text: `SHOWN_FONT_FLOOR`
+
+Canvas text is drawn in design px, then scaled down to the shown width; at 390 wide a 14 px label reads ~7 px. Opt in with one line:
+
+```js
+static SHOWN_FONT_FLOOR = 13;   // any canvas scene; default 0 = off
+```
+
+Text then reads >= 13 px as shown: design floor = 13 / scale = 13 x WIDTH / shown width, redone on resize. A 680 scene at 390 (358 shown) floors at 24.7 design px; at 1280 (489 shown) at 18.1.
+- Cost: labels grow up to 2x at 390. Pills widen, edge labels can clip. Check the layout at 390 AND 1280 after opting in.
+- The three decision-problem scenes opt in only after an owner look.
+
 === SECTION: briefs/reference/probe-cookbook.md :: "Minimal probe template" ===
 ## Minimal probe template (build writes it, verify runs it)
 
@@ -848,18 +876,18 @@ Do this in the scene's async setup, not per frame. Prefer a DOM label when the g
 | must not be readable | add `"not":true` |
 
 === BUNDLE INFO ===
-bundle stage3-build-canvas, sha256 fea0e67ea97cc995. GENERATED by tools/staged-generation/build-bundles.mjs from:
-- START-HERE.md (11478 chars)
-- briefs/reference/scene-rules.md (11569 chars)
+bundle stage3-build-canvas, sha256 860d81d3da08d3c8. GENERATED by tools/staged-generation/build-bundles.mjs from:
+- START-HERE.md (12805 chars)
+- briefs/reference/scene-rules.md (12150 chars)
 - briefs/reference/gotchas.md (2858 chars)
 - docs/look-base.md (1699 chars)
-- packs/look/quill/CARD.md (1556 chars)
-- briefs/stage3-build.md (13423 chars)
+- packs/look/quill/CARD.md (1869 chars)
+- briefs/stage3-build.md (12681 chars)
 - briefs/stage3/INDEX.md (2874 chars)
-- briefs/reference/kit-parts.md (19381 chars)
+- briefs/reference/kit-parts.md (19631 chars)
 - briefs/showcase/EXAMPLE-stub.md (3245 chars)
 - briefs/showcase/EXAMPLE-design-note.md (5876 chars)
 - briefs/stage3/canvas.md (11387 chars)
-- docs/simulation-authoring.md :: "3.4 Coming" "4.5 House" "4.6 The look kit" (14119 chars)
+- docs/simulation-authoring.md :: "3.4 Coming" "4.5 House" "4.6 The look kit" (14760 chars)
 - briefs/reference/probe-cookbook.md :: "Minimal probe template" (1572 chars)
-Do not edit: change the sources and rebuild. Everything above is the full text of those sources; do not open them again.
+Do not edit: change the sources and rebuild. Everything above is the full text of those sources ("part": the sections and items listed here are cut, as your stage does not need them; a step that names one says how to fetch it); do not open them again.

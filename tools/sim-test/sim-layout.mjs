@@ -45,7 +45,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { scratchFor, expandTargets, bundleFromArg, bundleOf, attachersOf, KIT_ROOT, sceneKindOf } from './lib/bundle.mjs';
 import { parseArgs } from './lib/args.mjs';
-import { playwright } from './lib/serve.mjs';
+import { playwright, listenOn } from './lib/serve.mjs';
 import { runCounter, sourceHash } from './lib/domsteps.mjs';
 import { bundleProfile } from '../staged-generation/lib/bundleProfile.mjs';
 
@@ -155,7 +155,7 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' });
   fs.createReadStream(f).pipe(res);
 });
-await new Promise((r) => server.listen(0, '127.0.0.1', r));
+await listenOn(server);   // SIM_TEST_PORT when set, else ephemeral
 const origin = `http://127.0.0.1:${server.address().port}`;
 
 function beatCount(src) {

@@ -87,6 +87,8 @@ E. Look at three images before you design: `examples/media/quill-look/GOOD-Kudav
 - One hero at least a third of the width; no empty middle band. [check: browser "empty centre" is advisory; never fix it by adding decoration]
 - Draw what is true; flag what is not; do not fix the slide.
 - Scene-type rules (canvas, SVG, DOM, geo) are in your guide.
+- Worlds (stub names a lever, break-it, whatIf/probe world or predict-grid column): `static WORLDS` = presets of params the scene already draws, never new art; non-CONTROLS keys go through `applyWorldParams`; `worldValues()` adds any count a break-it goal reads. Run `node tools/sim-test/worlds-audit.mjs --bundle <b>` (docs/thinking-layer.md Sim worlds).
+- What-if grid (stub names `simulation.whatIf`): pure `static outcome(params)` sharing the draw's maths, and the scene draws every lever's change so Before and After differ (simulation-authoring.md 4.8 traps: hidden-control `_guard`, batches, start state).
 - Motion checklist (full rules: `docs/simulation-authoring.md` 4.7; use `kit/SimAnim.js` for eases, springs, cues):
   - One focus colour; write the concept -> `--sim-series-N` map in the note before drawing; at most 4 meaning colours, 2 focus points.
   - Act the idea out; earlier beats stay complete, only the current beat moves, subjects settle and stop.

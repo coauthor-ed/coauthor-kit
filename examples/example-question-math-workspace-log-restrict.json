@@ -1,0 +1,181 @@
+{
+  "id": "q-example-mw-log-restrict",
+  "type": "math-workspace@1",
+  "_comment": "Class 9 logarithm equation with an extraneous root. The combine step is one-way, so the chain keeps both roots, then a restrict step rejects the root that fails the first line. Copy for any log, radical or rational equation.",
+  "difficulty": "medium",
+  "bloomLevel": "apply",
+  "stem": {
+    "en": "Solve $\\log_5(x+2)+\\log_5(x-2)=1$. Check every root in the first line before you keep it."
+  },
+  "marks": 4,
+  "mode": "practice",
+  "topic": "logarithms",
+  "vars": [
+    "x"
+  ],
+  "parts": [
+    {
+      "id": "p1",
+      "shape": "step-chain",
+      "_comment": "modelSolution ends with the rejection: 'x=3 or x=-3' then 'x=3' (a restrict step, credited). goal is the start line's true answer. mistakes are matched by equivalence; none equals a model line (mw-lint mistake-is-model).",
+      "label": {
+        "en": "Working"
+      },
+      "start": "\\log_5(x+2)+\\log_5(x-2)=1",
+      "goal": {
+        "latex": "x=3"
+      },
+      "milestones": [
+        {
+          "latex": "(x+2)(x-2)=5",
+          "label": {
+            "en": "Logs removed"
+          },
+          "weight": 1
+        },
+        {
+          "latex": "x=3 \\lor x=-3",
+          "label": {
+            "en": "Both roots found"
+          },
+          "weight": 1
+        }
+      ],
+      "modelSolution": [
+        "\\log_5((x+2)(x-2))=1",
+        "(x+2)(x-2)=5",
+        "x^2-4=5",
+        "x^2=9",
+        "x=3 \\lor x=-3",
+        "x=3"
+      ],
+      "moves": [
+        [
+          {
+            "label": {
+              "en": "Combine the two logs into one"
+            },
+            "result": "\\log_5((x+2)(x-2))=1",
+            "correct": true,
+            "why": {
+              "en": "Logs with the same base add by multiplying the numbers: $\\log_5 a+\\log_5 b=\\log_5(ab)$."
+            }
+          },
+          {
+            "label": {
+              "en": "Add the numbers inside"
+            },
+            "result": "\\log_5(2x)=1",
+            "correct": false,
+            "why": {
+              "en": "$\\log_5 a+\\log_5 b$ is $\\log_5(ab)$, not $\\log_5(a+b)$. Multiply $(x+2)$ by $(x-2)$."
+            }
+          }
+        ],
+        [
+          {
+            "label": {
+              "en": "Write it without the log"
+            },
+            "result": "(x+2)(x-2)=5",
+            "correct": true,
+            "why": {
+              "en": "$\\log_5 N=1$ means $5^1=N$, so $N=5$."
+            }
+          },
+          {
+            "label": {
+              "en": "Set the inside equal to 1"
+            },
+            "result": "(x+2)(x-2)=1",
+            "correct": false,
+            "why": {
+              "en": "$\\log_5 N=1$ means $N=5^1=5$. The 1 is the power, not the number."
+            }
+          }
+        ]
+      ],
+      "mistakes": [
+        {
+          "latex": "\\log_5(2x)=1",
+          "why": {
+            "en": "$\\log_5 a+\\log_5 b=\\log_5(ab)$, not $\\log_5(a+b)$. Multiply $(x+2)$ by $(x-2)$."
+          }
+        },
+        {
+          "latex": "(x+2)(x-2)=1",
+          "why": {
+            "en": "$\\log_5 N=1$ means $N=5^1=5$. The 1 is the power, not the number."
+          }
+        },
+        {
+          "latex": "x^2+4=5",
+          "why": {
+            "en": "$(x+2)(x-2)=x^2-4$. The middle terms cancel and $2\\times(-2)=-4$."
+          }
+        },
+        {
+          "latex": "x=-3",
+          "why": {
+            "en": "At $x=-3$ the first line has $\\log_5(-1)$, which is not defined. Keep the root that works."
+          }
+        }
+      ],
+      "hints": [
+        {
+          "step": 0,
+          "strategy": {
+            "en": "Two logs with the same base are added. Combine them into one log first."
+          },
+          "template": "\\log_5(\\placeholder{})=1"
+        },
+        {
+          "step": 1,
+          "strategy": {
+            "en": "$\\log_5 N=1$ means $N=5^1$. Write the equation without the log."
+          },
+          "template": "(x+2)(x-2)=\\placeholder{}"
+        },
+        {
+          "step": 2,
+          "strategy": {
+            "en": "Multiply out the brackets: $(a+b)(a-b)=a^2-b^2$."
+          },
+          "template": "x^2-\\placeholder{}=5"
+        },
+        {
+          "step": 3,
+          "strategy": {
+            "en": "Add 4 to both sides."
+          },
+          "template": "x^2=\\placeholder{}"
+        },
+        {
+          "step": 4,
+          "strategy": {
+            "en": "A square has two square roots, one positive and one negative."
+          },
+          "template": "x=\\placeholder{} \\lor x=\\placeholder{}"
+        },
+        {
+          "step": 5,
+          "strategy": {
+            "en": "Put each root into the first line. The log of zero or of a negative number is not defined."
+          }
+        }
+      ],
+      "maxSteps": 9
+    }
+  ],
+  "explanation": {
+    "en": "$\\log_5((x+2)(x-2))=1$, so $(x+2)(x-2)=5$, $x^2=9$ and $x=3$ or $x=-3$. At $x=-3$, $\\log_5(-1)$ is not defined, so reject it. The answer is $x=3$; check: $\\log_5 5+\\log_5 1=1+0=1$."
+  },
+  "tags": [
+    "logarithm-equation",
+    "extraneous-root",
+    "class-9"
+  ],
+  "authoring": {
+    "status": "ai-draft"
+  }
+}

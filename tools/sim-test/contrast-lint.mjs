@@ -11,6 +11,11 @@
 // labelMuted, s1ink..s8ink) 4.5:1; graphic roles (everything else except track) 3:1 (WCAG 1.4.11).
 // track is a recessed rail on purpose and is not checked. A scene mode also reads the scene's own
 // COLOR_MAP extension entries and flags any key it uses that no map defines.
+// SVG / DOM scenes paint with var(--sim-*) instead: a scene mode also collects every var(--sim-x) in the scene and
+// the bundle files it imports (a shared cast), resolves SimUi's .sim-dom-root tokens (--sim-border -> its stroke
+// colour) and the SimUi classes the scene names, and checks each colour token on the same backgrounds. Text floor
+// for label / label-muted / *-ink and any token set as a CSS `color:`; a templated --sim-series-${n} counts as
+// all 8. A scene with 0 checked pairs prints a NOTE, never a silent pass.
 // WARN only; exit 1 on a usage error or an undefined key. check-scene may call contrastLint().
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,6 +27,11 @@ import { parseArgs } from './lib/args.mjs';
 const THEME_CSS = path.join(KIT_SIMS, 'base', 'sim-theme.css');
 const LOOK_CSS = path.join(KIT_SIMS, '..', 'core', 'looks', 'look-tokens.css');
 const SIM_LOOK = path.join(KIT_SIMS, 'base', 'kit', 'SimLook.js');
+const SIM_UI = path.join(KIT_SIMS, 'base', 'SimUi.js');
+const BG_TOKENS = { bgDeep: '--sim-bg-deep', bgSurface: '--sim-bg-surface', raised: '--sim-surface-raised' };
+// var() tokens that are backgrounds, settings, rails or tints by role: not checked (as SKIP for c.* keys).
+const VAR_SKIP = /^--sim-(bg-|surface-raised|set-|track$|deep$|panel$|label-bg$|annot-tint$|font|space-|radius-|text-|lift$|card-pad$|border-width$|ink-on-|map-ocean$|map-land$|sky-|elev-|ice$|cytoplasm$|.*-glow$|.*-tint$)/;
+const isTextVar = (t) => /^--sim-(label|label-muted|series-\d-ink)$/.test(t);
 const BACKGROUNDS = ['bgDeep', 'bgSurface', 'raised'];
 const TEXT_FLOOR = 4.5;
 const GRAPHIC_FLOOR = 3;
@@ -112,6 +122,100 @@ function localMaps(file, seen = new Set()) {
   return { ...map, ...loadKeyMap(src) };
 }
 
+/** SimUi's .sim-dom-root tokens ({ '--sim-border': 'var(--sim-border-width) solid var(--sim-stroke)' }) and its
+ *  class rules ([{ classes: ['sim-card'], body }]): a DOM / SVG scene paints through both. */
+export function loadSimUi(src = fs.existsSync(SIM_UI) ? fs.readFileSync(SIM_UI, 'utf8') : '') {
+  const m = /SIM_UI_CSS\s*=\s*`([\s\S]*?)`/.exec(src);
+  const css = (m ? m[1] : '').replace(/\/\*[\s\S]*?\*\//g, '');
+  const tokens = {}, rules = [];
+  for (const r of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const sel = r[1].trim();
+    if (/^\.sim-dom-root\s*$/.test(sel)) for (const d of r[2].matchAll(/(--sim-[a-z0-9-]+)\s*:\s*([^;]+);/gi)) tokens[d[1]] = d[2].trim();
+    const classes = [...sel.matchAll(/\.(sim-[a-z0-9_-]+)/gi)].map((c) => c[1]).filter((c) => !/^sim-dom-root/.test(c));
+    if (classes.length) rules.push({ classes, body: r[2] });
+  }
+  return { tokens, rules };
+}
+
+/** A colour for token t in theme: SimUi's root value first (a compound value resolves to the colour token inside). */
+function colourOf(t, theme, themes, ui, depth = 0) {
+  if (depth > 5) return null;
+  const v = ui.tokens[t] ?? themes[theme][t];
+  if (v == null) return null;
+  if (toRgb(v)) return /^#[0-9a-f]{8}$/i.test(v.trim()) && !/ff$/i.test(v.trim()) ? null : v; // a see-through tint: no fixed pair
+  for (const r of v.matchAll(/var\((--sim-[a-z0-9-]+)/gi)) { if (r[1] === t) continue; const c = colourOf(r[1], theme, themes, ui, depth + 1); if (c) return c; }
+  return null;
+}
+
+/** var(--sim-*) tokens a source paints with: { tokens: Set, text: Set (seen as a CSS color:), dynamic: bool }. */
+export function varTokensUsed(code, ui = { rules: [] }) {
+  const tokens = new Set(), text = new Set();
+  let dynamic = false;
+  const add = (t, isTxt) => { tokens.add(t); if (isTxt) text.add(t); };
+  for (const m of code.matchAll(/(?<![\w-])(--sim-[a-z0-9]+(?:-[a-z0-9]+)*)(-?\$\{)?/gi)) {
+    const t = m[1].replace(/-$/, '');
+    if (m[2] && /^--sim-series$/.test(t)) {
+      const ink = /^[^}]*\}-ink\b/.test(code.slice(m.index + m[0].length, m.index + m[0].length + 60));
+      dynamic = true; for (let i = 1; i <= 8; i++) add(`--sim-series-${i}${ink ? '-ink' : ''}`); continue;
+    }
+    if (m[2]) continue;
+    const before = code.slice(Math.max(0, m.index - 40), m.index);
+    add(t, /(?<![\w-])color\s*:\s*(?:var\(\s*)?$/.test(before.replace(/var\($/, '')) || /(?<![\w-])color\s*:\s*var\($/.test(before));
+  }
+  // kit tone(n) -> --sim-series-n; a non-literal tone(x) can be any of the 8
+  for (const m of code.matchAll(/(?<![\w$.])tone\(\s*([^)]*)\)/g)) {
+    if (/^\d+$/.test(m[1].trim())) add(`--sim-series-${((Math.max(1, +m[1]) - 1) % 8) + 1}`);
+    else if (m[1].trim()) { dynamic = true; for (let i = 1; i <= 8; i++) add(`--sim-series-${i}`); }
+  }
+  for (const r of ui.rules) {
+    if (!r.classes.some((c) => new RegExp(`(?<![\\w-])${c.replace(/[-]/g, '\\-')}(?![\\w-])`).test(code))) continue;
+    for (const d of r.body.matchAll(/([a-z-]+)\s*:\s*([^;]+);/gi)) {
+      for (const v of d[2].matchAll(/var\((--sim-[a-z0-9-]+)/gi)) add(v[1], d[1].toLowerCase() === 'color');
+    }
+  }
+  return { tokens, text, dynamic };
+}
+
+// The scene file plus the bundle files it imports (relative paths only: the kit's own files are the kit's job).
+function localSources(file, seen = new Set()) {
+  if (seen.has(file) || seen.size > 40 || !fs.existsSync(file)) return [];
+  seen.add(file);
+  const src = stripComments(fs.readFileSync(file, 'utf8'));
+  const out = [{ file, src }];
+  for (const m of src.matchAll(/\bfrom\s*['"](\.{1,2}\/[^'"]+)['"]/g)) out.push(...localSources(path.resolve(path.dirname(file), m[1]), seen));
+  return out;
+}
+
+/** Failing var(--sim-*) pairs: { warn, checked (token x theme x bg pairs), tokens }. */
+export function checkVarPairs(sceneFile, themes = loadThemes(), ui = loadSimUi()) {
+  const all = new Set(), text = new Set();
+  let dynamic = false;
+  for (const { src } of localSources(sceneFile)) {
+    const r = varTokensUsed(src, ui);
+    for (const t of r.tokens) all.add(t);
+    for (const t of r.text) text.add(t);
+    dynamic = dynamic || r.dynamic;
+  }
+  const warn = [], unknown = [];
+  let checked = 0;
+  const list = [...all].filter((t) => !VAR_SKIP.test(t)).sort();
+  for (const theme of ['dark', 'light']) {
+    for (const t of list) {
+      const fg = toRgb(colourOf(t, theme, themes, ui));
+      if (!fg) { if (theme === 'dark' && !(t in themes.dark) && !(t in ui.tokens)) unknown.push(t); continue; }
+      const txt = isTextVar(t) || text.has(t);
+      const floor = txt ? TEXT_FLOOR : GRAPHIC_FLOOR;
+      for (const [bg, bt] of Object.entries(BG_TOKENS)) {
+        const r = contrastRatio(fg, toRgb(colourOf(bt, theme, themes, ui)));
+        if (r == null) continue;
+        checked++;
+        if (r < floor) warn.push(`${theme} var(${t}) on ${bg} ${r.toFixed(2)}:1 < ${floor} (${txt ? 'text' : 'graphic'})`);
+      }
+    }
+  }
+  return { warn, checked, tokens: list, unknown, dynamic };
+}
+
 export function contrastLint(sceneFile, opts = {}) {
   const warn = [], fail = [];
   const src = fs.readFileSync(sceneFile, 'utf8');
@@ -129,8 +233,18 @@ export function contrastLint(sceneFile, opts = {}) {
     if (!(keyMap[k] in themes.dark)) warn.push(`c.${k}: token ${keyMap[k]} is not in sim-theme.css (alias or fallback hex; contrast not checked)`);
   }
   const usable = [...keys].filter((k) => keyMap[k] && keyMap[k] in themes.dark);
-  warn.push(...checkPairs(usable, keyMap, themes));
-  return { warn, fail, keys: [...keys].sort() };
+  const keyWarn = checkPairs(usable, keyMap, themes);
+  warn.push(...keyWarn);
+  let checked = 0;
+  for (const k of usable) for (const t of ['dark', 'light']) if (toRgb(themes[t][keyMap[k]])) checked += BACKGROUNDS.length;
+  const v = checkVarPairs(sceneFile, themes);
+  warn.push(...v.warn);
+  for (const t of v.unknown) warn.push(`var(${t}) is not in sim-theme.css or SimUi (fallback only; contrast not checked)`);
+  checked += v.checked;
+  const note = [];
+  if (!checked) note.push('0 colour pairs checked (no c.* key or var(--sim-*) colour token found statically): contrast NOT verified, check a light + dark shot by eye');
+  if (v.dynamic) note.push('templated series token (--sim-series-${n} or tone(x)): all 8 series checked');
+  return { warn, fail, note, keys: [...keys].sort(), vars: v.tokens, checked };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
@@ -154,7 +268,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
     try { r = contrastLint(t.file, { look }); } catch (e) { console.error(e.message); process.exit(2); }
     for (const w of r.warn) console.log(`WARN  ${path.basename(t.file)}: ${w}`);
     for (const f of r.fail) console.log(`FAIL  ${path.basename(t.file)}: ${f}`);
-    console.log(`contrast-lint ${path.basename(t.file)}: ${r.keys.length} key(s), ${r.warn.length} warn, ${r.fail.length} fail`);
+    for (const n of r.note) console.log(`NOTE  ${path.basename(t.file)}: ${n}`);
+    console.log(`contrast-lint ${path.basename(t.file)}: ${r.keys.length} key(s), ${r.vars.length} var token(s), ${r.checked} pair(s) checked, ${r.warn.length} warn, ${r.fail.length} fail`);
     bad += r.fail.length;
   }
   process.exit(bad ? 1 : 0);

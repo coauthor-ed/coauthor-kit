@@ -55,12 +55,14 @@
  *
  * Usage:
  *   node validators/validate.mjs <path/to/file.json> [...more files]
+ *   node validators/validate.mjs --bundle <abs dir|id> [--lesson <L07|les-07>] [--quiet]   whole bundle, or one lesson of it
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateLesson } from './lesson.js';
 import { checkFigure } from './figure.js';
+import { checkQuestion, hasSchema } from './plugin-schema.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..');
@@ -77,7 +79,7 @@ const VALID_QUESTION_TYPES = [
   // DEPRECATED_QUESTION_TYPES check below). Use 'semantic-descriptive@1'.
   'match-categorize@1', 'fill-blank@1', 'fill-blank@2', 'statement-judgment@1', 'structured-descriptive@1', 'semantic-descriptive@1',
   'semantic-descriptive@2', 'plot-function@1', 'assertion-reason@1', 'comprehension-set@1', 'error-correction@1',
-  'math-workspace@1',
+  'math-workspace@1', 'predict-grid@1', 'evidence-board@1', 'decision-problem@1',
 ];
 
 // Deprecated types: still accepted above (VALID_QUESTION_TYPES) so a
@@ -86,6 +88,13 @@ const VALID_QUESTION_TYPES = [
 // is the replacement to use instead.
 const DEPRECATED_QUESTION_TYPES = {
   'structured-descriptive@1': 'semantic-descriptive@1',
+  // equation-input@1: stem renders "[object Object]", checker marks (x+1)^2 vs x^2+2x+1 wrong and has no form
+  // check (Q-119). Banned for banks and lessons (Q-121).
+  'equation-input@1': 'math-workspace@1 with an `expression` part (docs/math-workspace.md)',
+};
+const DEPRECATED_WHY = {
+  'structured-descriptive@1': '(see docs/descriptive-questions-and-cbse-marks.md). Its keyword-pattern scorer produces unreliable grading.',
+  'equation-input@1': '- its stem does not render and its checker misgrades equal forms.',
 };
 const DIFFICULTY_LEVELS = ['easy', 'medium', 'hard', 'olympiad'];
 
@@ -273,7 +282,7 @@ function validateQuestionLocal(data, filePath) {
   if (!data.type) errors.push('Missing question type');
   if (data.type && !VALID_QUESTION_TYPES.includes(data.type)) errors.push(`Unknown question type: ${data.type} - not in this kit's valid-types list`);
   if (data.type && DEPRECATED_QUESTION_TYPES[data.type]) {
-    errors.push(`${data.type} is deprecated - convert to ${DEPRECATED_QUESTION_TYPES[data.type]} instead (see docs/descriptive-questions-and-cbse-marks.md). Its keyword-pattern scorer produces unreliable grading.`);
+    errors.push(`${data.type} is deprecated - convert to ${DEPRECATED_QUESTION_TYPES[data.type]} instead ${DEPRECATED_WHY[data.type] || ''}`);
   }
   checkExplanationSlide(data, errors, filePath);
 
@@ -294,7 +303,8 @@ function validateQuestionLocal(data, filePath) {
     errors.push(`${data.type} needs a "${requiredTextField}" field (localized object, e.g. { "en": "..." }) - this is the question text itself`);
   }
 
-  validateAgainstSchema(data, QUESTION_SCHEMAS[data.type], '', errors);
+  // the plugin's own schema (validators/plugin-schemas.json) when the snapshot has one; else the hand table above
+  if (!hasSchema(data.type)) validateAgainstSchema(data, QUESTION_SCHEMAS[data.type], '', errors);
 
   // Cross-field checks: field present but its value doesn't match a sibling
   // (e.g. a typo'd id).
@@ -334,9 +344,9 @@ function validateQuestionLocal(data, filePath) {
       else if (!VALID_QUESTION_TYPES.includes(child.type)) errors.push(`comprehension-set@1 items[${i}].question has unknown type: ${child.type}`);
       else {
         if (DEPRECATED_QUESTION_TYPES[child.type]) {
-          errors.push(`comprehension-set@1 items[${i}].question uses deprecated type ${child.type} - convert to ${DEPRECATED_QUESTION_TYPES[child.type]} instead (see docs/descriptive-questions-and-cbse-marks.md).`);
+          errors.push(`comprehension-set@1 items[${i}].question uses deprecated type ${child.type} - convert to ${DEPRECATED_QUESTION_TYPES[child.type]} instead ${DEPRECATED_WHY[child.type] || ''}`);
         }
-        validateAgainstSchema(child, QUESTION_SCHEMAS[child.type], `items[${i}].question`, errors);
+        if (!hasSchema(child.type)) validateAgainstSchema(child, QUESTION_SCHEMAS[child.type], `items[${i}].question`, errors);
       }
     });
   }
@@ -356,6 +366,8 @@ function validateQuestionLocal(data, filePath) {
   if (data.type === 'numeric-value@1') {
     if (data.expectedValue === undefined) errors.push('numeric-value@1 needs expectedValue');
     if (data.tolerance === undefined) errors.push('numeric-value@1 needs tolerance');
+    // P-108 dp: also accept expectedValue rounded to dp places (engine src/core/math/rounding.js)
+    if (data.dp !== undefined && !(Number.isInteger(data.dp) && data.dp >= 0 && data.dp <= 10)) errors.push(`numeric-value@1 dp must be a whole number 0-10, got ${JSON.stringify(data.dp)}`);
   }
   if (data.type === 'plot-function@1') {
     if (!data.targetFunction) errors.push('plot-function@1 needs targetFunction (a math expression in x, e.g. "2*x + 1")');
@@ -391,6 +403,13 @@ function validateQuestionLocal(data, filePath) {
  */
 function findBundleRoot(filePath) {
   const abs = path.resolve(filePath).split(path.sep).join('/');
+  // nearest ancestor that is a bundle (P-023: courses/<grade>/<subject>/<bundle>/ took courses/<grade> before)
+  let d = path.dirname(path.resolve(filePath));
+  while (path.basename(path.dirname(d)) && d !== path.dirname(d)) {
+    if (['manifest.json', 'bundle.json', 'BANK-PLAN.md', 'OUTLINE.md'].some((f) => fs.existsSync(path.join(d, f)))) return d.split(path.sep).join('/');
+    if (path.basename(d) === 'courses') break;
+    d = path.dirname(d);
+  }
   const m = abs.match(/^(.*\/courses\/[^/]+)\//);
   return m ? m[1] : null;
 }
@@ -548,6 +567,55 @@ function checkFold(data, errors) {
   }
 }
 
+/** content-block@1 `comic` (comic look only, Q-106; content-authoring-guide
+ *  "Comic look"): an optional hint that polishes the derived panels. Step
+ *  names are checked against the beats at runtime (unknown ones are dropped). */
+const COMIC_TONES = ['paper', 'gold', 'sage', 'sky', 'rose', 'night'];
+function checkComic(data, errors) {
+  const c = data.comic;
+  if (c === undefined) return;
+  const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  if (!isObj(c)) { errors.push('comic must be an object: { "cols"?: 1..6, "panels": [...] }'); return; }
+  if (c.cols !== undefined && !(Number.isInteger(c.cols) && c.cols >= 1 && c.cols <= 6)) errors.push('comic.cols must be a whole number 1..6');
+  if (c.panels !== undefined && !Array.isArray(c.panels)) { errors.push('comic.panels must be an array'); return; }
+  const seen = new Set();
+  for (const [i, p] of (c.panels || []).entries()) {
+    const w = `comic.panels[${i}]`;
+    if (!isObj(p)) { errors.push(`${w} must be an object`); continue; }
+    if (!Array.isArray(p.steps) || !p.steps.length || !p.steps.every((s) => (typeof s === 'string' && s) || (Number.isInteger(s) && s >= 0))) errors.push(`${w}.steps must be a non-empty array of STEP ids (or beat numbers)`);
+    else for (const s of p.steps) { if (seen.has(s)) errors.push(`${w}.steps: "${s}" is already in an earlier panel`); seen.add(s); }
+    if (p.span !== undefined && !(Number.isInteger(p.span) && p.span >= 1 && p.span <= 6)) errors.push(`${w}.span must be a whole number 1..6`);
+    if (p.tone !== undefined && !COMIC_TONES.includes(p.tone)) errors.push(`${w}.tone must be one of ${COMIC_TONES.join(', ')}`);
+    const a = p.art;
+    if (a !== undefined) {
+      const ok = a === 'simulation'
+        || (isObj(a) && typeof a.image === 'string' && /^focus:./.test(a.image))
+        || (isObj(a) && typeof a.cast === 'string' && /^[a-z][a-z0-9_-]*(\/[a-z0-9_-]+)?$/i.test(a.cast) && (a.at === undefined || ['left', 'center', 'right'].includes(a.at)))
+        || a === 'none'
+        || (isObj(a) && Array.isArray(a.props) && a.props.length >= 1 && a.props.length <= 2 && a.props.every((s) => typeof s === 'string' && s.trim()) && (a.alt === undefined || typeof a.alt === 'string'));
+      if (!ok) errors.push(`${w}.art must be "simulation", "none", { "image": "focus:<stepId>" | "focus:full" }, { "cast": "<who>/<cutout or mood>", "at"?: "left"|"center"|"right" } or { "props": ["<image path>", "<image path>"?], "alt"?: "..." }`);
+    }
+    if (p.sfx !== undefined && !(Array.isArray(p.sfx) && p.sfx.length <= 3 && p.sfx.every((s) => typeof s?.en === 'string' && s.en.trim() && (s.at === undefined || ['top', 'bottom'].includes(s.at))))) errors.push(`${w}.sfx must be up to 3 { "en": "...", "at"?: "top"|"bottom" } words`);
+    for (const f of ['burst', 'glow', 'silence']) if (p[f] !== undefined && typeof p[f] !== 'boolean') errors.push(`${w}.${f} must be true or false`);
+  }
+}
+
+// poe-predict@1 option text/feedback render $...$ as maths; an odd count of
+// unescaped $ leaves broken maths.
+function predictMathWarnings(data) {
+  if (data?.type !== 'poe-predict@1' || !Array.isArray(data.options)) return [];
+  const out = [];
+  data.options.forEach((o, i) => {
+    for (const k of ['text', 'feedback']) {
+      const t = o?.[k] && typeof o[k] === 'object' ? o[k].en : o?.[k];
+      if (typeof t !== 'string') continue;
+      const n = (t.replace(/\\\$/g, '').match(/\$/g) || []).length;
+      if (n % 2) out.push(`poe-predict@1 options[${i}].${k} has an unbalanced $ (${n}); maths will not render`);
+    }
+  });
+  return out;
+}
+
 function validateBlockLocal(data, filePath) {
   const errors = [];
   if (!data.id) errors.push('Missing block id');
@@ -572,6 +640,7 @@ function validateBlockLocal(data, filePath) {
   if (data.type === 'content-block@1') checkPhotoDiagram(data, errors, filePath);
   if (data.type === 'content-block@1') checkStepFigure(data, errors);
   if (data.type === 'content-block@1') checkFold(data, errors);
+  if (data.type === 'content-block@1') checkComic(data, errors);
   if (data.type === 'content-block@1' && data.figure !== undefined) checkFigure(data.figure, errors, data);   // figure.js: copy of the engine's tools/validation/figure.js
   if (data.type === 'mini-game@1') {
     // The plugin reads only src, objective and xp (docs/mini-games.md): it mounts
@@ -601,6 +670,8 @@ function validateBankLocal(data, filePath) {
   const errors = [];
   if (!data.id) errors.push('Missing bank id');
   if (!data.subject) errors.push('Missing subject');
+  // purpose: optional; absent = "exam-prep" (the only kind daily practice uses).
+  if (data.purpose !== undefined && (typeof data.purpose !== 'string' || !data.purpose.trim())) errors.push('purpose must be a non-empty string (absent = "exam-prep")');
   if (!Array.isArray(data.questions) || !data.questions.length) {
     errors.push('question-bank@1 needs a non-empty questions array');
     checkAuthoringStatus(data, errors);
@@ -628,6 +699,18 @@ function validateBankLocal(data, filePath) {
     }
     if (q.weight !== undefined && (typeof q.weight !== 'number' || q.weight <= 0)) {
       errors.push(`questions[] entry "${q.ref}" has invalid weight: must be a positive number`);
+    }
+    // practice: optional tag daily|weekly|test (absent = daily for easy/medium, weekly for hard/olympiad;
+    // docs/question-bank-generation.md section 5).
+    if (q.practice !== undefined && !['daily', 'weekly', 'test'].includes(q.practice)) {
+      errors.push(`questions[] entry "${q.ref}" has invalid practice: "${q.practice}" (must be daily, weekly or test)`);
+    }
+    // afterLesson: lesson path as in manifest.json lessons; practice offers the entry only after it.
+    if (q.afterLesson !== undefined) {
+      const lp = typeof q.afterLesson === 'string' ? q.afterLesson.trim() : '';
+      const labs = lp ? resolveBundleRelativeRef(lp, filePath) : null;
+      if (!lp) errors.push(`questions[] entry "${q.ref}" has invalid afterLesson: must be a lesson path like "lessons/les-01.json"`);
+      else if (labs && !fs.existsSync(labs)) errors.push(`questions[] entry "${q.ref}" afterLesson "${lp}" is not a lesson file (looked for ${path.relative(REPO_ROOT, labs)})`);
     }
     // comprehension-set@1's bank-entry weight is the SUM of its own file's
     // items[].weight (question-bank-generation.md section 8), not the
@@ -671,6 +754,37 @@ function checkCourseMap(data, errors) {
   }
 }
 
+/** Optional module.chapterCheck (C1, the 2-minute chapter check): exactly 5 question
+ *  refs, asked in this order in every check of the chapter. Shape only. */
+function checkChapterCheck(data, errors) {
+  if (data.chapterCheck === undefined) return;
+  const cc = data.chapterCheck;
+  if (!cc || typeof cc !== 'object' || Array.isArray(cc)) { errors.push('chapterCheck must be an object { questions: [5 question refs] }'); return; }
+  const q = cc.questions;
+  if (!Array.isArray(q) || q.length !== 5 || q.some((r) => typeof r !== 'string' || !r.trim())) {
+    errors.push('chapterCheck.questions must be exactly 5 question file refs');
+  } else if (new Set(q).size !== 5) {
+    errors.push('chapterCheck.questions must be 5 different question refs');
+  }
+}
+
+/** Optional module.entryCheck (thinking layer, Q-135a S3): 1-5 question refs plus a
+ *  compress map { lessonRef: [spine block ids] }. Shape only. */
+function checkEntryCheck(data, errors) {
+  if (data.entryCheck === undefined) return;
+  const ec = data.entryCheck;
+  if (!ec || typeof ec !== 'object' || Array.isArray(ec)) { errors.push('entryCheck must be an object { questions, compress }'); return; }
+  if (!Array.isArray(ec.questions) || ec.questions.length < 1 || ec.questions.length > 5 || ec.questions.some((q) => typeof q !== 'string' || !q.trim())) {
+    errors.push('entryCheck.questions must be 1-5 question file refs (3 is the norm)');
+  }
+  if (ec.compress !== undefined) {
+    if (!ec.compress || typeof ec.compress !== 'object' || Array.isArray(ec.compress)) { errors.push('entryCheck.compress must be an object { "<lessonRef>": ["<block id>", ...] }'); return; }
+    for (const [ref, ids] of Object.entries(ec.compress)) {
+      if (!Array.isArray(ids) || !ids.length || ids.some((x) => typeof x !== 'string' || !x)) errors.push(`entryCheck.compress[${JSON.stringify(ref)}] must be a non-empty list of block ids`);
+    }
+  }
+}
+
 function validateModuleLocal(data) {
   // No dedicated module validator exists in the source engine repo's
   // tools/validation/ either - this is this kit's own minimal structural
@@ -684,6 +798,8 @@ function validateModuleLocal(data) {
   if (!Array.isArray(data.lessons) || !data.lessons.length) errors.push('Module needs a non-empty lessons array');
   else for (const l of data.lessons) if (!l.lessonRef) errors.push('A lessons[] entry is missing lessonRef');
   checkCourseMap(data, errors);
+  checkEntryCheck(data, errors);
+  checkChapterCheck(data, errors);
 
   return errors;
 }
@@ -774,12 +890,37 @@ function checkPoeHandoff(lessonData, errors, lessonFilePath) {
  * guessing from the lesson id), lists what's actually on disk under that
  * lesson's `questions/L0N/`, and flags anything not referenced.
  */
+/**
+ * Every file a lesson shows: blocks[].blockRef, blocks[].challenge (compressible slide) and the
+ * blocks of each fork.paths detour (P-077: these were reported as orphans). bundleDir resolves detours.
+ */
+function lessonShownRefs(lessonData, bundleDir) {
+  const out = [];
+  const asRef = (r) => (typeof r === 'string' ? r : r && typeof r.blockRef === 'string' ? r.blockRef : null);
+  for (const b of Array.isArray(lessonData.blocks) ? lessonData.blocks : []) {
+    if (!b) continue;
+    if (typeof b === 'string') { out.push(b); continue; }   // bare-string block: the engine reads it as { blockRef }
+    if (asRef(b.blockRef)) out.push(asRef(b.blockRef));
+    if (asRef(b.challenge)) out.push(asRef(b.challenge));
+    for (const d of Object.values((b.fork && b.fork.paths) || {})) {
+      if (typeof d !== 'string') continue;
+      try {
+        const dj = JSON.parse(fs.readFileSync(path.join(bundleDir, d.replace(/^\//, '').replace(/(\.json)?$/, '.json')), 'utf8'));
+        // detour blocks: { "blockRef" } objects or the documented plain-string form
+        for (const x of Array.isArray(dj.blocks) ? dj.blocks : []) { const r = typeof x === 'string' ? x : asRef(x && x.blockRef); if (r) out.push(r); }
+      } catch { /* missing detour: flow-lint reports it */ }
+    }
+  }
+  return out;
+}
+
 function checkOrphanedQuestions(lessonData, errors, lessonFilePath) {
   const blocks = Array.isArray(lessonData.blocks) ? lessonData.blocks : [];
-  const refs = blocks.map((b) => b.blockRef).filter(Boolean);
-  if (!refs.length) return;
+  const bundleDir0 = path.dirname(path.dirname(path.resolve(lessonFilePath)));
+  const refs = lessonShownRefs(lessonData, bundleDir0);
+  if (!refs.length || !blocks.some((b) => b && b.blockRef)) return;
 
-  const m = refs[0].match(/\/?blocks\/((?:L\d+(?:-\d+-\d+)?|C\d+))\//);
+  const m = String(blocks.find((b) => b && b.blockRef).blockRef).match(/\/?blocks\/((?:L\d+(?:-\d+-\d+)?|C\d+))\//);
   if (!m) return; // blockRef doesn't follow the standard L0N-folder shape - nothing to check against
 
   const [, lessonFolder] = m;
@@ -793,8 +934,16 @@ function checkOrphanedQuestions(lessonData, errors, lessonFilePath) {
   }
 
   const referenced = new Set(refs.map((r) => path.basename(r)));
+  // a question in this folder may be used by another lesson (reproduction les-08 files used by les-07/09): not an orphan
+  const usedElsewhere = new Set();
+  try {
+    for (const lf of fs.readdirSync(path.join(bundleDir, 'lessons')).filter((x) => x.endsWith('.json'))) {
+      const lj = JSON.parse(fs.readFileSync(path.join(bundleDir, 'lessons', lf), 'utf8'));
+      for (const r of lessonShownRefs(lj, bundleDir)) if (r.includes(`questions/${lessonFolder}/`)) usedElsewhere.add(path.basename(r));
+    }
+  } catch { /* no lessons/ folder beside this lesson: only its own refs count */ }
   for (const f of files) {
-    if (!referenced.has(f)) {
+    if (!referenced.has(f) && !usedElsewhere.has(f)) {
       errors.push(
         `questions/${lessonFolder}/${f} exists but isn't referenced in this lesson's blocks array - it will ` +
         `never be shown to a student. Add a { "blockRef": "questions/${lessonFolder}/${f}" } ` +
@@ -807,27 +956,99 @@ function checkOrphanedQuestions(lessonData, errors, lessonFilePath) {
 function classify(data) {
   if (data.type === 'lesson') return 'lesson';
   if (data.type === 'module') return 'module';
+  if (data.type === 'detour@1') return 'detour';
   if (data.type === 'question-bank@1') return 'bank';
   if (VALID_QUESTION_TYPES.includes(data.type)) return 'question';
   if (VALID_BLOCK_TYPES.includes(data.type)) return 'block';
   return 'unknown';
 }
 
-const files = process.argv.slice(2);
+// --quiet (P-083): no "ok" line per file, only FAIL blocks and warnings, then one VALIDATE: summary line
+const QUIET = process.argv.includes('--quiet');
+// --bundle <abs dir|id> (P-136): every content file of a bundle (lessons, blocks, questions, detours, modules,
+// banks, explanations + root misconceptions.json, glossary.json, bundle.json); --lesson <L07|les-07> narrows it to
+// one lesson's lessons/les-07.json, blocks/L07, questions/L07 and detours/L07-*.
+const ARGV = process.argv.slice(2);
+const optOf = (k) => { const i = ARGV.indexOf(k); return i === -1 ? null : (ARGV[i + 1] ?? ''); };
+const BUNDLE_ARG = optOf('--bundle'), LESSON_ARG = optOf('--lesson');
+const files = ARGV.filter((a, i) => !a.startsWith('--') && ARGV[i - 1] !== '--bundle' && ARGV[i - 1] !== '--lesson');
+if (BUNDLE_ARG !== null) {
+  let dir = BUNDLE_ARG && fs.existsSync(BUNDLE_ARG) && fs.statSync(BUNDLE_ARG).isDirectory() ? path.resolve(BUNDLE_ARG) : null;
+  if (!dir) { const { bundleFromArg } = await import('../tools/sim-test/lib/bundle.mjs'); dir = bundleFromArg(BUNDLE_ARG); }
+  const nn = LESSON_ARG ? String(LESSON_ARG).replace(/^les-|^L/i, '') : null;
+  const keep = (rel) => {
+    if (!nn) return true;
+    const [top, sub] = rel.split(path.sep);
+    if (top === 'lessons') return sub === `les-${nn}.json`;
+    if (top === 'blocks' || top === 'questions') return sub === `L${nn}`;
+    if (top === 'detours') return sub.startsWith(`L${nn}-`) || sub === `L${nn}`;
+    return false;
+  };
+  const walkB = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walkB(f); else if (e.name.endsWith('.json') && keep(path.relative(dir, f))) files.push(f); } };
+  for (const sub of ['lessons', 'modules', 'blocks', 'questions', 'detours', 'banks', 'explanations']) if (fs.existsSync(path.join(dir, sub))) walkB(path.join(dir, sub));
+  if (!nn) for (const f of ['bundle.json', 'misconceptions.json', 'glossary.json']) if (fs.existsSync(path.join(dir, f))) files.push(path.join(dir, f));
+  if (!files.length) { console.error(`validate: no content files in ${dir}${nn ? ` for lesson ${LESSON_ARG}` : ''}`); process.exit(2); }
+}
 if (!files.length) {
-  console.error('Usage: node validators/validate.mjs <file.json> [...more]');
+  console.error('Usage: node validators/validate.mjs [--quiet] <file.json> [...more] | --bundle <abs dir|id> [--lesson <L07|les-07>]');
   process.exit(1);
 }
 
 let anyFailed = false;
+let nFiles = 0, nFail = 0, nWarn = 0;
+let mwCore = null, mwNoted = false;
+let tqCore = null, tqNoted = false;
+// thinking-layer fields (P-045 S1-S3): thinking-lint on mcq-single@2 / poe-predict@1 / sequence-order@1 / semantic-descriptive / predict-grid@1, and sim world fields on any block
+async function thinkingLint(data, result, file = null) {
+  if (!(/^(mcq-single@2|poe-predict|sequence-order|semantic-descriptive@|predict-grid@|evidence-board@|decision-problem@)/.test(String(data.type)) || data.whatIf !== undefined || (data.simulation && (data.simulation.world != null || data.simulation.worlds != null || data.simulation.breakIt != null || data.simulation.whatIf != null)))) return;
+  const tl = await import('./thinking-lint.mjs');
+  tqCore ||= await tl.loadTeachQuill();
+  result.warnings ||= [];
+  const local = file ? tl.bundleMisconceptionIds(tl.bundleRootOf(file)) : null;
+  const sc = /^decision-problem@/.test(String(data.type)) ? await tl.loadSceneClass(data, tqCore.T, file) : null;
+  if (sc?.note) result.warnings.push(`thinking-lint: ${sc.note}`);
+  for (const x of tl.lintItem(data, tqCore.T, local, { file, SceneClass: sc?.cls })) (x.level === 'FAIL' ? result.errors : result.warnings).push(`thinking-lint ${x.rule}: ${x.msg}`);
+  if (!tqCore.T && data.teach !== undefined && !tqNoted) { tqNoted = true; result.warnings.push(`thinking-lint: ${tqCore.note}`); }
+}
 for (const file of files) {
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
   const base = path.basename(file);
   // Kit files with no "type": a light shape check, not "Unrecognized type" (export-course.mjs passes every .json it ships).
-  const kind = base === 'bundle.json' ? 'bundle-meta' : base === 'glossary.json' ? 'glossary' : classify(data);
+  const kind = base === 'bundle.json' ? 'bundle-meta' : base === 'glossary.json' ? 'glossary' : base === 'misconceptions.json' ? 'misconceptions' : classify(data);
   let result;
   if (kind === 'bundle-meta') {
     const errors = typeof data.bundleId === 'string' && data.bundleId ? [] : ['bundle.json needs a "bundleId" string'];
+    result = { valid: !errors.length, errors };
+  } else if (kind === 'misconceptions') {
+    // bundle-root misconceptions.json (museum of retired theories cards; docs/thinking-layer.md "Museum")
+    const errors = [], warnings = [];
+    const { MISCONCEPTION_IDS } = await import('./thinking-lint.mjs');
+    const ids = Array.isArray(data.ids) ? data.ids : null;
+    if (!ids) errors.push('misconceptions.json needs an "ids" array');
+    const seen = new Set();
+    for (const [i, x] of (ids || []).entries()) {
+      const at = x && x.id ? x.id : `#${i}`;
+      if (!x || typeof x.id !== 'string' || !x.id) { errors.push(`misconception ${at}: id missing`); continue; }
+      if (seen.has(x.id)) errors.push(`misconception ${at}: duplicate id`);
+      seen.add(x.id);
+      if (typeof x.en !== 'string' || !x.en.trim()) errors.push(`misconception ${at}: "en" (the wrong idea, one line) missing`);
+      if (x.card !== undefined) {
+        const c = x.card;
+        if (!c || typeof c !== 'object' || typeof c.title !== 'string' || !c.title.trim()) errors.push(`misconception ${at}: card.title missing`);
+        else {
+          if (c.killedBy !== undefined && typeof c.killedBy !== 'string') errors.push(`misconception ${at}: card.killedBy must be a string`);
+          if (c.killedBy === undefined) warnings.push(`misconception ${at}: card has no killedBy ("what retired it")`);
+          if (c.who !== undefined && typeof c.who !== 'string') errors.push(`misconception ${at}: card.who must be a string`);
+        }
+      } else warnings.push(`misconception ${at}: no card: the museum falls back to the "en" line`);
+      if (!MISCONCEPTION_IDS.has(x.id)) warnings.push(`misconception ${at}: not in the kit lists (docs/misconceptions-*.json): add it there too, or reuse a kit id`);
+    }
+    result = { valid: !errors.length, errors, warnings };
+  } else if (kind === 'detour') {
+    // detour@1 file passed directly: same shape rules as flow-lint (bundle = folder above detours/), plus the id the docs name
+    const fl = await import('./flow-lint.mjs');
+    const errors = fl.lintDetour(data, path.dirname(path.dirname(path.resolve(file))), base).map((x) => `flow-lint ${x.rule}: ${x.msg}`);
+    if (typeof data.id !== 'string' || !data.id) errors.push('detour needs an "id" string');
     result = { valid: !errors.length, errors };
   } else if (kind === 'glossary') {
     const errors = Array.isArray(data.terms) ? data.terms.map((t, i) => (!t || !t.id || !t.term || !t.means ? `glossary term #${i} needs id, term and means` : null)).filter(Boolean) : ['glossary.json needs a "terms" array'];
@@ -836,19 +1057,68 @@ for (const file of files) {
     result = validateLesson(data);
     checkPoeHandoff(data, result.errors, file);
     checkOrphanedQuestions(data, result.errors, file);
+    // forks / detours / compression (thinking layer): flow-lint FAIL as errors, WARN as warnings
+    {
+      const fl = await import('./flow-lint.mjs');
+      result.warnings ||= [];
+      // The engine accepts a bare string in blocks[] (LessonEngine: { blockRef: b }), but every tool reads { "blockRef" }.
+      (Array.isArray(data.blocks) ? data.blocks : []).forEach((b, i) => { if (typeof b === 'string') result.warnings.push(`blocks[${i}] is a bare string "${b}": write { "blockRef": "${b}" } (the engine accepts it; slide tools and lints read blockRef)`); });
+      for (const x of fl.lintLesson(data, path.dirname(path.dirname(path.resolve(file))), path.basename(file))) (x.level === 'FAIL' ? result.errors : result.warnings).push(`flow-lint ${x.rule}: ${x.msg}`);
+      const tl = await import('./thinking-lint.mjs');
+      for (const x of tl.lintLesson(data, path.dirname(path.dirname(path.resolve(file))), path.basename(file))) (x.level === 'FAIL' ? result.errors : result.warnings).push(`thinking-lint ${x.rule}: ${x.msg}`);
+    }
     result.valid = result.errors.length === 0;
   } else if (kind === 'question') {
-    result = { valid: true, errors: validateQuestionLocal(data, file) };
+    result = { valid: true, errors: validateQuestionLocal(data, file), warnings: [] };
+    // plugin static schema snapshot (types, required, enums, trap keys; comprehension-set sub-items too)
+    const ps = checkQuestion(data);
+    result.errors.push(...ps.fails.map((m) => `plugin-schema: ${m}`));
+    result.warnings.push(...ps.warns.map((m) => `plugin-schema: ${m}`));
+    // math-workspace@1: mw-lint rules (core rules run when the engine's math core is found; else they are skipped)
+    if (/^math-workspace/.test(String(data.type))) {
+      const mw = await import('./mw-lint.mjs');
+      mwCore ||= await mw.loadMathCore();
+      for (const x of mw.lintItem(data, mwCore.M, null, { sober: mw.isBankPath(file) })) (x.level === 'FAIL' ? result.errors : result.warnings).push(`mw-lint ${x.rule}: ${x.msg}`);
+      if (mwCore.note && !mwNoted) { mwNoted = true; result.warnings.push(`mw-lint: ${mwCore.note}`); }
+    }
+    // numeric-value@1 `plan` (tool belt before the answer): same field rules as math-workspace's
+    if (/^numeric-value/.test(String(data.type)) && data.plan !== undefined) {
+      const mw = await import('./mw-lint.mjs');
+      mw.lintPlan(data.plan, (level, rule, msg) => (level === 'FAIL' ? result.errors : result.warnings).push(`mw-lint ${rule}: ${msg}`));
+    }
+    // numeric-value@1 `estimate` (P-108): same field rules as math-workspace's (target checked when the core loads)
+    if (/^numeric-value/.test(String(data.type)) && data.estimate !== undefined) {
+      const mw = await import('./mw-lint.mjs');
+      mwCore ||= await mw.loadMathCore();
+      mw.lintEstimate(data, mwCore.P || null, (level, rule, msg) => (level === 'FAIL' ? result.errors : result.warnings).push(`mw-lint ${rule}: ${msg}`));
+    }
+    await thinkingLint(data, result, file);
     result.valid = result.errors.length === 0;
   } else if (kind === 'block') {
-    result = { valid: true, errors: validateBlockLocal(data, file) };
+    result = { valid: true, errors: validateBlockLocal(data, file), warnings: predictMathWarnings(data) };
+    await thinkingLint(data, result, file);
     result.valid = result.errors.length === 0;
   } else if (kind === 'module') {
     const errors = validateModuleLocal(data);
-    result = { valid: errors.length === 0, errors };
+    result = { valid: errors.length === 0, errors, warnings: [] };
+    // module caps (thinking layer): one teach-Quill chain per module
+    {
+      const tl = await import('./thinking-lint.mjs');
+      for (const x of tl.lintModule(data, path.dirname(path.dirname(path.resolve(file))), path.basename(file))) (x.level === 'FAIL' ? result.errors : result.warnings).push(`thinking-lint ${x.rule}: ${x.msg}`);
+      result.valid = result.errors.length === 0;
+    }
   } else if (kind === 'bank') {
     const errors = validateBankLocal(data, file);
-    result = { valid: errors.length === 0, errors };
+    result = { valid: errors.length === 0, errors, warnings: [] };
+    // thinking-layer fields on bank items (semantic-descriptive@2 etc.) + the bank-level threshold check
+    {
+      const tl = await import('./thinking-lint.mjs');
+      tqCore ||= await tl.loadTeachQuill();
+      const qs = (Array.isArray(data.items) ? data.items : []).map((it) => it?.question).filter(Boolean);
+      for (const q of qs) if (/^(mcq-single@2|poe-predict|sequence-order|semantic-descriptive@|predict-grid@|evidence-board@)/.test(String(q.type))) for (const x of tl.lintItem(q, tqCore.T)) (x.level === 'FAIL' ? result.errors : result.warnings).push(`thinking-lint ${x.rule}: ${q.id}: ${x.msg}`);
+      for (const x of tl.lintBank(qs)) result.warnings.push(`thinking-lint ${x.rule}: ${x.msg}`);
+      result.valid = result.errors.length === 0;
+    }
   } else {
     result = { valid: false, errors: [`Unrecognized "type": ${data.type} - not a lesson, and not in either valid-types list`] };
   }
@@ -857,10 +1127,13 @@ for (const file of files) {
     anyFailed = true;
     console.log(`FAIL ${file}`);
     for (const e of result.errors) console.log(`     - ${e}`);
-  } else {
+  } else if (!QUIET) {
     console.log(`ok   ${file}`);
   }
+  if (QUIET && !result.errors.length && (result.warnings || []).length) console.log(`warn ${file}`);
   for (const w of result.warnings || []) console.log(`     warn: ${w}`);
+  nFiles++; if (result.errors.length) nFail++; nWarn += (result.warnings || []).length;
 }
+if (QUIET) console.log(`VALIDATE: ${anyFailed ? 'FAIL' : 'PASS'} files=${nFiles} fail=${nFail} warn=${nWarn}`);
 
 if (anyFailed) process.exit(1);

@@ -48,6 +48,8 @@ For each distinct topic/concept, sketch a beat-by-beat outline (a working markdo
 
 Decide simulation vs. static image **now**, per slide, not ad hoc while writing block files (step 3). Default to a simulation; fall back to an image only when a specific picture genuinely conveys the concept better. A slide with neither is the exception to justify. Every scene passes the necessity test (`docs/pedagogy.md` "Earn every scene"): a `Shows:` and a `Without it:` line on its slide; both weak means Text only with one emphasis device (`docs/numericals.md`). Under `plain` or a college audience Text only is normal and the default for a slide whose idea is a sentence or a number.
 
+Maths: a lesson that teaches a procedure plans worked -> faded -> independent on `Solve:` lines (`briefs/stage1b-outline.md`, maths rule).
+
 Check the whole outline end to end for forward-references - a slide that only makes sense once a *later* lesson's idea has been introduced (`AGENTS.md` hard rule 7) - while it's still a few bullet points, not after 40 files exist.
 
 ## 3. Write the block files
@@ -61,6 +63,8 @@ Optional, plain look only: `"fold": { "after": N }` on a `content-block@1` steps
 ## 4. Write the question files
 
 One file per question, under `questions/L0N/q-lNN-sMM.json` (same zero-padding rule as blocks). Numbers, units, rates, tolerance and data tables: `docs/question-bank-generation.md` sections 3.4 and 8.1 (they hold for lesson questions too). Favor types you have a worked example for (`mcq-single@2`, `numeric-value@1`) unless the content calls for another. Do this *before* the lesson file - see step 5.
+
+**Maths** (`packs/subject/mathematics/CARD.md`, `docs/math-workspace.md`): the mcq/numeric default does not hold where the method is the point. Write the outline's `Solve:` items as `math-workspace@1` (worked slide, then faded `prefill` item, then the same kind with nothing given); keep mcq/numeric for one-step quick checks. Every maths item names the slips: the top 2 for its skill (CARD 4) as math-workspace `mistakes`, numeric `wrongValues` (`[{ value, tol?, feedback {en} }]`) or mcq option `feedback`. Multi-step items get 3 hint levels (strategy, pattern, next step). Run `node validators/mw-lint.mjs --bundle <id>` and solve each item blind (`tools/blind-solve.mjs`).
 
 ## 5. Write the lesson file
 

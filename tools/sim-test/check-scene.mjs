@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // check-scene - every gate a scene must pass, in one command, terse output.
 //
-//   node tools/sim-test/check-scene.mjs <target> [--bundle <id|dir>] [--no-browser] [--no-probes] [--verbose] [--look id]
+//   node tools/sim-test/check-scene.mjs <target> [--bundle <id|dir>] [--no-browser] [--no-probes] [--verbose] [--look id] [--port N]
 //   --look <id>  passed to the browser tools (shoot, motion-probe, sim-layout, webgl-probe); default each uses the bundle's look.
+//   --port N     those browser tools serve on port N (sets SIM_TEST_PORT); default an OS ephemeral port.
 //
 // <target>: a scene (.js/.stub.md/.design.md, or "L02/MyScene" with --bundle) or a
 // lesson folder (every scene with a stub or design note there, plus lint of its
@@ -17,7 +18,8 @@
 //                control that leaves the picture unchanged; an undrawable option);
 //                freeze probe (model still moving when the loop parked?) and
 //                resume probe (beat j differs with how long earlier beats were
-//                watched = a leak); real-browser text report via shoot --report-only
+//                watched = a leak); state-probe (scenes with METHODS + applyState: same state,
+//                same frame, settled, busy() ends); real-browser text report via shoot --report-only
 //                (overlap / off-canvas FAIL; small / contrast / empty centre WARN);
 //                motion-probe (real browser, fake clock: dead beat, pop, mid-motion text and
 //                resume-in-pixels WARN; a repaint that differs at the same t FAIL)
@@ -40,14 +42,16 @@ import { spawnSync } from 'node:child_process';
 import { parseArgs } from './lib/args.mjs';
 import { getDeclaredBeatCount } from '../beat-check/parseBeatStepMap.mjs';
 import { runCounter } from './lib/domsteps.mjs';
-import { scratchFor, KIT_ROOT, KIT_SIMS, resolveHelper, bundleFromArg, resolveTarget, describeMiss, timeBoxLine, scenesInFolder, attachersOf, sceneKindOf, parseStub, designStatus, stripComments, rel } from './lib/bundle.mjs';
+import { scratchFor, KIT_ROOT, KIT_SIMS, resolveHelper, bundleFromArg, resolveTarget, describeMiss, timeBoxLine, scenesInFolder, attachersOf, liveAttachers, sceneKindOf, parseStub, designStatus, stripComments, rel } from './lib/bundle.mjs';
 import { parseFile, firstClass, classMembers, inheritedNames, moduleExports } from './lib/ast.mjs';
 import { unusedRecipes } from './lib/kit-use.mjs';
 import { contrastLint } from './contrast-lint.mjs';
+import { usePortFlag } from './lib/serve.mjs';
 import { sceneProfile } from './lib/profile.mjs';
 
-const USAGE = 'node tools/sim-test/check-scene.mjs <L0N/Scene | Scene | path | lesson folder L0N> [--bundle <id|dir>] [--no-browser] [--no-probes] [--verbose] [--look id]'; // also --no-count (tool-made call, not counted), --more (operator: run past the budget)
-const A = parseArgs(process.argv.slice(2), { tool: 'check-scene', file: import.meta.url, usage: USAGE, val: ['bundle', 'look'], bool: ['no-browser', 'no-probes', 'verbose', 'more', 'no-count'] });
+const USAGE = 'node tools/sim-test/check-scene.mjs <L0N/Scene | Scene | path | lesson folder L0N> [--bundle <id|dir>] [--no-browser] [--no-probes] [--verbose] [--look id] [--port N]'; // also --no-count (tool-made call, not counted), --more (operator: run past the budget)
+const A = parseArgs(process.argv.slice(2), { tool: 'check-scene', file: import.meta.url, usage: USAGE, val: ['bundle', 'look', 'port'], bool: ['no-browser', 'no-probes', 'verbose', 'more', 'no-count'] });
+usePortFlag(process.argv.slice(2));   // --port N: the browser tools it runs serve on N (SIM_TEST_PORT)
 const val = (k) => A.val(k.replace(/^--/, ''));
 const has = (k) => A.has(k.replace(/^--/, ''));
 const target = A.pos[0];
@@ -111,6 +115,8 @@ if (t.kind === 'scene' && !has('--no-browser') && !has('--no-count')) {
     let cur = '';
     for (const l of r.out.split('\n')) {
       if (/^(FAIL|warn) /.test(l)) cur = path.basename(l.slice(5));
+      // reserved-name on a scene: the scene section's own base-class check says it (with the chain), once.
+      else if (/^\s+ERROR reserved-name/.test(l) && scenes.some((f) => path.basename(f) === cur)) continue;
       else if (/^\s+ERROR/.test(l)) FAIL(`${cur}: ${l.trim().replace(/^ERROR /, '')}`);
       else if (/^\s+WARN/.test(l) && !/unused-import/.test(l)) WARN(`${cur}: ${l.trim().replace(/^WARN /, '')}`);
     }
@@ -121,10 +127,28 @@ if (t.kind === 'scene' && !has('--no-browser') && !has('--no-count')) {
 }
 
 // -- scenes ----------------------------------------------------------------------------
-const ENGINE_FIELDS = ['_running', '_rafId', '_lastTs', '_hasStarted', '_animateUntil', '_dwellTimerId', '_visibilityHandler', '_intersectionObserver', '_themeHandler', '_canvas', '_ctx', '_wb'];
+// _tick: SimulationBase and the harness test typeof this._tick to decide a scene has a frame loop, so a field of that
+// name (a counter, a timer id) on any scene turns the loop on or crashes it (P-036, row 35).
+const ENGINE_FIELDS = ['_running', '_rafId', '_lastTs', '_hasStarted', '_animateUntil', '_dwellTimerId', '_visibilityHandler', '_intersectionObserver', '_themeHandler', '_canvas', '_ctx', '_wb', '_tick'];
 const ENGINE_METHODS = ['_loop', '_wrapAnimateHooks', '_onVisibilityChange', 'animateFor', 'startDwellTimer', 'clearDwellTimer', 'start', 'stop', 'step', 'pause', 'resume'];
 const SIMSCENE_OWNED = ['_k', '_guard', '_tick', '_drawInitialFrame', '_reloadColors', 'colors', 'beatCount', 'stage', 'age', 'clock', 'after', 'celebrate', 'oops', 'shake', 'flash', 'floatText', 'onBeatChange'];
 const HOST_SET = new Set(['requestUiUpdate', 'allowResume', 'mode']);
+
+const DRAW_RE = /^\s*(?:static\s+)?(?:draw|paint)\s*\(/m;
+// true when the scene, or any class up to (not including) SimScene, defines draw/paint. An unresolvable parent file counts as defining it (do not guess FAIL).
+function definesDraw(f, seen = new Set()) {
+  if (!f || seen.has(f) || !fs.existsSync(f)) return true;
+  seen.add(f);
+  const c = stripComments(fs.readFileSync(f, 'utf8'));
+  if (DRAW_RE.test(c)) return true;
+  const m = c.match(/class\s+\w+\s+extends\s+(\w+)/);
+  if (!m || m[1] === 'SimScene') return false;
+  const imp = [...c.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g)].find((x) => x[1].split(',').map((t) => t.trim().split(/\s+as\s+/).pop()).includes(m[1]));
+  if (!imp) return new RegExp(`class\\s+${m[1]}\\b`).test(c) ? DRAW_RE.test(c) : true;
+  const spec = imp[2];
+  if (spec.startsWith('simulations/')) return true;   // a kit class below SimScene (arcade, geo...): the kit owns its draw
+  return spec.startsWith('.') ? definesDraw(path.resolve(path.dirname(f), spec), seen) : true;
+}
 
 for (const file of scenes) {
   _said.clear();
@@ -140,7 +164,8 @@ for (const file of scenes) {
   const design = fs.existsSync(designP) ? fs.readFileSync(designP, 'utf8') : '';
   const isArcade = chain.includes('ArcadeScene');
   // A handover that never wrote draw() renders a blank scene (SimScene's own draw is empty); a sanity pass must not inherit that.
-  if (kind === 'simscene' && chain[1] === 'SimScene' && !/^\s*(?:static\s+)?(?:draw|paint)\s*\(/m.test(code)) FAIL('no draw() in a SimScene subclass: the scene paints nothing. Write draw(ctx, c) before handing over.');
+  // draw may come from a course base class between the scene and SimScene (shared/ColdOpenScene): walk the resolved chain.
+  if (kind === 'simscene' && !definesDraw(file)) FAIL('no draw() in a SimScene subclass: the scene paints nothing. Write draw(ctx, c) before handing over.');
   const noteKB = Buffer.byteLength(design) / 1024;
   { const tb = timeBoxLine(designP); if (tb) console.log(`  ${tb}`); }
   if (!isArcade && noteKB > 12) NOTE(`design note is ${noteKB.toFixed(1)} KB (over 12). Advisory: leave it; do not trim it, re-run this check to see its size, or explain it.`);
@@ -160,17 +185,25 @@ for (const file of scenes) {
   if (!isArcade) {
     const PARTS = [
       [/\b(?:function\s+_?wrapText|_wrapText\s*\()/, 'wraps text by hand: SimLook wrapText / fitText / captionBar (briefs/reference/kit-parts.md)'],
-      [/\b(?:const|function)\s+(?:clamp01|clamp|lerp|mix|inkOn|rr|roundRectPath|mulberry32)\b/, 'declares a helper the kit exports (clamp, lerp, mix, inkOn, rr, mulberry32): import it from SimLook'],
+      // Module level only (a line that starts with the declaration): a local `const rr = radius` inside a method is not the kit's rr.
+      [/^(?:export\s+)?(?:function\s+(?:clamp01|clamp|lerp|mix|inkOn|rr|roundRectPath|mulberry32)\b|const\s+(?:clamp01|clamp|lerp|mix|inkOn|rr|roundRectPath|mulberry32)\s*=\s*(?:\(|function\b|[A-Za-z_]\w*\s*=>))/m, 'declares a helper the kit exports (clamp, lerp, mix, inkOn, rr, mulberry32): import it from SimLook'],
       [/\b(?:function\s+|_)(?:draw)?(?:force|vector)Arrow\w*\s*\(/i, 'draws arrows by hand: SimLook vectorArrow'],
       [/\b(?:drawNumberLine|_?drawNumLine|drawAxisTicks)\b/, 'draws a number line by hand: SimNumberLineSpec + SimNumberLineCanvas'],
       [/\b(?:drawBarChart|drawChartAxes|_?drawAxes)\b/, 'draws chart axes or bars by hand: SimChartSpec + SimChartCanvas'],
       [/(?:\bconst\s+HIT\s*=|\bhitRadius\b|\b_?drag(?:ging)?Handle\b)/, 'hand-rolls a drag grab radius: SimDrag dragHandle'],
       [/\b(?:drawCart|drawRamp|drawPulley|drawMassBlock|drawSpringBalance)\b/, 'draws physics apparatus by hand: SimProps (propRig + drawCart / drawRamp / drawPulley / drawSpringBalance)'],
-      [/\b(?:function\s+|_)(?:draw|paint)?(?:Person|People|Figure|StickFigure|Stickman|Human|Mp|Voter|Student|Teacher|Worker|Farmer|Crowd|Chibi\w*)\s*\(/i, 'draws people by hand: SimFigure figureFor / drawFigure / drawFigureRow / drawCrowd (seated: pose sit + SimProps drawChair / drawDesk)', /SimFigure\.js/],
+      // Figure / Human / Mp only with a draw/paint prefix: a bare _figure() is the geometric figure of a maths game.
+      [/\b(?:function\s+|_)(?:(?:draw|paint)?(?:Person|People|StickFigure|Stickman|Voter|Student|Teacher|Worker|Farmer|Crowd|Chibi\w*)|(?:draw|paint)(?:Figure|Human|Mp))\s*\(/i, 'draws people by hand: SimFigure figureFor / drawFigure / drawFigureRow / drawCrowd (seated: pose sit + SimProps drawChair / drawDesk)', /SimFigure\.js/],
       [/\b(?:function\s+|_)(?:draw|paint)?(?:Cow|Goat|Sheep|Dog|Cat|Deer|Tiger|Elephant|Animal|Quadruped|Cattle|Herd)\s*\(/i, 'draws a four-legged animal by hand: SimAnimal drawAnimal (fish, frog, bird, snail, insect: SimIcons)', /SimAnimal\.js/],
     ];
     // A third entry: skip the note when the scene already imports the kit part (a wrapper around it is fine).
-    for (const [re, msg, unless] of PARTS) if (re.test(code) && !(unless && unless.test(src))) NOTE(`kit part: ${msg}`);
+    for (const [re, msg, unless] of PARTS) {
+      const m = re.exec(code);
+      if (!m || (unless && unless.test(src))) continue;
+      // the helper note names the helper found, not the whole list
+      const name = /declares a helper/.test(msg) ? /(?:function|const)\s+(\w+)/.exec(m[0])?.[1] : null;
+      NOTE(`kit part: ${name ? `declares ${name}, which the kit exports: import it from SimLook` : msg}`);
+    }
   }
 
   // collisions with base-class internals
@@ -211,6 +244,12 @@ for (const file of scenes) {
     const guarded = /\.every\s*\(/.test(co) || /allCleared|allWon|allDone|_cleared|_roundsWon|_wins\s*>=|this\._(?:won|finished|complete\w*|allDone)\b(?!\s*\[)|(?:(?<!=)[<>]=?|[!=]==?)\s*(?:ROUNDS|LEVELS|ROUND_COUNT|LEVEL_COUNT)(?:\.length)?\b|\.size\s*(?:[<>]=?|[!=]==?)|\btarget:\s*[A-Z][A-Z0-9_]{2,}\b|\bok:\s*this\._(?:over|finished|solved|won)\b(?![\s\[.(]*[\[.(])|\bif\s*\(\s*this\._(?:solved|finished|won|over)\s*\)\s*return\s*\{\s*ok:\s*true/.test(judged);
     if (rounds && !guarded) WARN('round latch: checkObjective() judges only the current round (reads the round/level index with no all-rounds-cleared guard), so host Check pays XP after round 1; return null (or { ok: false }) until every round is won; see docs/mini-games.md');
   }
+  // PAPER / SETTING: an unknown value falls back silently (paperKind.js): a PAPER 'plain' gave a dark sky in light theme (row 35).
+  { const pv = (code.match(/static\s+PAPER\s*=\s*['"]([^'"]*)['"]/) || [])[1];
+    if (pv != null && !['graph', 'riso'].includes(pv)) WARN(`static PAPER = '${pv}' is not a paper the kit knows ('graph' | 'riso'): it is ignored and the course subject's paper is used (maths graph, else the setting world, e.g. a dark sky). For a plain board, paint the board's own background over the paper`);
+    const sv = (code.match(/static\s+SETTING\s*=\s*['"]([^'"]*)['"]/) || [])[1];
+    const KNOWN = (() => { try { return JSON.parse((/export const SETTINGS = (\[[^\]]*\])/.exec(fs.readFileSync(path.join(KIT_SIMS, 'base', 'kit', 'paperKind.js'), 'utf8'))?.[1] || '').replace(/'/g, '"')); } catch { return ['sky', 'lab', 'water', 'field', 'parchment', 'riso', 'casefile', 'none']; } })();
+    if (sv != null && !KNOWN.includes(sv)) WARN(`static SETTING = '${sv}' is not a kit setting (${KNOWN.join(', ')}): it falls back to sky`); }
   if (!/static\s+ARIA_LABEL/.test(code)) WARN(isArcade ? 'no own static ARIA_LABEL - the archetype default is generic; name the topic' : 'no static ARIA_LABEL');
 
   // CONTINUOUS (canvas family). Rich profile (docs/visual-profiles.md): ambient motion needs no reason comment.
@@ -229,7 +268,10 @@ for (const file of scenes) {
   }
 
   // attaching slides and their real beat counts
-  const att = B ? attachersOf(B, file) : [];
+  // Beat maps count only blocks a lesson links: an orphan block left in the folder (UNUSED) is not a mount.
+  const attAll = B ? attachersOf(B, file) : [];
+  const att = liveAttachers(attAll);
+  if (att.length < attAll.length) NOTE(`beat maps: ${attAll.length - att.length} block(s) attach this scene but no lesson links them (${attAll.filter((a) => !att.includes(a)).map((a) => a.id).join(', ')}): not counted`);
   // Top-level entries of the literal: counts the canonical chain form and the flat one-object-per-beat form alike.
   const declared = getDeclaredBeatCount(src) ?? (src.match(/BEAT_STEP_MAP\s*=\s*\[([\s\S]*?)\]\s*;/)?.[1].match(/\[\s*\{/g) || []).length;
   // A stage hook that can never fire: every BEAT_STEP_MAP step has the same stage idx (the map may be a const defined above the class).
@@ -240,7 +282,12 @@ for (const file of scenes) {
     const hook = /\benter\s*\(\s*\w+/.test(code) || /\b_\w+\s*\(\s*stage\b/.test(code);
     if (hook && idxs.length > 1 && new Set(idxs).size === 1) WARN(`stage hooks never fire: every BEAT_STEP_MAP step has idx ${idxs[0]}, so the scene stays in one stage for all ${idxs.length} steps - give each beat that must look different its own idx and read it in enter(stage) / the helper's stage hook`); }
   const beatsList = [...new Set(att.map((a) => a.beats).filter((n) => n))];
-  if (!beatsList.length) beatsList.push(Math.max(1, declared));
+  // No slide attaches it (a cast sample): every beat it declares, counted on the loaded class when the map is built in code.
+  if (!beatsList.length) {
+    let n = declared;
+    if (!att.length) { const bc = run([path.join(TOOLS, 'sim-test', 'run.mjs'), 'exec', path.join(TOOLS, 'sim-test', 'beat-count.mjs'), file]); n = Math.max(n || 0, Number((/^beats (\d+)/m.exec(bc.out) || [])[1]) || 0); }
+    beatsList.push(Math.max(1, n));
+  }
   if (B && !att.length) WARN('no slide or question attaches this scene (simulation.src) - check the path');
   if (beatsList.length > 1) {
     // Several slides, different beat counts: only a map keyed by count lets one
@@ -321,6 +368,16 @@ for (const file of scenes) {
     }
   }
 
+  // state probe (P-125): a scene with METHODS + applyState must repaint the same frame for the same state
+  if (!isDom && kind !== 'webgl' && !has('--no-probes') && /\bapplyState\s*\(/.test(code) && /static\s+METHODS\b/.test(code)) {
+    const r = run([path.join(TOOLS, 'sim-test', 'run.mjs'), 'exec', path.join(TOOLS, 'sim-test', 'state-probe.mjs'), file]);
+    const head = r.out.split('\n').find((l) => /^## .*state-probe/.test(l));
+    if (!head) FAIL(`state probe crashed:\n    ${r.out.split('\n').filter((l) => !noise(l)).slice(-8).join('\n    ')}`);
+    else if (/skip/.test(head)) done.push('state-probe skipped');
+    else if (/FAIL/.test(head)) FAIL(`state-probe:\n    ${r.out.split('\n').filter((l) => /^ {2}\S/.test(l)).slice(0, 8).map((l) => l.trim().slice(0, 240)).join('\n    ')}\n    - applyState must depend only on the state: cancel after() handles, reset rides and ghosts at its top; play:false draws the settled frame; busy() ends within 6 s`);
+    else done.push('state-probe');
+  }
+
   // operability: does what the scene offers change what is drawn? (WARN: read it, fix or say why)
   if (!isDom && kind !== 'webgl' && !has('--no-probes')) {
     const n = beatsList[beatsList.length - 1] ?? 1;
@@ -398,9 +455,11 @@ for (const file of scenes) {
   // contrast-lint: the palette pairs this scene's c.* keys meet (both themes). The palette is closed, so a
   // weak pair is a note for the kit owner, not the scene. A c.* key no map defines draws nothing: WARN (static,
   // so a loop variable named c can trip it).
-  if (!isDom) {
+  // DOM / SVG scenes: their var(--sim-*) tokens are checked the same way (NOTE only).
+  {
     const cl = contrastLint(file);
-    for (const l of cl.fail) WARN(`contrast-lint: ${l} (ignore if c is not the colour table there)`);
+    if (!isDom) for (const l of cl.fail) WARN(`contrast-lint: ${l} (ignore if c is not the colour table there)`);
+    for (const n of cl.note) if (/^0 colour pairs/.test(n)) NOTE(`contrast-lint: ${n}`);
     if (cl.warn.length) NOTE(`contrast (palette, not this scene): ${cl.warn.length} pair(s) under WCAG: ${cl.warn.slice(0, 3).map((l) => l.replace(/^.*?: /, '')).join('; ')}${cl.warn.length > 3 ? '; ...' : ''}`);
     done.push('contrast-lint');
   }

@@ -26,7 +26,7 @@ import { spawnSync } from 'node:child_process';
 import { geometrySubject, DIAGRAM_HINT } from './lib/figureField.mjs';
 import { stubDecoration, plainOrCollege } from './lib/plainRules.mjs';
 import { bundleProfile } from './lib/bundleProfile.mjs';
-import { KIT_ROOT, LESSON_ID_RE, lessonSlug, workDirOfLesson, bundleFromArg, defaultBundle, contentFiles, attachersOf, markdownOf, rel } from '../sim-test/lib/bundle.mjs';
+import { KIT_ROOT, KIT_SIMS, LESSON_ID_RE, lessonSlug, workDirOfLesson, bundleFromArg, defaultBundle, contentFiles, attachersOf, markdownOf, rel } from '../sim-test/lib/bundle.mjs';
 
 const args = process.argv.slice(2);
 const pos = args.filter((a) => !a.startsWith('--'));
@@ -125,7 +125,16 @@ for (const [src, p] of srcs) {
 }
 
 const REQUIRED_ARCADE = ['Save path', 'Attached by', 'Beats', 'Base class', 'Skin', 'Deck', 'Taught by', 'Rounds', 'Reuse'];
-const ARCADE_SKINS = { Sort: ['sky', 'belt'], Route: ['road', 'rail'], Match: ['bubbles', 'range'], Order: ['stack', 'train'], Judge: ['cards', 'doors'] };
+const ARCADE_SKINS = { Sort: ['sky', 'belt'], Route: ['road', 'rail'], Match: ['bubbles', 'range'], Order: ['stack', 'train'], Judge: ['cards', 'doors'], Catch: ['ice', 'orchard'] };
+// The kit is the source: each Arcade<X>Scene's top-level SKINS keys replace the table above when found (P-100).
+for (const arch of Object.keys(ARCADE_SKINS)) {
+  try {
+    const src = fs.readFileSync(path.join(KIT_SIMS, 'base', 'kit', `Arcade${arch}Scene.js`), 'utf8');
+    const body = (src.match(/^const SKINS = \{\n([\s\S]*?)^\};/m) || [])[1];
+    const keys = body ? [...body.matchAll(/^ {2}([a-z]\w*): \{/gm)].map((m) => m[1]) : [];
+    if (keys.length) ARCADE_SKINS[arch] = keys;
+  } catch { /* no kit copy here: keep the table */ }
+}
 const REQUIRED = ['Save path', 'Attached by', 'Beats', 'Base class', 'Hero', 'Dials', 'Run shows', 'Note card', 'Must get right', 'Not yet taught', 'Reuse'];
 const stubs = fs.existsSync(simDir) ? fs.readdirSync(simDir).filter((f) => f.endsWith('.stub.md')).sort().map((f) => path.join(simDir, f)) : [];
 // A scene another lesson owns, mounted here: its stub must now declare this mount too
@@ -175,7 +184,7 @@ for (const p of [...stubs, ...foreign]) {
   const game = att.length > 0 && att.every((a) => a.role === 'game');
   if (arcade) {
     const skins = ARCADE_SKINS[arcadeM[1]];
-    if (!skins) FAIL(`${tag}: unknown archetype Arcade${arcadeM[1]}Scene (Sort, Route, Match, Order, Judge)`);
+    if (!skins) FAIL(`${tag}: unknown archetype Arcade${arcadeM[1]}Scene (${Object.keys(ARCADE_SKINS).join(', ')})`);
     else if (!skins.includes((line('Skin') || '').trim())) FAIL(`${tag}: Arcade${arcadeM[1]}Scene skins are ${skins.join(' / ')}, not "${line('Skin')}"`);
     if (!/^## Play\s*$/m.test(text)) FAIL(`${tag}: an arcade stub needs a "## Play" section (items, mix-ups and myths, the key for each)`);
     if (beatSlidesAll.length > 1) WARN(`${tag}: an arcade scene is normally on one slide; ${beatSlidesAll.length} attach it`);
@@ -201,9 +210,14 @@ for (const p of [...stubs, ...foreign]) {
         const pairs = [...bm.matchAll(/(\d+)\s*->\s*((?:blk|q|exp)-[\w-]+)/g)].map((m) => ({ n: Number(m[1]), id: m[2] }));
         if (!bm) FAIL(`${tag}: slides with different beat counts (${beatSlides.map((a) => `${a.id}: ${a.beats}`).join(', ')}) - add "Beat maps: ${beatSlides.map((a) => `${a.beats} -> ${a.id}`).join(', ')}" (the scene declares static BEAT_MAPS keyed by these counts) or split it into one scene per slide`);
         else for (const a of beatSlides) if (!pairs.some((x) => x.n === a.beats && x.id === a.id)) FAIL(`${tag}: Beat maps must list "${a.beats} -> ${a.id}"`);
-        const counts = beatSlides.map((a) => a.beats);
-        const dup = counts.filter((n, i) => counts.indexOf(n) !== i);
-        if (dup.length) FAIL(`${tag}: two slides share ${[...new Set(dup)].join(', ')} beats but others differ - a count cannot tell them apart; split into one scene per slide`);
+        // Same count is fine when each of those slides names its own mode (config.setupMode/mode/world, simulation.world).
+        const dup = [...new Set(beatSlides.map((a) => a.beats))].filter((n) => {
+          const same = beatSlides.filter((a) => a.beats === n);
+          if (same.length < 2) return false;
+          const modes = same.map((a) => (a.mode == null ? null : String(a.mode)));
+          return modes.includes(null) || new Set(modes).size < modes.length;
+        });
+        if (dup.length) FAIL(`${tag}: two slides share ${[...new Set(dup)].join(', ')} beats but others differ - a count cannot tell them apart; give each its own config.setupMode (or simulation.world), or split into one scene per slide`);
       } else if (!/^Same beats on all slides:\s*yes/mi.test(text)) {
         FAIL(`${tag}: attached to ${beatSlides.length} slides with ${real[0]} beats each - the scene cannot tell them apart. If they progress identically add "Same beats on all slides: yes"; otherwise split into one scene per slide (a thin variant sharing a helper)`);
       }

@@ -1,0 +1,327 @@
+{
+  "version": "provisional-2026-11-21",
+  "status": "provisional",
+  "note": "Drafted from well documented social-science teaching notes on CBSE class 9-10 topics, no teacher review. Revised from real misconception tags in answers: ids that never fire get merged. Do not add an id without a real wrong belief it names. card = the museum theory card (title + what retired it).",
+  "ids": [
+    {
+      "id": "all-deserts-are-hot",
+      "topic": "geography",
+      "en": "All deserts are hot and sandy",
+      "example": "Sahara as the only desert",
+      "card": {
+        "title": "Hot-sand desert",
+        "killedBy": "The Gobi and Antarctica are deserts because they get very little rain, and they are cold."
+      }
+    },
+    {
+      "id": "height-means-snow-only",
+      "topic": "geography",
+      "en": "High mountains are snowy only because they are high",
+      "example": "Himalaya snow",
+      "card": {
+        "title": "Height-is-snow idea",
+        "killedBy": "Air gets cooler with height, but snow also needs moisture, so some high places stay dry."
+      }
+    },
+    {
+      "id": "equator-is-hottest-always",
+      "topic": "geography",
+      "en": "Places on the equator are always the hottest",
+      "example": "Equator drawn as a red line",
+      "card": {
+        "title": "Equator-heat rule",
+        "killedBy": "Height and sea nearby change temperature; equatorial mountains can be cold."
+      }
+    },
+    {
+      "id": "rivers-flow-south",
+      "topic": "geography",
+      "en": "Rivers always flow from north to south",
+      "example": "Map with north on top",
+      "card": {
+        "title": "North-to-south rivers",
+        "killedBy": "Rivers flow downhill; the Ganga flows east and many Indian rivers flow west."
+      }
+    },
+    {
+      "id": "weather-is-climate",
+      "topic": "geography",
+      "en": "Weather and climate are the same",
+      "example": "Hot day means hot climate",
+      "card": {
+        "title": "Weather-is-climate idea",
+        "killedBy": "Weather is today; climate is the pattern over thirty years or more."
+      }
+    },
+    {
+      "id": "monsoon-is-just-rain",
+      "topic": "geography",
+      "en": "The monsoon is only a heavy rain",
+      "example": "Rain season",
+      "card": {
+        "title": "Monsoon-is-rain idea",
+        "killedBy": "The monsoon is a seasonal reversal of wind, and the rain is one result."
+      }
+    },
+    {
+      "id": "india-is-all-tropical-same",
+      "topic": "geography",
+      "en": "All of India has the same climate",
+      "example": "One map shows one colour",
+      "card": {
+        "title": "Same-climate-India idea",
+        "killedBy": "India has desert, mountain and wet coast climates in different parts."
+      }
+    },
+    {
+      "id": "earth-flat-map-true",
+      "topic": "geography",
+      "en": "Flat maps show true sizes of countries",
+      "example": "Greenland looks as big as Africa",
+      "card": {
+        "title": "Flat-map-size idea",
+        "killedBy": "A sphere cannot be flattened without stretching, so Greenland is much smaller than Africa."
+      }
+    },
+    {
+      "id": "more-people-always-poverty",
+      "topic": "economics",
+      "en": "A country with more people is always poorer",
+      "example": "Population and poverty",
+      "card": {
+        "title": "More-people-poorer idea",
+        "killedBy": "Many large-population countries have grown fast; what matters is skills, jobs and use of resources."
+      }
+    },
+    {
+      "id": "money-is-wealth",
+      "topic": "economics",
+      "en": "Money alone is the wealth of a country",
+      "example": "Printing more money",
+      "card": {
+        "title": "Money-is-wealth idea",
+        "killedBy": "Printing more money without more goods only raises prices."
+      }
+    },
+    {
+      "id": "more-gdp-means-happier",
+      "topic": "economics",
+      "en": "Higher national income always means everyone is better off",
+      "example": "Per-capita income",
+      "card": {
+        "title": "Income-equals-wellbeing idea",
+        "killedBy": "Averages hide inequality; health and schooling also matter."
+      }
+    },
+    {
+      "id": "all-development-is-same",
+      "topic": "economics",
+      "en": "Development means the same for everyone",
+      "example": "Cars for all",
+      "card": {
+        "title": "Single-meaning development",
+        "killedBy": "Different people want different goals, such as jobs, safety or a clean river."
+      }
+    },
+    {
+      "id": "imports-always-bad",
+      "topic": "economics",
+      "en": "Importing goods is always bad for a country",
+      "example": "Buy local only",
+      "card": {
+        "title": "Imports-are-bad idea",
+        "killedBy": "Countries trade because each makes some goods better or cheaper."
+      }
+    },
+    {
+      "id": "prices-set-by-sellers-only",
+      "topic": "economics",
+      "en": "Sellers alone decide the price",
+      "example": "Shopkeeper sets the rate",
+      "card": {
+        "title": "Seller-price idea",
+        "killedBy": "Demand and supply together push the price up or down."
+      }
+    },
+    {
+      "id": "forests-only-for-wood",
+      "topic": "geography",
+      "en": "Forests are useful only for wood",
+      "example": "Cutting trees for timber",
+      "card": {
+        "title": "Wood-only forests",
+        "killedBy": "Forests hold soil, rain, medicines and homes for people and animals."
+      }
+    },
+    {
+      "id": "natural-resources-never-end",
+      "topic": "geography",
+      "en": "Natural resources will never run out",
+      "example": "Unlimited water",
+      "card": {
+        "title": "Endless-resource idea",
+        "killedBy": "Coal and groundwater are used faster than they form."
+      }
+    },
+    {
+      "id": "events-have-one-cause",
+      "topic": "history",
+      "en": "A war has one cause, such as one assassination",
+      "example": "Spark of the First World War",
+      "card": {
+        "title": "Single-cause history",
+        "killedBy": "Alliances, rivalry and empires built up pressure over years, so the spark was one cause among many."
+      }
+    },
+    {
+      "id": "history-is-just-dates-and-kings",
+      "topic": "history",
+      "en": "History is only dates, kings and battles",
+      "example": "Memorising rulers",
+      "card": {
+        "title": "Kings-only history",
+        "killedBy": "Farmers, workers and women shaped events too, and sources about them exist."
+      }
+    },
+    {
+      "id": "past-people-were-simple",
+      "topic": "history",
+      "en": "People in the past were less clever than us",
+      "example": "Old tools look crude",
+      "card": {
+        "title": "Simple-ancestors idea",
+        "killedBy": "Ancient people built cities, calendars and water systems with the knowledge they had."
+      }
+    },
+    {
+      "id": "one-source-tells-the-truth",
+      "topic": "history",
+      "en": "One old book tells the whole true story",
+      "example": "Single chronicle",
+      "card": {
+        "title": "One-source idea",
+        "killedBy": "Different sources give different views; historians compare them."
+      }
+    },
+    {
+      "id": "revolution-is-a-day",
+      "topic": "history",
+      "en": "A revolution happens on one day",
+      "example": "Storming of the Bastille",
+      "card": {
+        "title": "One-day revolution",
+        "killedBy": "The French Revolution unfolded over about ten years."
+      }
+    },
+    {
+      "id": "independence-by-one-leader",
+      "topic": "history",
+      "en": "India won freedom through one leader alone",
+      "example": "Gandhi alone",
+      "card": {
+        "title": "Lone-leader history",
+        "killedBy": "Many movements, leaders and ordinary people took part over decades."
+      }
+    },
+    {
+      "id": "democracy-is-just-voting",
+      "topic": "civics",
+      "en": "Democracy only means voting once in five years",
+      "example": "Election day only",
+      "card": {
+        "title": "Voting-only democracy",
+        "killedBy": "Rights, free press and courts keep power in check between elections."
+      }
+    },
+    {
+      "id": "majority-always-right",
+      "topic": "civics",
+      "en": "The majority is always right in a democracy",
+      "example": "51 percent vote",
+      "card": {
+        "title": "Majority-is-right idea",
+        "killedBy": "Rights of minorities are protected even if most vote otherwise."
+      }
+    },
+    {
+      "id": "rights-mean-no-duties",
+      "topic": "civics",
+      "en": "Having rights means no duties",
+      "example": "Rights only",
+      "card": {
+        "title": "Rights-without-duties idea",
+        "killedBy": "Your rights depend on others respecting them, so they come with duties."
+      }
+    },
+    {
+      "id": "constitution-is-a-law-list",
+      "topic": "civics",
+      "en": "The Constitution is just a list of laws",
+      "example": "Book of laws",
+      "card": {
+        "title": "Law-list idea",
+        "killedBy": "It sets up the rules for making laws and limits on those who rule."
+      }
+    },
+    {
+      "id": "government-is-one-body",
+      "topic": "civics",
+      "en": "The government means one person or office",
+      "example": "Prime Minister is the government",
+      "card": {
+        "title": "One-body government idea",
+        "killedBy": "Government has the legislature, executive and judiciary with separate roles."
+      }
+    },
+    {
+      "id": "secular-means-anti-religion",
+      "topic": "civics",
+      "en": "Secular means being against religion",
+      "example": "No religion state",
+      "card": {
+        "title": "Anti-religion secularism",
+        "killedBy": "A secular state treats all religions alike and has no state religion."
+      }
+    },
+    {
+      "id": "fences-protect-forests-best",
+      "topic": "geography",
+      "en": "Only fences and guards can protect a forest; local people only harm it",
+      "example": "Keep villagers out and the forest will be safe",
+      "card": {
+        "title": "Fence-only forest",
+        "killedBy": "Community-managed forests, such as sacred groves and village forest councils, have often stayed healthier than fenced-off ones."
+      }
+    },
+    {
+      "id": "mountain-cold-from-latitude",
+      "topic": "geography",
+      "en": "A mountain is cold only because it lies near the poles",
+      "example": "The Himalaya is cold because it is far north",
+      "card": {
+        "title": "Near-the-poles mountain",
+        "killedBy": "The Himalaya lies in the subtropics, far from the poles. Its high slopes are cold because air gets colder with height."
+      }
+    },
+    {
+      "id": "cold-land-grows-conifers",
+      "topic": "geography",
+      "en": "Every cold place grows conifer forest",
+      "example": "The Gobi must be coniferous forest because its winters freeze",
+      "card": {
+        "title": "Cold-means-conifers idea",
+        "killedBy": "The tundra is cold, but its soil stays frozen; the Gobi is cold, but too dry. Conifers need soil that thaws and enough rain."
+      }
+    },
+    {
+      "id": "energy-cycles-like-nutrients",
+      "topic": "geography",
+      "en": "Energy returns to the soil and is reused by plants, just like nutrients",
+      "example": "Dead leaves give energy back to roots",
+      "card": {
+        "title": "Recycling-energy idea",
+        "killedBy": "Fungi and bacteria return nutrients to the soil for roots to reuse, but living things lose energy as heat, so new energy must arrive as sunlight every day."
+      }
+    }
+  ]
+}

@@ -1,10 +1,5 @@
+// Vendored from the engine repo (src/core/...), synced by hand. Only import paths and non-ASCII glyphs changed.
 /**
- * Vendored verbatim from the engine repo's src/core/markdown/splitSteps.js
- * (only the `marked` import path below is adjusted for this directory) -
- * kept in sync by hand, same convention as simulations-kit/. Used by
- * tools/beat-check/ so beat-count checking doesn't drift from what the real
- * engine actually renders.
- *
  * Split a lesson block's markdown into the ordered beats it is revealed in.
  *
  * A slide arrives one chunk at a time rather than all at once, so that a
@@ -41,6 +36,7 @@
  */
 import { marked } from './marked.esm.js';
 import { maskMath, restoreMath } from './mathMask.js';
+import { isSayComment } from './castData.js';
 
 /** `<!-- STEP id="embryo" -->`, a bare `<!-- STEP -->`, or, with two more
  *  optional attributes (in this fixed order - id, then callout, then line):
@@ -124,7 +120,11 @@ function takeHeader(md) {
  *      list over as one token, so this holds by construction.
  */
 function deriveChunks(body) {
-  const tokens = marked.lexer(body).filter(t => t.type !== 'space' && t.raw.trim() && !isAuthorNote(t));
+  // A `<!-- SAY id -->` speaker marker (story cast) is kept, unlike an author
+  // note, but it is never a beat and never shifts one: it rides at the front
+  // of the chunk that follows it, exactly like a heading (rule 1).
+  const isSay = t => t.type === 'html' && isSayComment(t.raw);
+  const tokens = marked.lexer(body).filter(t => t.type !== 'space' && t.raw.trim() && (isSay(t) || !isAuthorNote(t)));
   const chunks = [];
   let carry = [];
 
@@ -132,11 +132,12 @@ function deriveChunks(body) {
     const tok = tokens[i];
     const raw = tok.raw.trim();
 
-    if (tok.type === 'heading' || tok.type === 'hr') { carry.push(raw); continue; }
+    if (tok.type === 'heading' || tok.type === 'hr' || isSay(tok)) { carry.push(raw); continue; }
 
     // A colon-terminated lead-in only merges when a list actually follows it;
     // followed by a paragraph it is an ordinary sentence and its own beat.
-    if (tok.type === 'paragraph' && /:\s*$/.test(raw) && tokens[i + 1]?.type === 'list') {
+    const next = tokens.slice(i + 1).find(t => !isSay(t));
+    if (tok.type === 'paragraph' && /:\s*$/.test(raw) && next?.type === 'list') {
       carry.push(raw);
       continue;
     }
@@ -146,9 +147,10 @@ function deriveChunks(body) {
   }
 
   // Anything still held at the end had nothing to merge into. A trailing rule
-  // is furniture and goes; a trailing heading is real content and stays.
+  // is furniture and goes, and so is a speaker marker with nothing to say; a
+  // trailing heading is real content and stays.
   if (carry.length) {
-    const kept = carry.filter(c => !HR_ONLY.test(c));
+    const kept = carry.filter(c => !HR_ONLY.test(c) && !isSayComment(c));
     if (kept.length) chunks.push(kept.join('\n\n'));
   }
 
@@ -163,7 +165,7 @@ function deriveChunks(body) {
  * and is meant to open the beat it introduces - same as `deriveChunks`' rule
  * 1. But this function has no token-level heading awareness (deliberately -
  * see file header), so an author who types the `##` before its sentinel
- * instead of after (a real, repeated slip - docs/simulation-authoring.md section 4)
+ * instead of after (a real, repeated slip - docs/simulation-authoring.md sec. 4)
  * would otherwise ship a beat that's nothing but that heading. Fixed as a
  * post-pass: a chunk that is a heading and nothing else merges into the beat
  * that follows it, rather than becoming its own.
@@ -218,8 +220,21 @@ export function splitSteps(markdown) {
     : deriveChunks(body).map(md => ({ id: null, callout: null, line: null, md }));
 
   const steps = [];
+  // SAY markers at the very end of a chunk (typed just above a STEP
+  // sentinel) belong to the next chunk's first paragraph: they move there,
+  // and a chunk that was nothing but markers is not a beat.
+  let say = '';
   for (const chunk of raw) {
-    const md = scrubBriefs(restoreMath(chunk.md, math).trim());
+    let md = scrubBriefs(restoreMath(chunk.md, math).trim());
+    if (say) md = `${say}${md}`.trim();
+    say = '';
+    const lines = md.split('\n');
+    let cut = lines.length;
+    while (cut > 0 && (!lines[cut - 1].trim() || isSayComment(lines[cut - 1]))) cut--;
+    if (cut < lines.length && lines.slice(cut).some(l => l.trim())) {
+      say = `${lines.slice(cut).filter(l => l.trim()).join('\n')}\n`;
+      md = lines.slice(0, cut).join('\n').trim();
+    }
     if (!md || HR_ONLY.test(md)) continue;
     steps.push({ id: chunk.id, callout: chunk.callout, line: chunk.line, md });
   }

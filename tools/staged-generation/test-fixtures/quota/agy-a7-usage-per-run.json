@@ -1,0 +1,43 @@
+{
+ "work": [
+  {
+   "exit": 0,
+   "seconds": 99.25,
+   "chars": 38481,
+   "usage": {
+    "input_tokens": 2100,
+    "output_tokens": 9718,
+    "thinking_tokens": 1124,
+    "cache_read_tokens": 7297,
+    "total_tokens": 11818
+   },
+   "status": "SUCCESS"
+  },
+  {
+   "exit": 0,
+   "seconds": 86.08,
+   "chars": 28907,
+   "usage": {
+    "input_tokens": 9392,
+    "output_tokens": 7628,
+    "thinking_tokens": 1382,
+    "cache_read_tokens": 0,
+    "total_tokens": 17020
+   },
+   "status": "SUCCESS"
+  },
+  {
+   "exit": 0,
+   "seconds": 93.26,
+   "chars": 33139,
+   "usage": {
+    "input_tokens": 2090,
+    "output_tokens": 8828,
+    "thinking_tokens": 1619,
+    "cache_read_tokens": 7297,
+    "total_tokens": 10918
+   },
+   "status": "SUCCESS"
+  }
+ ]
+}

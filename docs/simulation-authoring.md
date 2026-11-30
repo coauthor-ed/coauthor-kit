@@ -317,7 +317,7 @@ Same `onBeatChange`/`CONTROLS`/lifecycle contract as `CanvasSimulation` (#1-#2.4
 
 Same `onBeatChange`/`CONTROLS`/lifecycle contract as `CanvasSimulation` (#1-#2.4); most DOM scenes need no per-frame code:
 
-- **Controls go inside the scene, not in the host strip:** `docs/dom-scene-kit.md` "Controls live in the scene". SvgScene is DOM too: drag handles and tappable shapes go in the figure, buttons and readouts in its HTML `over` / `head`.
+- **Controls go inside the scene, not in the host strip:** `docs/dom-scene-kit.md` "Controls live in the scene". SvgScene is DOM too: drag handles and tappable shapes go in the figure, buttons and readouts in its HTML `over` / `head`. The `over` layer ignores taps (pointer-events none) so the drawing under it stays draggable; kit controls in it (button, input, select, label, link, `[role=button]`, `[role=slider]`, `.spn-act`) take taps again. Any other element that must take a tap (a chip, a card, a div) gets class `sv-hit`.
 - `async setup()`: `await super.setup()` builds `this.root` (`<div class="sim-dom-root">`, `WIDTH x HEIGHT` design px, auto-scaled to the host width); build real DOM inside it.
 - **Colours: `var(--sim-label)` etc. directly in the CSS.** Styles must be injected (`this.render({ css })` or `injectStyle(cssText)`): the host lives inside the plugin's Shadow DOM.
 - **No `_tick` for most scenes.** Drive state with a `data-step` attribute on `this.root` (set from `onBeatChange`) plus CSS transitions keyed off `[data-step="N"]`. Defining `_tick(dt)` opts the scene into the rAF loop: only for genuine per-frame JS.
@@ -355,7 +355,7 @@ Pick by shape; the scene is then mostly config. `node tools/sim-test/kit-api.mjs
 | cause chain, cycle, tree, pyramid, "put in order", "what comes next" | `FlowScene` (`FlowBoard.js`) | DOM board |
 | coalition to a majority, budget split, fill to capacity | `AllocBoardScene` (+ `withChallenge` as a game) | DOM board |
 | compare matrix, claim vs evidence | `SlotBoardScene` recipes | DOM board |
-| number line, fractions, hops, zoom, 0-1 chance line | `SimNumberLine` (spec in `SimNumberLineSpec`; canvas: `SimNumberLineCanvas`) | SVG (`SvgScene`) or canvas |
+| number line, fractions, hops, zoom, 0-1 chance line, powers (times-b) ruler for logs | `SimNumberLine` (spec in `SimNumberLineSpec`; canvas: `SimNumberLineCanvas`) | SVG (`SvgScene`) or canvas |
 | bars, running frequency, histogram, pie, hemicycle, dots, tally | `SimChart` (frame in `SimChartSpec`; canvas: `SimChartCanvas` for axes, bars, trace) | SVG or canvas |
 | constructions, draggable points, angle readings, area models | `SimGeom` | SVG |
 | dice, coins, cards, outcome grids, trees, spinner, bag | `SimChance` | SVG |
@@ -481,6 +481,18 @@ await document.fonts.load('700 16px Nunito', '\u2713');  // use the weight/size 
 
 Do this in the scene's async setup, not per frame. Prefer a DOM label when the glyph is not part of the drawing itself. Do not hand-draw ticks as a workaround.
 
+### 4.6.2 Phone text: `SHOWN_FONT_FLOOR`
+
+Canvas text is drawn in design px, then scaled down to the shown width; at 390 wide a 14 px label reads ~7 px. Opt in with one line:
+
+```js
+static SHOWN_FONT_FLOOR = 13;   // any canvas scene; default 0 = off
+```
+
+Text then reads >= 13 px as shown: design floor = 13 / scale = 13 x WIDTH / shown width, redone on resize. A 680 scene at 390 (358 shown) floors at 24.7 design px; at 1280 (489 shown) at 18.1.
+- Cost: labels grow up to 2x at 390. Pills widen, edge labels can clip. Check the layout at 390 AND 1280 after opting in.
+- The three decision-problem scenes opt in only after an owner look.
+
 ## 4.7 Motion and explainer rules
 
 `kit/SimAnim.js` holds the motion basics: eases, springs, cue sheets, the `TIMING` constants and `reducedMotion`. Use its numbers, not your own. Explainer moves and subject kits are built; use them, never hand-roll them:
@@ -530,6 +542,11 @@ Do this in the scene's async setup, not per frame. Prefer a DOM label when the g
 - Lines never stop in mid-air: end on a face, a dot or a fade. Textures end by fading.
 - Never `Math.random` in `draw`; use the seeded rng from `kit/shuffle.js` (resume must repaint the same frame).
 - Draw a resting state with the same primitive the next beat uses (no pop at the handoff).
+- A fluid level is computed from the volume poured (cone: level = f^(1/3) * h from the tip, f = filled fraction), not drawn linear in height.
+- Centre buttons with flex/grid, not a CSS translate: a translate plus an `:active` translate loses the first click.
+- Fields the base classes own are reserved: `_tick`, `_running`, `_rafId`, `_lastTs`, `_hasStarted`, `_animateUntil`, `_canvas`, `_ctx` and the rest; ident-lint and check-scene FAIL on them.
+- One clock per animation: a requestAnimationFrame callback's stamp and `performance.now()` differ (the stamp can be earlier, so `now - t0` goes negative). Take both ends from one source; ident-lint WARNs `mixed-clock`.
+- `static PAPER` is `'graph'` or `'riso'` only; any other value is ignored (the subject paper or the setting world shows, e.g. a dark sky). For a plain board, paint the board's own background. check-scene WARNs on an unknown value.
 
 **Checks** (check-scene runs the first two)
 - `motion-probe`: dead beat (over 4 s with nothing moving), pop (one frame jumps), repaint (`draw` at the same t differs: `Math.random` or a clock in `draw`, FAIL), resume in pixels, text overlap or clipping mid-motion. `--sheet` writes a slow-clock contact sheet: a row of stills per beat.
@@ -538,6 +555,41 @@ Do this in the scene's async setup, not per frame. Prefer a DOM label when the g
 
 **Banned defaults**
 - Everything fading in; generic particle bursts; glow on chrome; the same camera move every beat; a crude character (worse than none).
+
+## 4.8 `static outcome(params)` for a what-if grid (P-085)
+
+A block's `simulation.whatIf` grid (thinking-layer.md) reads its truth from the scene class, not from the running scene:
+
+```js
+static outcome({ L, m, g }) {          // every param the grid can change
+  const period = 2 * Math.PI * Math.sqrt(L / g);
+  return { period, swings: 60 / period }; // keys = the grid's output ids
+}
+```
+
+- Pure: only its params. No `this`, no page, no clock, no `Math.random`. worlds-audit FAILs on these.
+- Params = CONTROLS ids + world params (the same names `onControlChange` / `applyWorldParams` take), so the scene can show the changed world after the reveal.
+- Return every output the grid names; numbers, or a category id (string).
+- Same maths the scene draws: compute it once in a helper both use.
+- Round as the slide text rounds, so grid and prose agree.
+- The scene must DRAW every param a lever changes: Before and After must differ on screen (P-123 shipped identical pictures). Traps:
+  - Grid params arrive by `onControlChange` (CONTROLS, in CONTROLS order), then one `applyWorldParams(rest)`. On the grid beat those controls are usually hidden and SimScene `_guard(id)` drops them: intercept before `_guard`.
+  - Treat the first CONTROLS id as the start of a batch (no microtask or clock marks one in drive).
+  - "Try another change" starts from the last After: compare with the grid's start state.
+- `ARIA_LABEL` follows the current world, not the first one.
+
+## 4.9 `METHODS` + `applyState(state)` for a decision problem (P-125)
+
+A decision-problem@1 question drives the scene by a plain state. Declare `static METHODS = { <id>: { step } }`, `static PARAMS`, `static UNITS`; extend 4.8's `outcome(params)` so `params.method` returns what that method claims (same keys, or `{ dead }`) and `params.from` carries the learner's earlier value.
+
+- `applyState({ params, upTo, run, compare, play })` is deterministic: the frame depends on the state only. Cancel your own `after()` handles and reset rides at its top. `play: false` draws the settled frame at once; `busy()` is true while a run plays and ends within 6 s; when settled call `emitState(this, stateKey(state))` (SceneWorlds.js: EventBus + DOM `sim:state`). `celebrate()` never comes from the scene; the plugin calls it at a first right find.
+- `run.method` plays that method: the main hero and its readings follow the method's claim; draw the true run outlined beside it (label both) when they differ. Never play only the truth.
+- Optional `heroPoint()`: `{ x, y }` of the hero in scene units (WIDTH x HEIGHT, as `celebrate(x, y)` takes), read after a run settles; the find ring lands there. Without it the ring sits at the frame centre.
+- Units: `static UNITS` gives each output key's unit; keep it in a family of decisionPath.js `UNIT_FAMILIES` so a chip in an equivalent unit converts. Unit text is maths, not plain "m/s^2".
+- Hero: the item's optional `hero: { en }` names the thing the scene moves; the plugin text says "run" when absent, so the scene never needs the noun in its labels.
+- Answer form: while the learner types the final, the plugin sends the final world at step 1 (fresh numbers, no `run`, no answer drawn). `applyState` must draw that cleanly: no hero result, no later step's answer.
+- Phone text: 4.6.2 `SHOWN_FONT_FLOOR`. The three decision-problem scenes opt in only after an owner look.
+- Gates: `check-scene` runs state-probe (state A, B, A repaints like a fresh A); `worlds-audit` lists the scene and runs `stateProblems`. Recipe: briefs/decision-problem.md.
 
 ## 5. Workflow
 

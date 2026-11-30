@@ -26,6 +26,9 @@ A big course (several books or volumes) is one bundle split into parts: `courses
 | R | `briefs/stageR-critique.md` | critique one lesson: files review notes only (`Check: facts / pedagogy / answers`) |
 | 5 | `briefs/stage5-showcase.md` | after approval: Discover card text and screenshot targets (`showcase.json`, `intro.md`) |
 | B1 / B2 / B3 | `briefs/bank1-plan.md`, `bank2-questions.md`, `bank3-assemble.md` | question bank track |
+| B2-verify | `briefs/bank2-verify.md` | bank track: re-solve one written batch blind, fix wrong keys/values/units, mark it (`tools/blind-solve.mjs`); B3 waits for it |
+| B4 | `briefs/bank4-check.md` | bank track, after B3: spot check 20 items; a wrong key reopens its topic for B2-verify. B5 is the operator's script (`bank-close.mjs`). COMPLETE is not the end: run bank-close; never approve.mjs on a bank |
+| Banks, several at once | `docs/antigravity-swarm-banks.md` | Antigravity `/swarm`: one worker per module (owner types `/swarm`); not cheaper, about 3x faster |
 
 **Bundled invocation:** if your invocation names a file under `briefs/bundles/`, that one file already holds this START-HERE, your brief (the section `=== FILE: briefs/<brief>.md ===`) and every kit doc the brief tells you to read: use it, and skip each "read X" for a file listed in its `=== BUNDLE INFO ===` footer (read course files, run tools, view images as the brief says).
 
@@ -45,10 +48,10 @@ Read your brief in full now. It names everything else you read, and when. Read n
    - Bound every command's output: pipe anything that may be long through `| head -40` (or use `--no-text`). One 25K-character result is re-sent on every later turn.
    - Make all the edits you know of in ONE turn (independent tool calls side by side), not one edit per turn: every turn re-sends the whole conversation.
 4. Every stage ends with its own check passing (your brief names it). FAIL must be fixed. A WARN about what a learner sees or what breaks is fixed or explained in one line in the log or design note; `note:` lines are advisory and need nothing.
-5. `GENERATION-LOG.md` is a write-only trail for a human reviewer, written only through `node tools/log.mjs add --bundle <Bundle> --stage <S> --lesson <L> --model "<name>" "<text>"` (never edit or read the file); it is never your state or your source of precedents. Stages 1a, 1b, 2, 4 and the bank stages add their own section at the end, opening with `Model: <name>` (what you are), terse: decisions, flags, deviations. Stage 3 never touches it directly: `log-stage3.mjs` writes it (or prints LOG TEXT for the operator). Nobody reads it to learn what earlier lessons or scenes did, or whether a target is done: the files, the design note's `Status:` and `## Progress` say that. Stage 1b is the one exception: it reads the Stage 1a section for the figures flagged unclear.
+5. `GENERATION-LOG.md` is a write-only trail for a human reviewer, written only through `node tools/log.mjs add --bundle <Bundle> --stage <S> --lesson <L> --model "<name>" "<text>"` (never edit or read the file); it is never your state or your source of precedents. Stages 1a, 1b, 2, 4 and the bank stages add their own section at the end, opening with `Model: <name>` (what you are), terse: decisions, flags, deviations. Stage 3 never touches it directly: `log-stage3.mjs` writes it (or prints LOG TEXT for the operator). Nobody reads it to learn what earlier lessons or scenes did, or whether a target is done: the files, the design note's `Status:` and `## Progress` say that. Two exceptions: Stage 1b reads the Stage 1a section for the figures flagged unclear; Stage B1 reads it for source corrections.
 6. Numbers you state (counts of slides, figures, scenes) come from a command's output, never from memory.
 7. Say what you could not do or verify. Do not stop before the report is written. Do not start the next stage.
-8. **Your target's files already exist** (`Resume:` in the invocation, or you find a design note or scene file of your target): they are your own earlier work, from a run that died. Do not guess whether they are right, committed or "suspicious". Read the design note and its `## Progress` lines, run the stage's check, and redo only what is not marked done. A stale note (no `## Progress`, or no Layout, Beats, Numbers or Tests to run) with code present: run `ident-lint` and the check, add Progress for what exists, APPEND the missing sections; do not rewrite, do not explore kit source.
+8. **Your target's files already exist** (`Resume:` in the invocation, or you find a design note or scene file of your target): they are your own earlier work, from a run that died. The conductor rolls back a killed run's unfinished pass, so what you find was finished, or is a Resume. Do not guess whether they are right, committed or "suspicious". Read the design note and its `## Progress` lines, run the stage's check, and redo only what is not marked done. A stale note (no `## Progress`, or no Layout, Beats, Numbers or Tests to run) with code present: run `ident-lint` and the check, add Progress for what exists, APPEND the missing sections; do not rewrite, do not explore kit source.
 9. **Hedging costs the budget.** If you change your mind three times on one question, take the simpler option, write it in the design note under `## Decisions` (or `## Requests` if the stub or slide is at fault) and move on. A stub that contradicts itself or its slide: take the reading closest to the slide's point, one line under `## Requests`.
 
 10. **No web.** Never call a web search or page-fetch tool unless the invocation has `Web: on` (or the operator allows it in an interactive run: `briefs/reference/interactive.md` rule 9); an unverifiable fact is flagged in the log, not searched. Never run anything in `tools/operator/` (one exception: Stages 3-slides and 4 run `tools/operator/slide-shots.mjs`).
@@ -79,8 +82,14 @@ These serve every stage. Each brief lists the tools only its stage uses (Stage 3
 | `node tools/sim-test/scene-info.mjs <L0N/Scene> --bundle <b>` | what to build: attaching slides, REAL beat counts, beat texts |
 | `node tools/narration-lint.mjs --bundle <b> <L0N> [--all]` | a narration script before audio: every beat scripted, no talking past the screen, cue ids exist, waits well formed |
 | `node validators/validate.mjs <file...>` | JSON structure |
+| `node validators/bank-lint.mjs --bundle <b> [--ids a,b] [--against <dir>]` | bank quality: FAIL broken guided builds and empty units; WARN key skew, long sentences, off-source words, textbook refs, plan vs list, repeats of another bank (`--against` or BANK-NOTES `Avoid:`) |
 | `node tools/find-source.mjs "<term>" [--bundle B]` | does the source say it? (offline fact check; bounded output) |
 | `node tools/find-scene.mjs "<what it shows>"` | a verified scene of another bundle to reuse (Stage 2/3 only) |
+| `node tools/staged-generation/quota.mjs` | how much of the plan limit is used (`--probe`, `--watch -- <cmd>`, `--statusline claude`, `--agy-hook on`) |
+
+## Quota keys (for the teacher)
+
+Run `node tools/operator/harness-setup.mjs --harness <h>` (claude-code, opencode or antigravity): it writes the permission file and prints the key setup.
 
 === FILE: briefs/reference/scene-rules.md ===
 # Scene rules learned the hard way (read once before writing code)
@@ -143,6 +152,11 @@ Each rule came from a real incident in an earlier course (93+ scenes, plus a ful
 - Numbers: a live worked line as written in the book. A rounded value shows the approx sign, never `=`.
 - State each result in symbols and plain words; `callout="result"` on payoff beats.
 - Proof headings name the move (use the book's terms). Module plan: say if one step should be performed by the figure.
+
+## Focus tags (every course; docs/narration.md 8c)
+
+- Tag each part the stub's `Focus:` line names, and each part the prose cues (`<!-- CUE:focus.<id> -->`), with `data-narr="id"` (kit `SimNarration.js` `na(id)`, `tagEach`). A canvas scene: `narrParts()` returning `{ '<id>': [x, y, w, h] }` in design px for the frame just drawn (docs/narration.md sec 8d); the engine draws the veil. List them in the header comment: `Narration focus ids:`.
+- Inert with Focus and narration off: text mode must not change by a pixel. `node tools/focus-lint.mjs --bundle <B> L0N`: no CUE-UNKNOWN.
 
 ## Narrated courses (OUTLINE says `Narration: narrated`; docs/narration.md 5, 6, 8, 13)
 
@@ -231,6 +245,8 @@ Briefs quote this card. Holds on top of `docs/look-base.md`. Reference: `SPEC.md
 10. Celebrate the find only. A scene never fires confetti. When the learner finds the idea, the scene calls its kit `celebrate()`: the kit shows a small ring and twinkles on the found thing and announces the find; Quill reacts from outside the scene (nod, clap, point, twirl). Once per find. Run and misses never celebrate.
 
 Maths is the exception: flat, graph paper, no texture, no glow.
+
+Thinking components (Q-135a, Q-135c): use the shared stake chip, jar, compass, route map, tool belt, teach-Quill, world lever, break-it card, predict-grid (table/showdown), evidence-board (case/council), skill stamps and museum shelf as built; tokens only, no verdict colours, no XP. See docs/thinking-layer.md.
 
 === FILE: briefs/stage3-simulation.md ===
 # Stage 3 - One scene: design note, code, checks, look
@@ -322,6 +338,8 @@ E. Look at three images before you design: `examples/media/quill-look/GOOD-Kudav
 - One hero at least a third of the width; no empty middle band. [check: browser "empty centre" is advisory; never fix it by adding decoration]
 - Draw what is true; flag what is not; do not fix the slide.
 - Scene-type rules (canvas, SVG, DOM, geo) are in your guide.
+- Worlds (stub names a lever, break-it, whatIf/probe world or predict-grid column): `static WORLDS` = presets of params the scene already draws, never new art; non-CONTROLS keys go through `applyWorldParams`; `worldValues()` adds any count a break-it goal reads. Run `node tools/sim-test/worlds-audit.mjs --bundle <b>` (docs/thinking-layer.md Sim worlds).
+- What-if grid (stub names `simulation.whatIf`): pure `static outcome(params)` sharing the draw's maths, and the scene draws every lever's change so Before and After differ (simulation-authoring.md 4.8 traps: hidden-control `_guard`, batches, start state).
 - Motion checklist (full rules: `docs/simulation-authoring.md` 4.7; use `kit/SimAnim.js` for eases, springs, cues):
   - One focus colour; write the concept -> `--sim-series-N` map in the note before drawing; at most 4 meaning colours, 2 focus points.
   - Act the idea out; earlier beats stay complete, only the current beat moves, subjects settle and stop.
@@ -438,7 +456,7 @@ Check-scene prints a `note` when a scene defines one of these itself.
 | zoom or pan into a part, parallax | withCamera, pushTo, cameraAt, layer (canvas); cameraG, cameraLive, cameraTransform, pointWorld (SVG, DOM) | SimCamera.js; SimCameraSvg.js | SimCameraShowcaseScene.js; maths/SvgCameraShowcaseScene.js |
 | name the thing to look at on the figure: a callout with a leader, an underline, a highlighter sweep, a ring (at most 3; the newest is the beat) | annotations({ max }): callout(target, text, { sub, side, at, key }), underline({ x1, x2, y }), highlight(box), ring(target), clear(key); SVG under()/svg()/over(), canvas draw(ctx, c, { layer }); annotateDom(host) for DOM | SimAnnotate.js | data/PeopleToCellsScene.js; data/TableHighlightScene.js |
 | axes that build, a line that plots, bars that grow, a callout | axesOn, plotLine, barsOn, drawCallout (canvas); axesOnSvg, plotLineSvg, barsOnSvg, calloutSvg, plotHit (SVG, DOM) | SimPlot.js; SimPlotSvg.js | SimPlotShowcaseScene.js; maths/SvgPlotShowcaseScene.js |
-| coordinate plane on graph paper (equal units, x / y / O, arrows), points with tags, y = ax + b, step triangle, y-intercept, drag a point on the grid | planeFrame, planeSvg, pointSvg, lineSvg, lineThroughSvg, lineDrawOn, stepTriangleSvg, interceptSvg, dragPoint, planeHit (SvgScene) | SimPlaneSvg.js | maths/PlaneShowcaseScene.js |
+| coordinate plane on graph paper (equal units, x / y / O, arrows), points with tags, y = ax + b, step triangle, y-intercept, drag a point on the grid; maths text with stacked fractions, slope readout (undefined for vertical); reflection, translation, angle theta, intercept triangle, quadrants I-IV | planeFrame, planeSvg, pointSvg, lineSvg, lineThroughSvg, lineDrawOn, stepTriangleSvg, interceptSvg, dragPoint, planeHit; mathSvg, slopeSvg, mirrorSvg, reflectPoint, translateSvg, angleArcSvg, cutTriangleSvg, quadrantsSvg (SvgScene) | SimPlaneSvg.js | maths/PlaneShowcaseScene.js |
 | isometric blocks, exploded view | solidOf, drawSolid, explode (canvas); isoSvg, isoLive, explodeLive, pickFace (SVG, DOM) | SimIso.js; SimIsoSvg.js, SimIsoSpec.js | SimIsoShowcaseScene.js; maths/SvgIsoShowcaseScene.js |
 | picture A becomes picture B; a soft contact shadow | stageBridge, contactShadow (canvas); stageBridgeSvg, contactShadowSvg, shadowTone (SVG, DOM) | SimStage.js; SimStageSvg.js, SimStageSpec.js | SimStageShowcaseScene.js; maths/SvgStageShowcaseScene.js |
 | limbs, two-bone reach, crank, lever | ik2, limb, muscle, crankSlider, lever (canvas); limbSvg, muscleSvg, leverSvg, crankSvg, trackPoint (SVG, DOM) | SimRig.js; SimRigSvg.js | SimRigShowcaseScene.js; maths/SvgRigShowcaseScene.js |
@@ -619,6 +637,7 @@ For `Base class: SvgScene`: one SVG stage sized to the host width for number lin
 - `stageHeight(st) -> px` (default 430 landscape, 520 portrait); `enter(step)` on every step change; `css()` extra CSS.
 - Setup order: `super.setup()` runs `enter(0)` then `paint()` ONCE before it returns, so set every field `paint` reads BEFORE `await super.setup()`.
 - `this.stepIndex` = the BEAT_STEP_MAP idx now; `this.repaint()`, `this.after(sec, fn)` (dropped on a step change), `this.celebrate()`.
+- Arrival-only CSS (write-ins, pops): in `paint`, `fresh = this.arrivalStep()` (the step just entered, for 300 ms, else null) and pass the classes when `fresh === step`. A host repaints the same step right after mount; this replays the animation instead of wiping it. Never a `this._fresh` cleared in paint, never your own Date.now window.
 - `onBeatChange` is SvgScene's own (it sets stepIndex, calls `enter`, repaints): do not define it. A scene on two slides with different beat counts declares `static BEAT_MAPS` (see scene-rules.md); SvgScene reads it by beat count, so no override is needed.
 - sim-layout names a clipped element by class and by its text (`.text` is an SVG `<text>`); check-scene's browser report adds its position. Run it again only after editing the scene: an unchanged scene returns its last result without a run.
 
@@ -789,7 +808,8 @@ stage), so lines and labels keep their size in portrait.
   const fig = geomFigure({ points: [{ id, x, y, label } | { id, onCircle, angleDeg }], circles: [{ id, center, radius | through }],
                            place: { x, y, s } });     // stage = place + s * figure units
   fig.pt('A') -> { x, y }    fig.circle('c1') -> { x, y, r }    fig.set('D', { x, y })
-  geomSvg(fig, { segments, polygons, angles, rightAngles, parallelMarks, circles, points, labels }) -> { svg, over }
+  geomSvg(fig, { segments, polygons, angles, rightAngles, parallelMarks, circles, points, labels,
+                 letterSize (22), halo (bg-deep; 'paper' = bg-surface), flat (no drop shade under lines) }) -> { svg, over }
     segments: [{ from, to, extend: 'none'|'start'|'end'|'both', style: 'dashed', ticks: 0..3, label, tone }]
     polygons: [{ points: [ids], fill: 'primary'|'success'|'error'|'muted' | tone }]
     angles:   [{ at, from, to, label, tone, radius }]   arcs stack outward at a shared vertex
@@ -800,6 +820,19 @@ stage), so lines and labels keep their size in portrait.
   angleAt(fig, at, from, to) -> degrees (0..180)    dist(fig, a, b) -> px
   areaGridSvg(rect, { cols: [a, b], rows: [a, b], labels: [[...], [...]], tones }) -> { svg, over }   area model
   GEOM_CSS                                          overlay CSS (area-model labels)
+On plain points { x, y } (stage px):
+  footOf(P, A, B) -> { x, y, t }   distToLine(P, A, B)   distToSeg(P, A, B)   lineCircle(A, B, c) -> [P0, P1] | null
+  letterSvg(x, y, text, { size, tone, halo, weight }) -> svg   a point letter, haloed, centred on (x, y)
+  letterSpot(P, segs [[Q, R]...], { r, dirs }) -> { x, y }       the roomiest spot round P, off every segment
+  lengthChipSvg(A, B, text, { size, tone, away, side, gap, t }) -> { svg, box }   pill beside AB's midpoint (t along), off the line
+  arcHighlightSvg(c, aDeg, bDeg, { major, width, tone }) -> svg   thick stroke on circle c from a to b (minor default)
+  reflexAngleSvg(O, A, B, { radius, tone, label, size, fill }) -> { svg, box }   the angle AOB the long way (> 180)
+Ellipses, sectors, text on an arc (e = { x, y, rx, ry }; ellipse degrees are the parameter angle, clockwise on screen):
+  ellipseAt(e, deg) -> { x, y, deg }        ellipseTangents(P, e) -> [T0, T1] | null   tangent points from an outside point
+  ellipseArcD(e, aDeg, bDeg) -> d            the ellipse clockwise from a to b (b - a >= 360: the whole ellipse)
+  ellipseRimSvg(e, { hidden: [a, b], tone, width, dash }) -> svg   outline; the hidden span (clockwise a -> b) dashed
+  sectorD(c, aDeg, bDeg) -> d                a sector (pie) of circle c, clockwise from a to b
+  arcTextSvg(c, aDeg, bDeg, text, { gap, size, tone, halo, weight }) -> svg   text bent along the arc's middle, upright
 Degrees: 0 = east, clockwise on screen (y down), as in GeometryDiagram.
 Point labels sit outward from the figure's centre, never on a line.
 ```
@@ -813,6 +846,18 @@ Point labels sit outward from the figure's centre, never on a line.
   geomSvg(fig, o = {})  - The figure as SVG + overlay chips (see the header). @opts segments, polygons, angles, rightAngles, parallelMarks, circles, points, labels
   areaGridSvg(rect, o = {})  - Area model: rect split by cols/rows lengths; labels[r][c] = text or ['sup', 'a', 2] etc. @opts cols, rows, labels, tones
   GEOM_CSS  - Overlay CSS (area-model labels). Add it to the scene CSS.
+  footOf, distToLine, distToSeg, lineCircle  - (re-exported from SimGeomSpec)
+  letterSvg(x, y, text, o = {})  - A point letter centred on (x, y), with a halo. @opts size, tone, halo, weight, cls
+  letterSpot(P, segs, o = {})  - The roomiest of dirs spots at distance r round P. @opts r, dirs
+  lengthChipSvg(A, B, text, o = {})  - A length chip beside AB's midpoint, off the line. @opts size, tone, gap, away, side, t
+  arcHighlightSvg(c, aDeg, bDeg, o = {})  - Thick stroke on circle c, minor arc unless major. @opts width, tone, major
+  reflexAngleSvg(O, A, B, o = {})  - The angle AOB the long way round, label chip on its bisector. @opts radius, tone, label, size, fill
+  ellipseAt(e, deg)  - The point at parameter angle deg on ellipse e { x, y, rx, ry }.
+  ellipseTangents(P, e)  - The two tangent points on ellipse e from an outside point P (null when inside).
+  ellipseArcD(e, aDeg, bDeg)  - Path d of ellipse e clockwise from a to b (360: the whole ellipse).
+  ellipseRimSvg(e, o = {})  - Ellipse outline, the hidden span dashed. @opts hidden, tone, width, dash
+  sectorD(c, aDeg, bDeg)  - Path d of a sector (pie) of circle c, clockwise from a to b.
+  arcTextSvg(c, aDeg, bDeg, text, o = {})  - Text bent along the arc's middle, upright, reading left to right. @opts gap, size, tone, halo, weight
 
 # simulations/base/kit/SimGeomSpec.js
   geomFigure(o = {})  - Build a figure; points may be an array or a map id -> [x, y] | { onCircle, angleDeg }. @opts points, circles, place
@@ -820,6 +865,10 @@ Point labels sit outward from the figure's centre, never on a line.
   dist(fig, a, b)
   geomHandles(fig, ids, o = {})  - Drag handles. constrain: { id: circleId | [a, b] }; snapDeg, min/max limit a circle angle. @opts constrain, snapDeg, min, max, r
   areaModel(o = {})  - Area model as DATA: a rectangle split by column and row lengths.
+  footOf(P, A, B)  - Foot of the perpendicular from P to line AB: { x, y, t }.
+  distToLine(P, A, B)  - Distance from P to the infinite line AB.
+  distToSeg(P, A, B)  - Distance from P to the segment AB.
+  lineCircle(A, B, c)  - Line AB clipped to circle c: [P0, P1] or null.
 ```
 
 ## Design note, `Kit use:` line
@@ -932,7 +981,7 @@ Steps: `{"beat":N}`, `{"ctrl":["id","v"]}` (a slider value is a string, a button
 
 If a `Must get right` item cannot be tested in text (a face legible, a hill with depth), do not invent a probe: write it under `open:` in the note for the look step.
 
-=== FILE: briefs/reference/look-rubric.md ===
+=== FILE: briefs/reference/look-rubric.md (part) ===
 # Look rubric (Stage 3 look step and Stage 3-look)
 
 The bar: the course's look card (the one in your bundle or named in the prompt; default the Quill look, `packs/look/quill/CARD.md`), on top of `docs/look-base.md`. Passing every check is required and is not enough: bare-but-correct scenes have been rejected twice with every check green. The note's `## Checks explained` is the builder's claim, not a verdict: judge the picture.
@@ -966,7 +1015,6 @@ Walk every look-base rule and card rule, then:
 1. Is anything clipped, overlapping or off-canvas, in EITHER theme?
 2. Empty middle band: move or scale the hero into the hero zone (canvas: `ZONES.hero`; SVG/DOM: the stage middle; shoot prints the ink centre), never add decoration (plain: no setting unless the course names `casefile`). Before adding any drawing, check the stub's `Note card:` and `Not yet taught:`.
 3. Readings in side cards, a chip for every label, chips at the edges, never on the evidence. Would it sit beside your look's anchors (Quill: the GOOD images above; plain: `packs/look/plain/SHOWCASE.md`)?
-4. Glyph boxes: A box (tofu) or blank where a special glyph should be in a shot (the rupee sign, a tick, an arrow, a superscript, any non-Latin letter or symbol) is the screenshot browser's missing font, not a scene bug: never swap the glyph for words or CSS drawings, never add a replacement chip, and do not hunt fonts or kit source. If the character comes from `fmtINR`/`fmtNum` or another kit formatter, the source holds a backslash-u escape and there is nothing to check; otherwise, only when a box is visible, check the source holds the real character (a plain `grep` of the file). Log it once under `open:` (never `left -`) as `glyph box: <char>, harness font`.
 5. Loop: shoot reads it AT the shot, before the 1.5 s idle park, so `loop running` on a static scene is expected. Parking is tested by check-scene's freeze probe, not here.
 6. Geography: right silhouette for the landform (V vs U valley, meander, delta, fold) - compare with a real photo; vertical exaggeration and time named in chips; the same strata order and elevation ramp as the module's other scenes; India's border from the Survey of India layer with its credit. 3D: backdrop right in the light theme, chips not clipped or overlapping at any beat's camera shot, hero not cropped in portrait.
 7. Humanities and maths: dates and durations read at a glance; order or cause visible without prose; seat, vote and money totals add up on screen; geometry labels off the lines; fractions stacked when the lesson stacks them; DOM boards checked in portrait. Maths stays flat: graph paper, no glow (both looks; plain's other subjects: flat paper, the chart's own gridlines).
@@ -980,22 +1028,22 @@ Walk every look-base rule and card rule, then:
 One line per round or pass, appended with `scene-pass.mjs ... look "<line>"` (never hand-edited): `round N (<shots viewed>): seen - <problems>; changed - <edits>; left - <...>` (verify's own look, 2 rounds) or `pass N (<images viewed>): seen - ...; changed - ...; left - ...` (3-look, see briefs/stage3-look.md). Anything still wrong at the end goes under `open:` with why it was left. Status is set only by `log-stage3.mjs`.
 
 === BUNDLE INFO ===
-bundle stage3-simulation-svg, sha256 0040dea19c2cda99. GENERATED by tools/staged-generation/build-bundles.mjs from:
-- START-HERE.md (11478 chars)
-- briefs/reference/scene-rules.md (11569 chars)
+bundle stage3-simulation-svg, sha256 b2d8a9e4a7b73b72. GENERATED by tools/staged-generation/build-bundles.mjs from:
+- START-HERE.md (12805 chars)
+- briefs/reference/scene-rules.md (12150 chars)
 - briefs/reference/gotchas.md (2858 chars)
 - docs/look-base.md (1699 chars)
-- packs/look/quill/CARD.md (1556 chars)
-- briefs/stage3-simulation.md (21027 chars)
+- packs/look/quill/CARD.md (1869 chars)
+- briefs/stage3-simulation.md (21640 chars)
 - briefs/stage3/INDEX.md (2874 chars)
-- briefs/reference/kit-parts.md (19381 chars)
+- briefs/reference/kit-parts.md (19631 chars)
 - briefs/showcase/EXAMPLE-stub.md (3245 chars)
 - briefs/showcase/EXAMPLE-design-note.md (5876 chars)
-- briefs/stage3/svg.md (17202 chars)
-- briefs/stage3/geom.md (4435 chars)
+- briefs/stage3/svg.md (17542 chars)
+- briefs/stage3/geom.md (7551 chars)
 - briefs/stage3/chart.md :: "Rules" (231 chars)
 - briefs/stage3/table.md :: "Rules" (1163 chars)
 - docs/dom-scene-kit.md :: "5. Checks" "6. Do not" (3000 chars)
 - briefs/reference/probe-cookbook.md (7162 chars)
-- briefs/reference/look-rubric.md (5198 chars)
-Do not edit: change the sources and rebuild. Everything above is the full text of those sources; do not open them again.
+- briefs/reference/look-rubric.md (part: -"Questions, per beat" items 4) (4529 chars)
+Do not edit: change the sources and rebuild. Everything above is the full text of those sources ("part": the sections and items listed here are cut, as your stage does not need them; a step that names one says how to fetch it); do not open them again.

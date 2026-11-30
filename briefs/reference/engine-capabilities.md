@@ -36,7 +36,9 @@ A card for Stage 1b, and for anyone choosing block types, media and games. Each 
 
 ## Questions
 
-`mcq-single@2`, `numeric-value@1`, `fill-blank@1/@2`, `match-categorize@1`, `sequence-order@1`, `drag-match@1`, `statement-judgment@1`, `assertion-reason@1`, `equation-input@1`, `diagram-hotspot@1`, `diagram-label@1`, `plot-function@1`, `semantic-descriptive@1/@2`, `comprehension-set@1`, `error-correction@1`, `fuzzy-descriptive@1`. Most take `image`, `simulation`, `graph` or `diagram` (one of them). A question's worked explanation can be a real slide (`explanationSlide`). SKILL.md "Valid content types".
+`mcq-single@2`, `numeric-value@1`, `fill-blank@1/@2`, `match-categorize@1`, `sequence-order@1`, `drag-match@1`, `statement-judgment@1`, `assertion-reason@1`, `diagram-hotspot@1`, `diagram-label@1`, `plot-function@1`, `semantic-descriptive@1/@2`, `comprehension-set@1`, `error-correction@1`, `fuzzy-descriptive@1`, `math-workspace@1`. Most take `image`, `simulation`, `graph` or `diagram` (one of them). A question's worked explanation can be a real slide (`explanationSlide`). SKILL.md "Valid content types".
+- `math-workspace@1`: the student types maths (MathLive keypad); the engine math core checks it by value, not by string, plus `form` rules (factored, expanded, lowestTerms, rationalisedDenominator, simplestSurd, a+bi, polar, solved-for). Parts by shape: `expression` (one answer), `step-chain` (each line checked against the last, to a goal), `two-sided` (identity proof), `solution-set` (roots, any order), `interval`, `slots` (named values, e.g. AP a, d, T_n). Modes coach/practice/assess; hints ladder; visuals sequence, gauss, pascal, unit-circle, parabola, number-line. Tall on a phone: lessons, or banks tagged weekly/test only. docs/math-workspace.md.
+- `equation-input@1` is banned (validate.mjs fails it): use `math-workspace@1` `expression`.
 
 ## Words and media rules that shape an outline
 

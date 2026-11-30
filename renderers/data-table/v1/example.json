@@ -1,0 +1,23 @@
+{
+  "renderer": "data-table@1",
+  "caption": "Two causes of death in one cohort: the ratio judges the cause, the difference counts the payoff.",
+  "data": {
+    "corner": "Cause of death",
+    "columns": [
+      { "id": "smk", "label": "Smokers", "unit": "per 1,000 a year" },
+      { "id": "non", "label": "Non-smokers", "unit": "per 1,000 a year" },
+      { "id": "diff", "label": "Difference", "unit": "per 1,000 a year", "step": 2 },
+      { "id": "rr", "label": "RR", "unit": "times", "highlight": true },
+      { "id": "ar", "label": "AR %", "unit": "of smokers' deaths" }
+    ],
+    "rows": [
+      { "id": "lung", "label": "Lung cancer", "cells": ["0.90", "0.07", "0.83", "12.86", "92.2"] },
+      { "id": "chd", "label": "Coronary heart disease", "cells": ["4.87", "4.22", "0.65", "1.15", "13.3"] }
+    ],
+    "notes": [
+      { "id": "src", "label": "Source", "text": "Illustrative layout of a published two-disease table.", "step": 1 }
+    ],
+    "focus": [ { "step": 2, "on": ["diff"] } ]
+  },
+  "position": "right"
+}

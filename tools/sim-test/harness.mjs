@@ -527,6 +527,7 @@ export function installFakeHost(ctxFactory = createLogicCtx) {
  * (**idle**). Shared by check.mjs (step()/FAIL lines) and
  * audit-continuous.mjs (bulk classification). Caller owns start()/teardown.
  */
+export const BUSY_CAP_MS = 60000;
 export function runComeToRestCheck(scene, { beatsCount, triggerBeat = beatsCount - 1 } = {}) {
   const before = getLastCtx()?._callCount ?? 0;
   if (typeof scene.onBeatChange === 'function') scene.onBeatChange(triggerBeat, beatsCount);
@@ -547,16 +548,20 @@ export function runComeToRestCheck(scene, { beatsCount, triggerBeat = beatsCount
   const budgetMs = Number.isFinite(scene.constructor.DEFAULT_TRANSITION_MS) ? scene.constructor.DEFAULT_TRANSITION_MS : 900;
   const settleFrames = Math.ceil((budgetMs * 2 + 500) / 16.7);
   for (let f = 0; f < settleFrames; f++) pumpFrame(16.7);
-  // A scene whose busy() run outlasts that (a short DEFAULT_TRANSITION_MS plus a
-  // 3 s scripted run) keeps extending its own budget: allow up to 15 s to go quiet.
-  let mid = getLastCtx()?._callCount ?? 0, end = mid;
+  // A scene whose busy() run outlasts that (a short DEFAULT_TRANSITION_MS plus a scripted run) keeps extending its
+  // own budget. Without busy(): allow up to 15 s to go quiet. With busy(): wait until it reports false (a long film),
+  // capped at BUSY_CAP_MS; hitting the cap is reported as capped so the caller can say so.
+  const hasBusy = typeof scene.busy === 'function';
+  const capMs = hasBusy ? BUSY_CAP_MS : 15000;
+  let mid = getLastCtx()?._callCount ?? 0, end = mid, capped = false;
   for (let waited = settleFrames * 16.7; ; waited += 20 * 16.7) {
     mid = getLastCtx()?._callCount ?? 0;
     for (let f = 0; f < 20; f++) pumpFrame(16.7);
     end = getLastCtx()?._callCount ?? 0;
-    if (end <= mid || waited > 15000) break;
+    if (end <= mid && !(hasBusy && scene.busy())) break;
+    if (waited > capMs) { capped = true; break; }
   }
-  return { wakeOk, before, afterWake, idleApplicable: true, idleOk: end <= mid, mid, end, budgetMs };
+  return { wakeOk, before, afterWake, idleApplicable: true, idleOk: end <= mid, mid, end, budgetMs, capped, capMs };
 }
 
 // -- Tiny assertion helpers for hand-written test files (README #3) ---------

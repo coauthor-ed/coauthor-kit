@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const steps = [
   ['doc bundles are up to date', ['tools/staged-generation/build-bundles.mjs', '--check']],
+  ['bank rule coverage (P-083)', ['tools/staged-generation/bank-rule-check.mjs']],
   ['context budget', ['tools/operator/context-budget.mjs'], false, true],
   ['example course validates', ['validators/validate.mjs', 'examples/work-energy/lessons/*.json', 'examples/work-energy/modules/*.json'], true],
   ['example scene syntax and names', ['tools/sim-test/ident-lint.mjs', 'examples/simulations', '--quiet']],

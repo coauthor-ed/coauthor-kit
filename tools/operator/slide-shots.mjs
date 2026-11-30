@@ -12,7 +12,9 @@
 // Default out: build/slide-shots/<bundle>/<lesson>/.
 // Per shot it prints: stage scale (DOM/SVG scenes: rendered / design width), page overflow (px of scroll below the
 // first screen; the inner scroller too), controls clipped (off the viewport, cut by the scene box, or below the fold),
-// Check button position, smallest rendered text, headings shown twice. Then FAIL/WARN lines against the thresholds
+// Check button position, smallest rendered text, headings shown twice, a scene/activity that could not load (error
+// card or "could not load" text: FAIL), missing glyphs in DOM/SVG text (tofu or U+FFFD: FAIL; this machine's fonts).
+// Then FAIL/WARN lines against the thresholds
 // in briefs/stage3-slides.md (constants below). Exit 0 always when it ran (the FAIL lines are the verdict), 2 on a setup error.
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -21,7 +23,7 @@ import { spawnSync } from 'node:child_process';
 import { parseArgs } from '../sim-test/lib/args.mjs';
 import { bundleFromArg, KIT_ROOT, markdownOf } from '../sim-test/lib/bundle.mjs';
 import { playwright } from '../sim-test/lib/serve.mjs';
-import { splitSteps } from '../beat-check/vendor/splitSteps.js';
+import { splitSteps } from '../narration/vendor/splitSteps.js';
 import { lessonFiles, lessonItems } from './lib/units.mjs';
 
 // Thresholds (keep in step with briefs/stage3-slides.md "Checklist").
@@ -149,6 +151,43 @@ function measure() {
     const where = scenes.some((s) => s.el.contains(e)) ? 'scene' : 'page';
     if (!minText || px < minText.px) minText = { px, text: txt(e), where };
   }
+  // Scene or activity that failed: the engine's <media-wait state="missing"> card, the plugin error boundary, or
+  // any visible "could not load" / "did not load" / "not saved for offline" text.
+  const broken = [], cards = new Set();
+  const under = (e) => { for (let a = e; a; a = a.parentElement || a.getRootNode?.().host) if (cards.has(a)) return true; return false; };
+  const LOADFAIL = /\b(could ?n[o']t load|did not load|not saved for offline|failed to load)\b/i;
+  for (const e of all) {
+    const card = (e.tagName === 'MEDIA-WAIT' && e.getAttribute('state') === 'missing') || e.classList?.contains('error-fallback');
+    const own = !card && [...e.childNodes].some((n) => n.nodeType === 3 && LOADFAIL.test(n.textContent));
+    if ((!card && !own) || under(e)) continue;
+    if (card) cards.add(e);
+    const r = vis(e); if (!r || r.bottom < 0 || r.top > Math.max(H, document.scrollingElement.scrollHeight)) continue;
+    const t = (e.shadowRoot?.textContent || e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (!broken.includes(t)) broken.push(t || e.tagName.toLowerCase());
+  }
+  // Tofu: a visible character no font has (drawn as the .notdef box) or U+FFFD. Each non-ASCII character is drawn
+  // on a canvas in its element's font and compared with a private-use character nobody has. DOM/SVG text only
+  // (canvas scenes draw their own text), and only the fonts of THIS machine.
+  const tofu = [];
+  {
+    const cv = document.createElement('canvas'); cv.width = 72; cv.height = 72;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    const pix = (ch, font) => { g.clearRect(0, 0, 72, 72); g.font = font; g.fillStyle = '#000'; g.textBaseline = 'middle'; g.fillText(ch, 8, 36); return g.getImageData(0, 0, 72, 72).data.join(); };
+    const nd = new Map(), done = new Set();
+    let n = 0;
+    for (const e of all) {
+      if (['STYLE', 'SCRIPT', 'TITLE', 'NOSCRIPT'].includes(e.tagName) || e.closest?.('.katex-mathml')) continue;
+      const t = [...e.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('');
+      if (!/[^\x00-\x7E]/.test(t) || !vis(e)) continue;
+      const cs = getComputedStyle(e), font = `${cs.fontStyle} ${cs.fontWeight} 40px ${cs.fontFamily}`;
+      for (const ch of new Set(t)) {
+        if (ch.codePointAt(0) <= 0x7E || /[\p{M}\p{Cf}\p{Z}\p{Cc}]/u.test(ch) || done.has(font + ch) || n > 600) continue;
+        done.add(font + ch); n++;
+        if (!nd.has(font)) nd.set(font, pix('\u{10FFFD}', font));
+        if (ch === '\uFFFD' || pix(ch, font) === nd.get(font)) tofu.push({ ch: `U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`, text: t.replace(/\s+/g, ' ').trim().slice(0, 28) });
+      }
+    }
+  }
   // Headings shown twice (the lesson or slide title repeated by the header and the slide).
   const heads = new Map();
   for (const e of all) {
@@ -166,7 +205,7 @@ function measure() {
   for (const e of all) { if (!(e instanceof HTMLElement)) continue; const oy = getComputedStyle(e).overflowY; if ((oy === 'auto' || oy === 'scroll') && e.clientHeight > 100) inner = Math.max(inner, e.scrollHeight - e.clientHeight); }
   return {
     scenes: scenes.map((s) => ({ kind: s.kind, scale: s.scale, dw: s.dw, left: Math.round(s.rect.l), top: Math.round(s.rect.t), bottom: Math.round(s.rect.b), width: Math.round(s.rect.r - s.rect.l) })),
-    docOverflow: Math.max(0, se.scrollHeight - H), innerOverflow: inner, clipped, check, minText, small, dups, W, H,
+    docOverflow: Math.max(0, se.scrollHeight - H), innerOverflow: inner, clipped, check, minText, small, dups, W, H, broken, tofu,
   };
 }
 
@@ -187,6 +226,8 @@ function verdicts(m, vp, shot = {}) {
   if (sceneFold.length) (phone ? warns : fails).push(`scene controls below the fold: ${sceneFold.slice(0, 4).map((c) => `"${c.label}"`).join(', ')}`);
   if (m.minText && Math.round(m.minText.px) < MIN_TEXT_PX) fails.push(`${m.minText.where} text ${m.minText.px}px < ${MIN_TEXT_PX} ("${m.minText.text}"; ${m.small} element(s))`);
   if (m.dups.length) (phone ? fails : warns).push(`title shown twice: "${m.dups.join('", "')}"`);
+  if (m.broken?.length) fails.push(`could not load: ${m.broken.slice(0, 3).map((t) => `"${t}"`).join(', ')} (scene/activity error card; see the browser console)`);
+  if (m.tofu?.length) fails.push(`missing glyphs (tofu): ${m.tofu.slice(0, 4).map((x) => `${x.ch} in "${x.text}"`).join(', ')}${m.tofu.length > 4 ? ` +${m.tofu.length - 4}` : ''}`);
   return { fails, warns };
 }
 

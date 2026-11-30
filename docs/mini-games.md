@@ -101,12 +101,15 @@ export class SpotGame extends GameBoard {
 }
 ```
 
-- `mountGame` adds Quill and Check, and refits the frame when the content grows. Set no height by hand.
+- `mountGame` adds Quill and Check, and refits the frame when the content grows. Set no height by hand. `mascot: false` leaves Quill out (a board with its own character); `this.quill` is then null, so write `this.quill?.speak(...)`. Never destroy `this.quill` yourself.
 - `check`: a label; `{ label, in: '.sel' }` to put the button in your own element; `false` for no button. With `false`, call `finishGame(this)` after the last round. Never hide `.gm-check` with CSS.
-- `SortBoard` is tap a card, tap a bin, from data: `static KEY, HEAD, CARDS, BINS, LINE, CSS`.
+- `SortBoard` is tap a card, tap a bin, from data: `static KEY, HEAD, CARDS, BINS, LINE, CSS` (`MASCOT = false` for no Quill).
 - Classes: `.gm`, `.gm-head`, `.kicker`, `.sub`, `.tap`, `.btn`, `.num`. `onTap(el, fn)` adds Enter and Space. `formula('H2O')` adds the subscripts.
 - Colours are tokens; radius, rim and lip come from the look. Under `plain` there is no Quill.
 - Gates: `tools/game-targets.mjs` at 390 (targets 44 px, text 13 px) and a real-app check at 1280 and 390. sim-layout mounts a GameBoard at 1100 and 320.
+- First screen at 390: the game title starts near y 456 and the lesson's fixed action bar at y 766. Board and its buttons fit above 766 after a short objective. Check: `node tools/fold-probe.mjs <bundle> --scene <Name>` (engine repo; exit 1 when below the fold).
+- Centre a button with flex or grid, never `transform: translate(-50%, ...)`: with an `:active` translate too, the press moves the button off the pointer and the first click is lost.
+- A fluid level comes from the volume, never from a straight scale of the height: a cone holds 1/3 of its cylinder, so a cone filled to fraction f of its volume has level `(f)^(1/3) * h` from the tip. Tolerances are relative to the target (e.g. 2 %), not fixed cm.
 
 ## Rounds, solved, and when the game ends
 

@@ -25,3 +25,5 @@ Keys: the OUTLINE header says `Look: plain` (Stage 1b); the module JSON carries 
 15. Actionable things look actionable (`docs/numericals.md` 4): a button-like control with a visible picked state, a prompt that says the move, the result beside the control. Never bare text that happens to be clickable.
 16. No game words. Learner-visible text and titles never say game, play, level, score, badge, XP or challenge (as a label): say exercise, task, practice. `prose-lint` flags them (prose, block strings, scene strings). Under plain the engine labels a `mini-game@1` "Exercise" (no badge, no box).
 17. Clarity beats brevity. Keep the full explanation a first-time learner needs; split it over beats rather than cutting it.
+
+Thinking components (Q-135a, Q-135c): use the shared stake chip, jar, compass, route map, tool belt, teach-Quill, world lever, break-it card, predict-grid (table/showdown), evidence-board (case/council), skill stamps and museum shelf as built; tokens only, no verdict colours, no XP. See docs/thinking-layer.md.

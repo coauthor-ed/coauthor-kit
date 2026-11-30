@@ -26,6 +26,7 @@ For `Base class: SvgScene`: one SVG stage sized to the host width for number lin
 - `stageHeight(st) -> px` (default 430 landscape, 520 portrait); `enter(step)` on every step change; `css()` extra CSS.
 - Setup order: `super.setup()` runs `enter(0)` then `paint()` ONCE before it returns, so set every field `paint` reads BEFORE `await super.setup()`.
 - `this.stepIndex` = the BEAT_STEP_MAP idx now; `this.repaint()`, `this.after(sec, fn)` (dropped on a step change), `this.celebrate()`.
+- Arrival-only CSS (write-ins, pops): in `paint`, `fresh = this.arrivalStep()` (the step just entered, for 300 ms, else null) and pass the classes when `fresh === step`. A host repaints the same step right after mount; this replays the animation instead of wiping it. Never a `this._fresh` cleared in paint, never your own Date.now window.
 - `onBeatChange` is SvgScene's own (it sets stepIndex, calls `enter`, repaints): do not define it. A scene on two slides with different beat counts declares `static BEAT_MAPS` (see scene-rules.md); SvgScene reads it by beat count, so no override is needed.
 - sim-layout names a clipped element by class and by its text (`.text` is an SVG `<text>`); check-scene's browser report adds its position. Run it again only after editing the scene: an unchanged scene returns its last result without a run.
 

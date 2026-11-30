@@ -11,13 +11,14 @@
 //   have), AWAIT (interact without hint; free with closed; closed on a scene that never sends interactDone).
 // WARN: HINT-LONG, WAIT-FOCUS, SYMBOLS, DIGITS, LONG, HEADING, PROMPT-ASK, READS-OPTIONS, BARE-OPENER, STALE-OPTOUT.
 // note: TERMS (glossary terms first spoken without a definition).
-// Rules: docs/narration.md. Beat splitting is the engine's own splitSteps (tools/beat-check/vendor).
+// Rules: docs/narration.md. Beat splitting is the engine's own splitSteps (tools/narration/vendor).
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from './sim-test/lib/args.mjs';
 import { bundleFromArg } from './sim-test/lib/bundle.mjs';
 import { lessonFiles, lessonCodeOf } from './operator/lib/units.mjs';
-import { splitSteps } from './beat-check/vendor/splitSteps.js';
+import { splitSteps } from './narration/vendor/splitSteps.js';
 
 const USAGE = 'node tools/narration-lint.mjs --bundle <id|dir> <L0N | lessons/les-NN.json> [--all] [--full]';
 const A = parseArgs(process.argv.slice(2), { tool: 'narration-lint', file: import.meta.url, usage: USAGE, val: ['bundle'], bool: ['all', 'full'] });
@@ -29,7 +30,7 @@ const en = (v) => (v && typeof v === 'object' ? v.en ?? '' : v ?? '');
 const lines = []; let errors = 0, warns = 0, nBeats = 0;
 const out = (sev, key, msg) => { if (sev === 'ERROR') errors++; else if (sev === 'WARN') warns++; lines.push(`${sev} ${key} ${msg}`); };
 
-// the engine's deictic list (tools/narration/check-narration.mjs in the engine repo)
+// the engine's deictic list (tools/narration/check-narration.mjs)
 const DEICTIC = [
   /\b(?:look|looking) at\b/i, /\b(?:tap|tapping|click|drag|dragging|flip|flipping|toggle|press)\b/i,
   /\b(?:pick|choose|select|try)\b/i, /\b(?:watch|notice)\b/i, /\bon (?:the )?screen\b/i, /\bhere (?:is|are)\b/i,
@@ -173,6 +174,9 @@ function lintLesson(file, explicit) {
     const b = s.b, isAsk = s.kind === 'question' || s.kind === 'predict';
     const facts = sceneFacts(b);
     const figIds = collectIds([b.figure, b.graph, b.diagram]);
+    // a renderer names its own cue ids (e.g. data-table@1: <row>.<col>) via an optional narrationIds(data) export
+    const rmod = b.figure?.renderer ? rendererMods.get(b.figure.renderer) : null;
+    if (rmod && typeof rmod.narrationIds === 'function') { try { for (const id of rmod.narrationIds(structuredClone(b.figure.data ?? {}))) figIds.add(id); } catch { /* renderer-lint's job */ } }
     const cover = b.narrationCover?.[s.step];
     const coverIds = new Set(); if (cover) { (cover.frames || []).forEach((f) => f.cue && coverIds.add(f.cue)); if (cover.until) coverIds.add(cover.until); }
     const hasMedium = !!(b.simulation || b.figure || b.graph || b.diagram || b.image?.src || b.photoDiagram);
@@ -259,6 +263,16 @@ if (A.has('all')) {
   if (!targets.length) lines.push('note: no lesson in this bundle has a narration script');
 }
 for (const a of A.pos) { const f = lessonFile(a); if (!f || !fs.existsSync(f)) { console.error(`narration-lint: no lesson "${a}" in ${B}`); process.exit(2); } targets.push([f, true]); }
+// course-local renderers (bundle.json "renderers"), imported for their optional narrationIds(data)
+const rendererMods = new Map();
+try {
+  const bj = readJ(path.join(B, 'bundle.json'));
+  for (const [name, bind] of Object.entries(bj.renderers || {})) {
+    const url = typeof bind?.url === 'string' ? bind.url : '';
+    if (!url || /^([a-z][a-z0-9+.-]*:|\/)/i.test(url)) continue;
+    try { rendererMods.set(name, await import(pathToFileURL(path.resolve(B, url)).href)); } catch { /* not importable in Node: ids unverified */ }
+  }
+} catch { /* no bundle.json */ }
 for (const [f, ex] of targets) lintLesson(f, ex);
 if (termNotes.length) lines.push(`note: TERMS first spoken without a definition (${termNotes.length}): ${termNotes.slice(0, 8).join(', ')}${termNotes.length > 8 ? ', ...' : ''} - define it when first spoken: the glossary is text-mode only`);
 

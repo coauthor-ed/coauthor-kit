@@ -129,5 +129,22 @@ if (plainOrCollege(look, audience)) {
   }
   if (!want) for (const mf of moduleFiles(B)) { const j = readJ(mf); if (j) for (const x of learnerStrings({ title: j.title, description: j.description })) GW(`module ${path.basename(mf)}`, x.text); }
 }
+// -- spine must not lean on detour content (thinking layer): "as you saw" in a lesson that has forks ----------------
+{
+  const AYS = /\b(as you (just )?saw|you (just )?saw (earlier|before|in the side trip)|from the side trip)\b/i;
+  const readJ = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+  for (const lf of lessonFiles(B).sort()) {
+    const code = lessonCodeOf(lf); if (want && code !== want) continue;
+    const lj = readJ(lf); if (!lj || !(lj.blocks || []).some((b) => b && b.fork)) continue;
+    for (const it of lessonItems(B, lf)) {
+      for (const f of it.files) {
+        const j = readJ(f); if (!j) continue;
+        const texts = [...learnerStrings(j).map((x) => x.text)];
+        for (const r of [j.markdownRef, j.promptRef].filter(Boolean)) { const mf = path.join(B, r); if (fs.existsSync(mf)) texts.push(fs.readFileSync(mf, 'utf8').replace(/<!--[\s\S]*?-->/g, ' ')); }
+        for (const t of texts) { const m = AYS.exec(t); if (m) out.push(`${code}S${String(it.index + 1).padStart(2, '0')} ${path.basename(f)}: "${m[0]}" in a lesson with forks; the spine must read alone, never lean on detour content`); }
+      }
+    }
+  }
+}
 if (A.has('json')) console.log(JSON.stringify(out, null, 1));
 else { out.slice(0, 40).forEach((l) => console.log('  WARN ' + l)); if (out.length > 40) console.log(`  ... +${out.length - 40}`); console.log(`PASS - 0 fail, ${out.length} warn (advisory)`); }

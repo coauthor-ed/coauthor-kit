@@ -26,6 +26,9 @@ A big course (several books or volumes) is one bundle split into parts: `courses
 | R | `briefs/stageR-critique.md` | critique one lesson: files review notes only (`Check: facts / pedagogy / answers`) |
 | 5 | `briefs/stage5-showcase.md` | after approval: Discover card text and screenshot targets (`showcase.json`, `intro.md`) |
 | B1 / B2 / B3 | `briefs/bank1-plan.md`, `bank2-questions.md`, `bank3-assemble.md` | question bank track |
+| B2-verify | `briefs/bank2-verify.md` | bank track: re-solve one written batch blind, fix wrong keys/values/units, mark it (`tools/blind-solve.mjs`); B3 waits for it |
+| B4 | `briefs/bank4-check.md` | bank track, after B3: spot check 20 items; a wrong key reopens its topic for B2-verify. B5 is the operator's script (`bank-close.mjs`). COMPLETE is not the end: run bank-close; never approve.mjs on a bank |
+| Banks, several at once | `docs/antigravity-swarm-banks.md` | Antigravity `/swarm`: one worker per module (owner types `/swarm`); not cheaper, about 3x faster |
 
 **Bundled invocation:** if your invocation names a file under `briefs/bundles/`, that one file already holds this START-HERE, your brief (the section `=== FILE: briefs/<brief>.md ===`) and every kit doc the brief tells you to read: use it, and skip each "read X" for a file listed in its `=== BUNDLE INFO ===` footer (read course files, run tools, view images as the brief says).
 
@@ -45,10 +48,10 @@ Read your brief in full now. It names everything else you read, and when. Read n
    - Bound every command's output: pipe anything that may be long through `| head -40` (or use `--no-text`). One 25K-character result is re-sent on every later turn.
    - Make all the edits you know of in ONE turn (independent tool calls side by side), not one edit per turn: every turn re-sends the whole conversation.
 4. Every stage ends with its own check passing (your brief names it). FAIL must be fixed. A WARN about what a learner sees or what breaks is fixed or explained in one line in the log or design note; `note:` lines are advisory and need nothing.
-5. `GENERATION-LOG.md` is a write-only trail for a human reviewer, written only through `node tools/log.mjs add --bundle <Bundle> --stage <S> --lesson <L> --model "<name>" "<text>"` (never edit or read the file); it is never your state or your source of precedents. Stages 1a, 1b, 2, 4 and the bank stages add their own section at the end, opening with `Model: <name>` (what you are), terse: decisions, flags, deviations. Stage 3 never touches it directly: `log-stage3.mjs` writes it (or prints LOG TEXT for the operator). Nobody reads it to learn what earlier lessons or scenes did, or whether a target is done: the files, the design note's `Status:` and `## Progress` say that. Stage 1b is the one exception: it reads the Stage 1a section for the figures flagged unclear.
+5. `GENERATION-LOG.md` is a write-only trail for a human reviewer, written only through `node tools/log.mjs add --bundle <Bundle> --stage <S> --lesson <L> --model "<name>" "<text>"` (never edit or read the file); it is never your state or your source of precedents. Stages 1a, 1b, 2, 4 and the bank stages add their own section at the end, opening with `Model: <name>` (what you are), terse: decisions, flags, deviations. Stage 3 never touches it directly: `log-stage3.mjs` writes it (or prints LOG TEXT for the operator). Nobody reads it to learn what earlier lessons or scenes did, or whether a target is done: the files, the design note's `Status:` and `## Progress` say that. Two exceptions: Stage 1b reads the Stage 1a section for the figures flagged unclear; Stage B1 reads it for source corrections.
 6. Numbers you state (counts of slides, figures, scenes) come from a command's output, never from memory.
 7. Say what you could not do or verify. Do not stop before the report is written. Do not start the next stage.
-8. **Your target's files already exist** (`Resume:` in the invocation, or you find a design note or scene file of your target): they are your own earlier work, from a run that died. Do not guess whether they are right, committed or "suspicious". Read the design note and its `## Progress` lines, run the stage's check, and redo only what is not marked done. A stale note (no `## Progress`, or no Layout, Beats, Numbers or Tests to run) with code present: run `ident-lint` and the check, add Progress for what exists, APPEND the missing sections; do not rewrite, do not explore kit source.
+8. **Your target's files already exist** (`Resume:` in the invocation, or you find a design note or scene file of your target): they are your own earlier work, from a run that died. The conductor rolls back a killed run's unfinished pass, so what you find was finished, or is a Resume. Do not guess whether they are right, committed or "suspicious". Read the design note and its `## Progress` lines, run the stage's check, and redo only what is not marked done. A stale note (no `## Progress`, or no Layout, Beats, Numbers or Tests to run) with code present: run `ident-lint` and the check, add Progress for what exists, APPEND the missing sections; do not rewrite, do not explore kit source.
 9. **Hedging costs the budget.** If you change your mind three times on one question, take the simpler option, write it in the design note under `## Decisions` (or `## Requests` if the stub or slide is at fault) and move on. A stub that contradicts itself or its slide: take the reading closest to the slide's point, one line under `## Requests`.
 
 10. **No web.** Never call a web search or page-fetch tool unless the invocation has `Web: on` (or the operator allows it in an interactive run: `briefs/reference/interactive.md` rule 9); an unverifiable fact is flagged in the log, not searched. Never run anything in `tools/operator/` (one exception: Stages 3-slides and 4 run `tools/operator/slide-shots.mjs`).
@@ -79,8 +82,14 @@ These serve every stage. Each brief lists the tools only its stage uses (Stage 3
 | `node tools/sim-test/scene-info.mjs <L0N/Scene> --bundle <b>` | what to build: attaching slides, REAL beat counts, beat texts |
 | `node tools/narration-lint.mjs --bundle <b> <L0N> [--all]` | a narration script before audio: every beat scripted, no talking past the screen, cue ids exist, waits well formed |
 | `node validators/validate.mjs <file...>` | JSON structure |
+| `node validators/bank-lint.mjs --bundle <b> [--ids a,b] [--against <dir>]` | bank quality: FAIL broken guided builds and empty units; WARN key skew, long sentences, off-source words, textbook refs, plan vs list, repeats of another bank (`--against` or BANK-NOTES `Avoid:`) |
 | `node tools/find-source.mjs "<term>" [--bundle B]` | does the source say it? (offline fact check; bounded output) |
 | `node tools/find-scene.mjs "<what it shows>"` | a verified scene of another bundle to reuse (Stage 2/3 only) |
+| `node tools/staged-generation/quota.mjs` | how much of the plan limit is used (`--probe`, `--watch -- <cmd>`, `--statusline claude`, `--agy-hook on`) |
+
+## Quota keys (for the teacher)
+
+Run `node tools/operator/harness-setup.mjs --harness <h>` (claude-code, opencode or antigravity): it writes the permission file and prints the key setup.
 
 === FILE: briefs/stage1b-outline.md ===
 # Stage 1b - Outline: write OUTLINE.md
@@ -94,7 +103,7 @@ You never open the source's page images. Figures reach you only through FIGURES.
 1. `docs/pedagogy.md` in full - the laws this outline is judged against.
 2. `node tools/doc-section.mjs docs/generation-playbook.md "2. Draft"`.
 3. `briefs/reference/engine-capabilities.md` in full - what blocks, scenes and games can do. Before you claim the engine cannot do something, grep the doc it points to; if still unsure, write "unverified" in the outline and do not invent a workaround rule for later stages.
-4. `docs/mini-games.md` in full (one per lesson, tie level L2). A look card that makes games optional (`plain`): read it only if you plan one (the bundle omits it under `plain`: open the file from disk then).
+4. `docs/mini-games.md` in full minus "Scene side" and "Phone layout" (Stage 3 code) (one per lesson, tie level L2). A look card that makes games optional (`plain`): read it only if you plan one (the bundle omits it under `plain`: open the file from disk then).
 5. `node tools/doc-section.mjs docs/numericals.md "3. Emphasis"` (the Text only devices).
 6. `courses/<Bundle>/FIGURES.md` and `GENERATION-LOG.md`, then the chapter text.
 
@@ -123,6 +132,7 @@ Arc: <one or two lines: the opening question, the dead end, the closing question
 - **s02** - predict - `poe-predict@1`, deferVerdict - **neither** (reason) - the question and its options
 - **s04** - explain - `content-block@1` - **neither** (Text only: takeaway; the idea is one sentence) - ...
 - **s03** - explain - `content-block@1` - **image** *see FIGURES.md: Fig. 7.5* - ...
+Solve: <maths only: the procedure> - worked s04 - faded `math-workspace@1` step-chain prefill 2 after s05 - own `math-workspace@1` step-chain after s06; checks: <mcq/numeric, the slip each names>
 
 ## Lesson list
 - L01 - <lesson title> (<N> slides)
@@ -137,12 +147,23 @@ Arc: <one or two lines: the opening question, the dead end, the closing question
 - SST: dates, eras, how long ago -> Timeline; cause, process, hierarchy -> FlowBoard (order or predict) or **photoDiagram** if nothing is operated; compare, sources -> SlotBoard recipes or `diagram-explore@1` on a real photo; seats, votes, budgets -> AllocBoard / SimChart only when the learner moves the numbers, else `figure` or a renderer; artefacts and real people -> a real licensed **image**. Maths: SimNumberLine, SimGeom (incl. area models), SimChance, SimChart (SVG or canvas renderers; see briefs/reference/kit-parts.md); a plotted curve or a geometry figure revealed per beat -> `graph`/`diagram` on the slide (no scene). Sorting into bins is arcade practice, not a lesson game.
 - One drawn hero per scene: a real wall, a sack, a balance, a floor with tiles. Forms, racks and labelled panels are NOT the scene; use them only as a side panel beside the hero (the stub says `Layout: hero + side panel`).
 - Geography: process in cross-section -> `SimScene` (strata block); map with data layers -> `SimScene` (GeoMap); a landscape where height, rotation or depth is the point -> `GeoScene` (3D; at most one per lesson, never two on one slide); what a landform or event looks like -> **image** (a real, sourced photo; `reveal.images`); table or climograph -> `DomSimulation` or `plot-function@1`. Each geography scene names the real Indian place it shows. No scene for a slide that only defines a landform.
+- Maths (subject `mathematics`; read `packs/subject/mathematics/CARD.md` and `docs/math-workspace.md` "Which shape"): each lesson that teaches a procedure (solve, simplify, expand, factorise, find a length or area) plans worked -> faded -> independent. Worked: a slide with numbered steps and reasons, ending with a check in the first line. Faded: a `math-workspace@1` step-chain with `prefill` 2 or 3 (move choices at every step of every step-chain / two-sided item). Independent: the same kind of problem with nothing given. Write them on one or more `Solve:` lines under the lesson's slides (not slides: they do not count in `(N slides)`; Stage 2 writes them as questions after the named slide), each `math-workspace@1` with its shape (expression, step-chain, two-sided, solution-set, interval, slots). A "Solve/Find/Simplify" where the method is the point is never an mcq; mcq and numeric stay for one-step quick checks, each naming the slip it catches (CARD 4). About 4-8 math-workspace items per such lesson. A lesson with no procedure: `Solve: none (<reason>)`. Mark at most 1 in 3 Solve lines with a thinking feature (estimate, plan, confidence, bug hunt, build puzzle; see `docs/thinking-layer.md` Maths). outline-lint WARNs a maths lesson with an `example` slide or worked steps and no Solve line, Solve lines with no `math-workspace@1`, and a `math-workspace@1` with no shape.
 - Any subject: a static flow, panels, a timeline, small multiples or a side-by-side comparison with nothing to operate -> the `figure` field (docs/figures.md), never `diagram` (geometry only). Call it **neither** and name it: `**neither** (\`figure\` field, layout \`steps\`, no scene: <what each item is>)`.
 - A chart or figure the learner only reads (nothing to operate) is never a **sim**. No layout draws it: a renderer, library first (`add-renderer.mjs --list`; e.g. outbreak onsets over time -> `epi-curve@1`): `**neither** (\`figure.renderer: epi-curve@1\`: <what it shows>)`. None fits: `**neither** (\`figure.renderer: <new-name>@1\`, new renderer: <what it shows>)`. Read vs operate: docs/renderers.md, When.
 - A person may be in a `**sim**` when the pose is the point (push, pull, lift, carry, throw, climb): scenes draw them with the kit figure. Portraits of real people are `**image**`.
 - A figure reference is always `*see FIGURES.md: <label>*` with the label exactly as in the FIGURES.md heading (add `(p.N)` only when two entries share a label). A reference means the slide uses that figure; do not mention a figure you are not using.
 - One mini-game per lesson (`mini-game@1`) in the challenge slot, or a line in the log saying why not (the look card may make it optional). Under plain or college it is an exercise (plain CARD 12, 16): titles and descriptions never say game, play, level, score or challenge.
 - Arcade practice (optional, any number; none when the look card rules it out): where a chapter carries a lot to memorise or a common mix-up, add a slide that drills it (`briefs/reference/engine-capabilities.md`, `docs/arcade-games.md`). Number arcade slides `a01`, `a02`, ... per lesson (they sit anywhere and never shift the `s` numbers; blocks are `blk-l0N-a01`; they count in the lesson's `(N slides)`). Line: `- **a01** - practice - \`content-block@1\` - **sim** \`EnergyFormsSortScene\` (ArcadeSort/sky) - deck: <what it drills>, taught by L02, L03 s04 - <why here>`. Pick the archetype by what the learner must DO (sort into groups, run a key, match pairs, put in order, judge true or false), rotate archetype and skin across the chapter (outline-lint warns), place it only after everything in its deck is taught (`taught by`), and make the deck grow: a later game may reuse an earlier deck with more items. Students liked these as a break from reading and for memorising terms and clearing misconceptions; do not add one where nothing needs drilling. Before adding one pass the 6-point check in `docs/arcade-games.md` ("Does it fit?"): recall load, taught earlier, same picture, mechanic = idea (Route only for a real chain of yes/no questions, never for placing items in regions of a diagram), items that do not state their answer, not a 12-item quiz. A skill taught in this lesson is practised by its mini-game or a practice slide, not an arcade game. Zero arcade slides is a normal outcome.
+
+## Thinking layer (docs/thinking-layer.md)
+
+Mark in OUTLINE.md, per lesson and only where it earns its place: up to 2 forks (a slide whose wrong answer is diagnostic: name the signal and the detour kind), one spine "what if" (a predict, or a what-if grid: `What-if grid: s0N; levers <change>, <change>; outputs <reading>`, after the item that asks the same case, on a scene that draws each lever), 1-2 refutation detours, 1-3 asks on each long explaining slide, and which slides are `compressible` (with a challenge) or `core`. Zero is a normal outcome for a lesson with no diagnostic wrong answers. The spine must read alone. Fun components (docs/thinking-layer.md): at most one teach-Quill chain per module (name the 3 links the learner must build and the gap each quiz item exposes), and a tool belt only where a lesson has 2-5 problem types to tell apart.
+
+Science and SST (docs/thinking-layer.md Q-135c sections): name per lesson where a two-tier MCQ (`reasons`, about half of the MCQs, and every MCQ with a tempting distractor), a misconception tag + probe or whatIf (the 1-2 most tempting distractors), an explain-the-chain (sequence-order with decoys / rate / cardBeat), a perspective pair (SST: agree before and after), a `predict-grid@1` (2-4 competing models or rules; showdown skin where models really compete) or an `evidence-board@1` (claim + 4-8 cards; case skin science, council skin SST, at most 1 per lesson) earns its place. A scene that compares models gets `WORLDS` (a world lever on 1-2 slides; one break-it goal per world). Every misconception tag the course uses goes in its `misconceptions.json` (museum cards). Plan ids per module: each on 2+ scored items, tag = the option's exact belief.
+
+Decision problem (docs/thinking-layer.md): at most one per lesson, only for a multi-step numerical with 2-3 tempting wrong methods. One line in the lesson section: `Decision problem: after s0N; <numerical>; parts (a)(b)(c); traps: <method>, <method>`. Built in its own run (`briefs/decision-problem.md`) after Stage 3; module-check prints it as a TODO. Zero is normal.
+
+Per module, also mark the entry check: 3 questions that probe the module's key ideas (new items, not the lesson questions) and, per lesson, which slides compress. Optional; skip a module with no slide a prior-knowledge learner could safely skip.
 
 ## Pedagogy (docs/pedagogy.md is the judge)
 
@@ -153,12 +174,13 @@ Open on a question or puzzle, not a summary. Use real dead ends. Only new vocabu
 1. Read (above). Write the arc first (3-6 lines), then the lessons one at a time.
 2. `node tools/staged-generation/outline-lint.mjs <Bundle>` until PASS with no WARN you cannot explain. Its per-lesson table (slides, predicts, games, sim/image/neither, opening role) is the only source for any count you state.
 3. `node tools/staged-generation/outline-lint.mjs <Bundle> --backfill` fills every FIGURES.md `Used by:` line from your references (unused figures stay TBD).
-4. Log under `## Stage 1b - Outline`: `Model:` line, then only what a reviewer needs that OUTLINE.md does not already say (deviations, open calls, flags carried forward, gaps). Do not repeat the design.
+4. Log with `node tools/log.mjs add --bundle <Bundle> --stage "1b - Outline" --model "<name>" "<text>"` (heading and `Model:` line): only what a reviewer needs that OUTLINE.md does not already say (deviations, open calls, flags carried forward, gaps). Do not repeat the design.
 
 ## Done means
 
 - [ ] outline-lint PASSES; backfill ran; `node tools/staged-generation/figures-lint.mjs <Bundle>` PASSES.
 - [ ] Every **sim** slide has `Shows:` and `Without it:`; weak ones are Text only with their device.
+- [ ] Maths: every lesson with a procedure has its `Solve:` line(s), worked -> faded -> independent.
 - [ ] Header has its `Look:` line. Every lesson has its arc line, one predict, one mini-game (or a logged reason; the look card's quota where it sets one), and a closing question the next lesson opens with.
 - [ ] Log section written with `Model:`.
 
@@ -272,6 +294,8 @@ For each distinct topic/concept, sketch a beat-by-beat outline (a working markdo
 
 Decide simulation vs. static image **now**, per slide, not ad hoc while writing block files (step 3). Default to a simulation; fall back to an image only when a specific picture genuinely conveys the concept better. A slide with neither is the exception to justify. Every scene passes the necessity test (`docs/pedagogy.md` "Earn every scene"): a `Shows:` and a `Without it:` line on its slide; both weak means Text only with one emphasis device (`docs/numericals.md`). Under `plain` or a college audience Text only is normal and the default for a slide whose idea is a sentence or a number.
 
+Maths: a lesson that teaches a procedure plans worked -> faded -> independent on `Solve:` lines (`briefs/stage1b-outline.md`, maths rule).
+
 Check the whole outline end to end for forward-references - a slide that only makes sense once a *later* lesson's idea has been introduced (`AGENTS.md` hard rule 7) - while it's still a few bullet points, not after 40 files exist.
 
 === FILE: briefs/reference/engine-capabilities.md ===
@@ -313,7 +337,9 @@ A card for Stage 1b, and for anyone choosing block types, media and games. Each 
 
 ## Questions
 
-`mcq-single@2`, `numeric-value@1`, `fill-blank@1/@2`, `match-categorize@1`, `sequence-order@1`, `drag-match@1`, `statement-judgment@1`, `assertion-reason@1`, `equation-input@1`, `diagram-hotspot@1`, `diagram-label@1`, `plot-function@1`, `semantic-descriptive@1/@2`, `comprehension-set@1`, `error-correction@1`, `fuzzy-descriptive@1`. Most take `image`, `simulation`, `graph` or `diagram` (one of them). A question's worked explanation can be a real slide (`explanationSlide`). SKILL.md "Valid content types".
+`mcq-single@2`, `numeric-value@1`, `fill-blank@1/@2`, `match-categorize@1`, `sequence-order@1`, `drag-match@1`, `statement-judgment@1`, `assertion-reason@1`, `diagram-hotspot@1`, `diagram-label@1`, `plot-function@1`, `semantic-descriptive@1/@2`, `comprehension-set@1`, `error-correction@1`, `fuzzy-descriptive@1`, `math-workspace@1`. Most take `image`, `simulation`, `graph` or `diagram` (one of them). A question's worked explanation can be a real slide (`explanationSlide`). SKILL.md "Valid content types".
+- `math-workspace@1`: the student types maths (MathLive keypad); the engine math core checks it by value, not by string, plus `form` rules (factored, expanded, lowestTerms, rationalisedDenominator, simplestSurd, a+bi, polar, solved-for). Parts by shape: `expression` (one answer), `step-chain` (each line checked against the last, to a goal), `two-sided` (identity proof), `solution-set` (roots, any order), `interval`, `slots` (named values, e.g. AP a, d, T_n). Modes coach/practice/assess; hints ladder; visuals sequence, gauss, pascal, unit-circle, parabola, number-line. Tall on a phone: lessons, or banks tagged weekly/test only. docs/math-workspace.md.
+- `equation-input@1` is banned (validate.mjs fails it): use `math-workspace@1` `expression`.
 
 ## Words and media rules that shape an outline
 
@@ -321,7 +347,7 @@ A card for Stage 1b, and for anyone choosing block types, media and games. Each 
 - No slide depends on a later lesson (rule 7). Never copy textbook text; the source's numbers are for question design (rule 4).
 - A simulation on essentially every slide; an image only for what is genuinely a picture; justify every "neither" in the log (rule 11).
 
-=== FILE: docs/mini-games.md ===
+=== FILE: docs/mini-games.md (part) ===
 # Mini-games
 
 A mini-game is an existing scene plus a goal. Do not build a games engine.
@@ -387,51 +413,6 @@ Content block:
 
 `src` resolves bundle-relative, same as `image.src`.
 
-## Scene side
-
-Extend `withChallenge()` and implement one method:
-
-```js
-import { withChallenge } from 'simulations/base/ChallengeMode.js';
-
-export class FloppyQuadScene extends withChallenge(CanvasSimulation) {
-  static OBJECTIVE = { prompt: { en: 'Flex it to the largest area.' } };
-  static SCORING   = { tolerance: 0.02 };
-
-  // Return { value, target } for numeric closeness, { ok: bool } for pass/fail,
-  // or null for "nothing to judge yet".
-  checkObjective() { return { value: this.area, target: this.maxArea() }; }
-}
-```
-
-`evaluate()` is provided: it scores, counts attempts and returns
-`{ solved, score, best, attempts, feedback }`. Never award XP from a scene or a
-plugin - the engine's GamificationService does it, once per game.
-
-## Phone layout: GameFrame
-
-A plain-DOM game uses `simulations/base/kit/GameFrame.js`. At 390 wide `mini-game@1` gives a scene 320 px, so the phone design is 320 wide at scale 1: a 48 px button is 48 CSS px. Landscape is a 1100 x 405 frame; portrait grows with the content and the page scrolls.
-
-```js
-import { GameBoard, mountGame, finishGame } from 'simulations/base/kit/GameFrame.js';
-
-export class SpotGame extends GameBoard {
-  static OBJECTIVE = { prompt: { en: 'Make the colour spots.' } };
-  async setup() {
-    await super.setup();
-    mountGame(this, { css: CSS, html: '<div class="gm my"><div class="gm-head"><p class="kicker">Challenge</p><h2>...</h2><p class="sub">...</p></div>...</div>' });
-  }
-  checkObjective() { /* null, { ok: false, hint }, or { ok: true } */ }
-}
-```
-
-- `mountGame` adds Quill and Check, and refits the frame when the content grows. Set no height by hand.
-- `check`: a label; `{ label, in: '.sel' }` to put the button in your own element; `false` for no button. With `false`, call `finishGame(this)` after the last round. Never hide `.gm-check` with CSS.
-- `SortBoard` is tap a card, tap a bin, from data: `static KEY, HEAD, CARDS, BINS, LINE, CSS`.
-- Classes: `.gm`, `.gm-head`, `.kicker`, `.sub`, `.tap`, `.btn`, `.num`. `onTap(el, fn)` adds Enter and Space. `formula('H2O')` adds the subscripts.
-- Colours are tokens; radius, rim and lip come from the look. Under `plain` there is no Quill.
-- Gates: `tools/game-targets.mjs` at 390 (targets 44 px, text 13 px) and a real-app check at 1280 and 390. sim-layout mounts a GameBoard at 1100 and 320.
-
 ## Rounds, solved, and when the game ends
 
 `withChallenge` has no rounds. The scene owns them. Facts (ChallengeMode.js, plugins/blocks/mini-game):
@@ -495,119 +476,6 @@ Operate it headless with no harness of your own:
 Prefer T1. It works with a canvas scene as-is; T2 exists for when position
 carries meaning.
 
-=== FILE: briefs/reference/kit-parts.md ===
-# Kit parts: pattern -> part
-
-Look here before drawing or hand-coding any of these. Each part has a showcase; your guide under `briefs/stage3/` lists the exports of the modules for your kind of scene (`node tools/sim-test/kit-api.mjs <module>` for any other).
-Nothing here fits? `none fits (looked at: kit-parts.md)` is a valid answer in the design note.
-Check-scene prints a `note` when a scene defines one of these itself.
-
-| You are about to write | Use instead | Module (simulations/base/kit/) | Showcase (examples/simulations/) |
-|---|---|---|---|
-| word-wrap, fit text in a box, caption strip | wrapText, fitText, captionBar | SimLook.js | LookKitShowcaseScene.js |
-| labels that must not overlap, leader lines | placeLabels, leader (clamps to frame) | SimLook.js | LookKitShowcaseScene.js |
-| chip text under 14px | pills raise to MIN_PX (14) by themselves | SimLook.js | - |
-| clamp, lerp, mix, inkOn, rr, mulberry32 | import them | SimLook.js | - |
-| force / velocity / field arrow with a value | vectorArrow | SimLook.js | PropsShowcaseScene.js |
-| drag a point, grab radius, snapping | dragHandle (you draw the handle) | SimDrag.js | PropsShowcaseScene.js |
-| cart, block, ramp, pulley, spring balance, ground | propRig + drawCart/drawBlock/drawRamp/drawPulley/drawSpringBalance/drawGround | SimProps.js | PropsShowcaseScene.js |
-| energy bars (K, U, heat and sound), total line, tween | drawEnergyBars + barsAt / energyBarsTrack | SimEnergy.js | science/EnergyCastShowcaseScene.js |
-| work done pill ("W = 20 J") | drawWorkCounter | SimEnergy.js | science/EnergyCastShowcaseScene.js |
-| coil spring (rest, squashed, stretched), wall mount, push-back arrows | drawSpring | SimApparatus.js | science/EnergyCastShowcaseScene.js |
-| pendulum, swing arc, level line, marked points | drawPendulum | SimApparatus.js | science/EnergyCastShowcaseScene.js |
-| seesaw plank, seats, beam balance pans and coins | drawLeverPlank (geometry from SimRig lever) | SimApparatus.js | science/EnergyCastShowcaseScene.js |
-| sack or school bag with hand grips | drawSack | SimApparatus.js | science/EnergyCastShowcaseScene.js |
-| stairs, rail, height bracket, ground(x) for feet | drawStairs | SimApparatus.js | science/EnergyCastShowcaseScene.js |
-| bar magnet N/S, + / - charge, plain ball or stone | drawMagnet, drawCharge, drawBall | SimApparatus.js | science/EnergyCastShowcaseScene.js |
-| number line, ticks, fractions, hops, spans | numberLine (spec) + numberLineCanvas, markerCanvas, hopCanvas, spanCanvas | SimNumberLineSpec.js, SimNumberLineCanvas.js | ShapeKitCanvasShowcaseScene.js |
-| bar chart, line trace, axes, second y axis | chartFrame (spec) + axesCanvas, barsCanvas, traceCanvas | SimChartSpec.js, SimChartCanvas.js | ShapeKitCanvasShowcaseScene.js |
-| the same on an SVG / DOM stage | numberLineSvg, markerSvg, axesSvg, barsSvg, traceSvg (same specs) | SimNumberLine.js, SimChart.js | maths/NumberLineShowcaseScene.js, maths/ChartShowcaseScene.js |
-| rock layers, fault, cave, grain | drawStrataBlock (endLines, grain, voids, fault) | GeoMap.js | geo/StrataExtrasShowcaseScene.js |
-| sort items into bins with live counts | simPick with track: true | SimPick.js | - |
-| ask the learner to commit a guess before the reveal | predictGate (chips, verdict, celebrate / oops, keyboard path via a select) | SimPredict.js | maths/CatchUpPredictShowcaseScene.js |
-| angle arcs with a live value, right-angle marks, constructions, drag a point on a circle | geomFigure + geomHandles (spec) + geomCanvas (canvas) or geomSvg (SvgScene) | SimGeomSpec.js, SimGeomCanvas.js (canvas); SimGeom.js (SVG) | maths/ArcAngleShowcaseScene.js (canvas); maths/GeomShowcaseScene.js (SVG) |
-| area model / algebra tiles with a caption that must match the picture | areaModel (cells, total, caption() derived) + areaGridCanvas | SimGeomSpec.js, SimGeomCanvas.js | maths/AreaTilesShowcaseScene.js |
-| dot or tile patterns on graph paper: rows of dots (staircase), W x H grid, L-shaped layer, bar, stack, upside-down copy, zigzag-split rectangle, Sierpinski triangle stages; lit / dim / ghost cells, staggered arrival | triangleRows, rect, lLayer, bar, stack, mirror, shift, zigzagSplit, sierpinski (cell lists) + patternSvg, zigzagSvg, fitCell (SvgScene) | SimDots.js | maths/DotPatternsShowcaseScene.js |
-| maths in a wrapped caption (fractions, powers inside a sentence) | drawMathCaption, drawMathWrapped, wrapMath | SimText.js | maths/AreaTilesShowcaseScene.js |
-| repeated random trials, running frequency, a strip of draws | trialRun (seeded) + traceCanvas + trialStripCanvas | SimChanceTrials.js | maths/LongRunFrequencyShowcaseScene.js |
-| a timeline strip: eras, dated ticks, event tags, brackets, a now marker | timelineAxis + timelineCanvas | SimTimelineCanvas.js | humanities/HarappanTimelineShowcaseScene.js |
-| a plain icon (sun, globe, lamp, eye, cloud, mountain, plane, leaf, seed, flower, cup, glass, ticket, printer, flame, speaker, tyre, crate, test-tube, mushroom, fish, frog, bird, snail, insect ...) | drawIcon / iconSvg | SimIcons.js | humanities/IconSheetScene.js |
-| dates on a line (DOM board) | TimelineScene | SimTimeline.js | humanities/ChronologyShowcaseScene.js |
-| cause chain, order, cycle | FlowScene | FlowBoard.js | humanities/FlowLayoutsScene.js |
-| a count that ticks up or rolls (odometer) | countUp / odometer (canvas); countSvg / odometerSvg (SVG, DOM) | SimMorph.js; SimMorphSvg.js | SimMorphShowcaseScene.js; maths/SvgMorphShowcaseScene.js |
-| one expression becomes the next ("6 + 4" to "10") | transformTerms / transformTermsSvg; term lists from setTerms, rosterTerms, builderTerms | SimMorph.js, SimMorphSvg.js, SimMorphSpec.js | SimMorphShowcaseScene.js; maths/SvgMorphShowcaseScene.js |
-| a shape becomes another shape; a keyword pops; a marker swipe | morphPair + drawMorph, drawKeyword, highlighterSweep; morphPath, keywordSvg, highlighterSvg | SimMorph.js, SimMorphSvg.js | SimMorphShowcaseScene.js; maths/SvgMorphShowcaseScene.js |
-| items fly into bins or rings, staggered | flyMany / flyChip / flyTo on the live layer (or lagged on canvas) | SimFlySvg.js; SimAnim.js | maths/SvgMotionShowcaseScene.js; SimAnimShowcaseScene.js |
-| spotlight one part, dim the rest, pulse, flash THE answer | spotlight, focusStyle, indicateSvg, flashSvg (SVG); focusTone, indicate, dimOutside, flashAt (canvas) | SimFocusSvg.js; SimFocus.js | maths/SvgMotionShowcaseScene.js; SimFocusShowcaseScene.js |
-| a line or ring draws itself, text is written on | drawOnPath, drawOnCircle, writeOnSvg (SVG); drawOn, writeOn (canvas) | SimDrawOnSvg.js; SimDrawOn.js | maths/SvgMotionShowcaseScene.js; SimDrawOnShowcaseScene.js |
-| the frame clock on a DOM scene | extends withClock(DomSimulation): play, skip, busy, animate | SimClock.js (also SimSvg.js) | ClockDomShowcaseScene.js |
-| a table of counts with totals, marked cells, a row's share, a hidden cell to find | tableSpec + tableSvg (hi, band, dim, hidden, guess); a table only to read is markdown | SimTableSpec.js, SimTable.js | data/TableHighlightScene.js |
-| a panel of numbers: big reading with its formula, ruled table with a column or row to pick, labelled slider with ticks, bar-compare rows, histogram with a marker, take-away line, numeric entry with Check | readoutHtml + setReadout, ruleTableHtml, sliderHtml, barsHtml (rule) + setBar, columnsHtml + setColumns, takeawayHtml, entryHtml, buttonsHtml, bindPanel | SimPanel.js | - (course: analytical-epidemiology L03) |
-| a worked calculation: numbered rows (label, big serif formula, gloss), stacked fraction, value that counts up, "Show worked arithmetic" | calcStepsHtml, formulaHtml ({ n, d } / { v, key }), overHtml, countValue, revealHtml | SimPanel.js | - (course: analytical-epidemiology L03 OddsRatioBuildScene) |
-| emphasis: pull quote, highlighted phrase, a correction (struck word + replacement) | pullQuoteHtml, emHtml, editHtml | SimPanel.js | - (course: L03 SlipSpotterScene) |
-| something the learner acts on: chip with a select ring and picked state, the prompt line, a sentence of word chips | chipsHtml, promptHtml, sentenceHtml; ruleTableHtml pick heads | SimPanel.js | - (course: L03 OddsRatioBuildScene, SlipSpotterScene) |
-| which pattern to use (worked steps, emphasis, affordance rules) | see `docs/numericals.md` 2-4 | SimPanel.js | - |
-| Venn rings, regions, shading, sort items into regions | vennSpec + vennSvg + slots + exprMask + regionSweepSvg (SVG); vennCanvas (canvas) | SimVenn.js, SimVennSpec.js; SimVennCanvas.js | maths/VennShowcaseScene.js; VennCanvasShowcaseScene.js |
-| chips written as terms or notation that light parts of the figure (tap to lock, keyboard, phone) | tapLight (DOM, SVG, in the scene); tapLightControl (canvas, host CONTROLS) | TapLight.js | science/TapLightSvgShowcaseScene.js, science/TapLightCanvasShowcaseScene.js, maths/TapLightDomShowcaseScene.js |
-| drag into a region that is not a rectangle; items glide home | simPick targetAt, onOver, settle: 'spring', settling | SimPick.js | maths/PickRegionShowcaseScene.js |
-| zoom or pan into a part, parallax | withCamera, pushTo, cameraAt, layer (canvas); cameraG, cameraLive, cameraTransform, pointWorld (SVG, DOM) | SimCamera.js; SimCameraSvg.js | SimCameraShowcaseScene.js; maths/SvgCameraShowcaseScene.js |
-| name the thing to look at on the figure: a callout with a leader, an underline, a highlighter sweep, a ring (at most 3; the newest is the beat) | annotations({ max }): callout(target, text, { sub, side, at, key }), underline({ x1, x2, y }), highlight(box), ring(target), clear(key); SVG under()/svg()/over(), canvas draw(ctx, c, { layer }); annotateDom(host) for DOM | SimAnnotate.js | data/PeopleToCellsScene.js; data/TableHighlightScene.js |
-| axes that build, a line that plots, bars that grow, a callout | axesOn, plotLine, barsOn, drawCallout (canvas); axesOnSvg, plotLineSvg, barsOnSvg, calloutSvg, plotHit (SVG, DOM) | SimPlot.js; SimPlotSvg.js | SimPlotShowcaseScene.js; maths/SvgPlotShowcaseScene.js |
-| coordinate plane on graph paper (equal units, x / y / O, arrows), points with tags, y = ax + b, step triangle, y-intercept, drag a point on the grid | planeFrame, planeSvg, pointSvg, lineSvg, lineThroughSvg, lineDrawOn, stepTriangleSvg, interceptSvg, dragPoint, planeHit (SvgScene) | SimPlaneSvg.js | maths/PlaneShowcaseScene.js |
-| isometric blocks, exploded view | solidOf, drawSolid, explode (canvas); isoSvg, isoLive, explodeLive, pickFace (SVG, DOM) | SimIso.js; SimIsoSvg.js, SimIsoSpec.js | SimIsoShowcaseScene.js; maths/SvgIsoShowcaseScene.js |
-| picture A becomes picture B; a soft contact shadow | stageBridge, contactShadow (canvas); stageBridgeSvg, contactShadowSvg, shadowTone (SVG, DOM) | SimStage.js; SimStageSvg.js, SimStageSpec.js | SimStageShowcaseScene.js; maths/SvgStageShowcaseScene.js |
-| limbs, two-bone reach, crank, lever | ik2, limb, muscle, crankSlider, lever (canvas); limbSvg, muscleSvg, leverSvg, crankSvg, trackPoint (SVG, DOM) | SimRig.js; SimRigSvg.js | SimRigShowcaseScene.js; maths/SvgRigShowcaseScene.js |
-| the scene demonstrates itself when idle | tour (also on a withClock SVG / DOM scene: it never draws) | SimTour.js | SimTourShowcaseScene.js |
-| a mini-game board in plain DOM that must work on a phone: tap card, tap bin; Check under the board; Quill in the corner (the look's companion; none under plain) | GameBoard + mountGame, or SortBoard (data only); onTap, formula, finishGame | GameFrame.js | - |
-| pan balance | SimBalance | SimBalance.js | maths/BalanceShowcaseScene.js |
-| lab glass (beaker, jar, tube, cylinder, flask, round flask, bottle, tumbler, funnel, separating funnel 'pear', dropper; flip for mouth-down) and the liquid in it; straight tubing (condenser, side arm) | glassBox, drawGlass, drawGlassLiquid, drawGlassBand, drawGlassFront, wallsAt, drawGlassPipe, drawGlassPipeFront (canvas) | SimGlass.js | mixtures L01-L09 |
-| an atom, nucleus, proton, neutron, electron, shell, ion, shared pair, ball-and-stick molecule (H2, Cl2, O2, N2, HCl, H2O, CO2, sugar); a depth field for a microscopic hero. One material; no faces | drawAtom, atomLayout, drawNucleus, nucleusLayout, drawNucleon, drawElectron, drawSeat, drawShell, shellPoints, drawIon, drawCharge, drawBond, drawSharedPair, drawMolecule, MOLECULES, atomTone, drawBall, drawFocus, drawDepthField (canvas) | SimAtom.js | science/AtomShowcaseScene.js |
-| kit paper + course setting behind a legacy CanvasSimulation (replaces its bgDeep fill) | drawKitBackdrop(ctx, this, W, H) | SimLegacy.js | atomic-foundations (50 scenes) |
-| the active look's numbers (radius, rim, lip, pop time); never hard-code a look | lookOf() (canvas, SVG markup); --look-* (DOM CSS) | lookProfile.js, looks/quill.js | - |
-| a person doing the work | drawFigure | SimFigure.js | FigureShowcaseScene.js |
-| a person by role (student, teacher, voter, doctor, farmer, police ...) | figureFor(this, { role, pose, scale }) -> spec; throws on a typo, never a stick person | SimFigure.js | FigureGroupsScene.js |
-| a row of people, a class, a queue, rows behind rows | drawFigureRow (wraps, shrinks, glyphs below 44 px; between: a desk) | SimFigure.js | FigureGroupsScene.js, SeatedCycleScene.js |
-| a crowd, voters, an audience | drawCrowd (seeded, no face hidden) / crowdLayout (pure) | SimFigure.js | FigureGroupsScene.js |
-| ring the counted people, k of n; plain (a population as data): k of n as dots | highlightFigures (rings + count chip); plain: dotsSvg (seeded Set for the marked dots) | SimFigure.js; SimChart.js | FigureGroupsScene.js; data/DotPopulationScene.js |
-| a seated person, a chair, a bench, a desk | pose 'sit' + drawChair / drawSeatBench / drawDesk (seat and hand anchors) | SimFigure.js, SimProps.js | SeatedCycleScene.js, humanities/PartyChamberRebuildScene.js |
-| a cyclist, a bicycle | pose 'cycle' + bicycleRig / drawBicycle (wheels roll with distance) | SimFigure.js, SimProps.js | SeatedCycleScene.js |
-| a cow, goat, sheep, dog, cat, deer, tiger, elephant | drawAnimal({ kind, pose: stand / walk / graze / lie, phase: animalPhase(dist) }) | SimAnimal.js | AnimalSheetScene.js, AnimalFieldScene.js |
-| a fish, frog, bird, snail, insect | drawIcon / iconSvg | SimIcons.js | humanities/IconSheetScene.js |
-| a field of crop strips (wheat, barley told apart by shape, sugarcane, millet, pulse, rice, idle), soil by kind, a reading tag on a strip, tap a strip, crops growing in; a well with the water line under the ground | farmSpec + farmSvg / drawFarm, farmHit, farmGrow, farmGrowOne (one strip growing, animate: i); tagPlace 'end' / 'outside' (tags clear of the crops) + farmBox; wellSvg / drawWell; tagSvg / drawTag (tone: crop name); cropTone | SimFarm.js | humanities/FarmStripsShowcaseScene.js |
-| drawn civic and economy things at scene size, no faces, no money art: polling booth, ballot box, voting machine, parliament, court, office, school, tree, village square, book, open book, newspaper, phone, mike; shop, market stall, tailoring workshop, factory, sewing line (machine-heavy), tailor table (labour-heavy), bank, truck, report with a bar chart, planning office, library, shoe, school shirt; light one part (dim) | drawCivic (canvas), civicSvg (SvgScene), civicHtml (DOM), civicSize, CIVIC_KINDS, CIVIC_PARTS, dayStage, speech | SimCivic.js | humanities/CivicKindsShowcaseScene.js |
-
-Rules of thumb:
-- A canvas scene can use the Canvas renderers; an SVG or DOM scene uses the Svg ones. The geometry (numberLine, chartFrame) is the same.
-- Animate a canvas part by passing progress 0..1 (grow, draw, reveal); the scene owns the clock.
-- Not covered yet (write it in the scene, keep it small): probability trees, function machines, place-value boards.
-
-Waves (SimWave.js, canvas; one model s(d, t) = f(t - d / v) behind every part):
-
-| You are about to write | Use instead | Module (simulations/base/kit/) | Showcase (examples/simulations/) |
-|---|---|---|---|
-| a vibrating source, piston strokes, one pulse | sineSource, pistonSource, pulseSource, sumSources | SimWave.js | science/WaveCastShowcaseScene.js |
-| where the compressions / rarefactions are now, density | waveField (s, rho, rhoLin, regions) | SimWave.js | science/WaveCastShowcaseScene.js |
-| air particles in a tube, piston, C/R tags, red particle + range | drawParticleStrip | SimWave.js | science/WaveCastShowcaseScene.js |
-| R as readable as C (paper band), region brackets, open tube end, room full of air, slinky fixed end, signal pulses in a wire | swingAmp, drawParticleStrip densityShade/regionBands/clip/fadeEnd, drawRings mask/mark, drawSlinky fixedEnd/markBracket, drawSignalWire style pulse | SimWave.js, SimApparatus.js | science/WaveCastShowcaseScene.js, science/SoundApparatusShowcaseScene.js |
-| density-distance graph on green graph paper, lambda, amplitude | drawDensityGraph | SimWave.js | science/WaveCastShowcaseScene.js |
-| slinky with a marked turn; rope or string with a marked point | drawSlinky, drawRope | SimWave.js | science/WaveCastShowcaseScene.js |
-| rings of particles round a point source, one-direction strip | drawRings | SimWave.js | science/WaveCastShowcaseScene.js |
-| sound leaving a source / arriving at a receiver (arcs) | drawSoundArcs (the one style) | SimWave.js | science/WaveCastShowcaseScene.js |
-| echo pulse to a wall and back, travel time | outAndBack, drawOutAndBack | SimWave.js | science/WaveCastShowcaseScene.js |
-| direction of propagation / particle vibration arrows | drawPropagationArrow, drawVibrationArrow | SimWave.js | science/WaveCastShowcaseScene.js |
-| tuning fork (stem, two prongs, swing + ghost), rubber pad | drawTuningFork | SimApparatus.js | science/SoundApparatusShowcaseScene.js |
-| vacuum bell jar with electric bell, wires, hand pump | drawBellJar | SimApparatus.js | science/SoundApparatusShowcaseScene.js |
-| long tube with a piston at the left end (rod, T handle) | drawPistonTube | SimApparatus.js | science/SoundApparatusShowcaseScene.js |
-| loudspeaker (whole or cutaway), microphone (whole or cutaway, desk stand) | drawSpeaker, drawMicrophone | SimApparatus.js | science/SoundApparatusShowcaseScene.js |
-| cable with an electrical signal trace beside it | drawSignalWire | SimApparatus.js | science/SoundApparatusShowcaseScene.js |
-| stopwatch with a hand and a readout | drawStopwatch | SimApparatus.js | science/SoundApparatusShowcaseScene.js |
-| side-view bus (outside, or cut-away inside with seats, strap bar, standing anchor), car, truck (box/open), scooter with rider anchors | drawBus, drawCar, drawTruck, drawScooter | SimVehicles.js | science/MotionKitShowcaseScene.js |
-| canoe with paddle and paddler anchors, rocket with plume or retro jets, balloon rocket on a thread | drawCanoe, drawRocket, drawBalloonOnThread | SimVehicles.js | science/MotionKitShowcaseScene.js |
-| straight running track, road, number line or pool lane in metres, O, +/- sides, pins with tags | trackSpec, drawTrack | SimTrack.js | science/MotionKitShowcaseScene.js |
-| strobe (ghost copies at equal time steps) with gap brackets; speedometer dial | drawStrobe, drawSpeedometer | SimTrack.js | science/MotionKitShowcaseScene.js |
-| velocity, acceleration, force, displacement arrows (fixed tones, a = 0 dot) | drawMotionArrow, ARROW_KINDS | SimTrack.js | science/MotionKitShowcaseScene.js |
-| slope triangle A-C-B on a graph; area under a v-t line (split rectangle + triangle) | slopeTriangle, areaUnder | SimPlot.js | science/MotionKitShowcaseScene.js |
-
 === SECTION: docs/numericals.md :: "3. Emphasis" ===
 ## 3. Emphasis
 
@@ -621,13 +489,12 @@ Waves (SimWave.js, canvas; one model s(d, t) = f(t - d / v) behind every part):
 - A Text only slide (no scene, `docs/pedagogy.md` "Earn every scene") names its device in the outline: `**neither** (Text only: pull quote; <reason>)`.
 
 === BUNDLE INFO ===
-bundle stage1b, sha256 c9a030315c2bfbcf. GENERATED by tools/staged-generation/build-bundles.mjs from:
-- START-HERE.md (11478 chars)
-- briefs/stage1b-outline.md (11712 chars)
+bundle stage1b, sha256 77408daf98d8a063. GENERATED by tools/staged-generation/build-bundles.mjs from:
+- START-HERE.md (12805 chars)
+- briefs/stage1b-outline.md (15859 chars)
 - docs/pedagogy.md (7002 chars)
-- docs/generation-playbook.md :: "2. Draft" (1415 chars)
-- briefs/reference/engine-capabilities.md (6293 chars)
-- docs/mini-games.md (10204 chars)
-- briefs/reference/kit-parts.md (19381 chars)
+- docs/generation-playbook.md :: "2. Draft" (1555 chars)
+- briefs/reference/engine-capabilities.md (7045 chars)
+- docs/mini-games.md (part: -"Scene side" -"Phone layout") (7873 chars)
 - docs/numericals.md :: "3. Emphasis" (997 chars)
-Do not edit: change the sources and rebuild. Everything above is the full text of those sources; do not open them again.
+Do not edit: change the sources and rebuild. Everything above is the full text of those sources ("part": the sections and items listed here are cut, as your stage does not need them; a step that names one says how to fetch it); do not open them again.

@@ -1,0 +1,28 @@
+{
+  "id": "q-gp-statements",
+  "type": "statement-judgment@1",
+  "difficulty": "easy",
+  "bloomLevel": "understand",
+  "stem": {
+    "en": "The sequence $2, 6, 18, 54, \\dots$ is a GP. Mark each statement true or false."
+  },
+  "shuffle": false,
+  "statements": [
+    { "id": "s1", "text": { "en": "The common ratio is $3$." }, "isTrue": true },
+    { "id": "s2", "text": { "en": "The fifth term is $108$." }, "isTrue": false, "modelCorrection": { "en": "The fifth term is $54 \\times 3 = 162$." } },
+    { "id": "s3", "text": { "en": "Each term is $3$ times the term before it." }, "isTrue": true },
+    { "id": "s4", "text": { "en": "The $n$th term is $2 \\cdot 3^{n-1}$." }, "isTrue": true }
+  ],
+  "explanation": {
+    "en": "$r = 6 \\div 2 = 3$, so $a_n = 2 \\cdot 3^{n-1}$ and $a_5 = 2 \\cdot 81 = 162$, not $108$."
+  },
+  "hints": [
+    { "en": "Divide a term by the term before it to find $r$." }
+  ],
+  "tags": ["gp", "nth-term"],
+  "authoring": {
+    "status": "human-approved",
+    "flags": [],
+    "reviewedAt": "2026-11-23T00:00:00.000Z"
+  }
+}

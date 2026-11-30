@@ -16,6 +16,14 @@
 //                          (WARN when an ancestor file could not be read)
 // WARN   unused-import    an import never used
 // WARN   unbounded-loop   for(;;) / while(true): add a counted bound (a hang in check tools is silent)
+// ERROR  reserved-name    this._tick = ... (or another frame-loop field the engine base owns: _running, _rafId,
+//                          _lastTs, _hasStarted, _animateUntil, _dwellTimerId, _canvas, _ctx) in a class that extends
+//                          another: the base tests typeof this._tick to decide there is a frame loop
+// WARN   mixed-clock      a requestAnimationFrame callback mixes its timestamp argument with a start time taken from
+//                          performance.now() / Date.now() (now - t0): the rAF stamp can be EARLIER than a
+//                          performance.now() read in the same frame, so the first frame gets a negative time (crashed
+//                          ThirstyCrowGame). Use one clock: performance.now() inside the callback, or t0 from the
+//                          first rAF stamp
 // Exit 1 on any ERROR.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -314,6 +322,9 @@ function lintFile(file) {
       const m = methods.get(name)?.filter((r) => !r.static && (r.kind === 'method'));
       if (m?.length) E('member-clash', m[0].line, `this.${name} = ... overwrites the method ${name}() - rename the field`);
     }
+    if (n.superClass) for (const name of assigned) {
+      if (RESERVED_FIELDS.has(name) && !methods.has(name)) E('reserved-name', lineOfAssign(n, name), `this.${name} = ... - ${name} is owned by the engine base class (frame loop); rename the field (scene prefix, e.g. this._myTick)`);
+    }
     const inh = inheritedNames(file, n, ast);
     const own = new Set([...methods.keys(), ...fields.keys(), ...assigned]);
     const seenCall = new Set();
@@ -330,7 +341,56 @@ function lintFile(file) {
     });
     return true;
   });
+  mixedClock(ast, Wn);
   return out.sort((a, b) => a.line - b.line);
+}
+
+// Frame-loop fields of SimulationBase / CanvasSimulation (src/simulations/base): a subclass field of the same name breaks parking or the loop.
+const RESERVED_FIELDS = new Set(['_tick', '_running', '_rafId', '_lastTs', '_hasStarted', '_animateUntil', '_dwellTimerId', '_canvas', '_ctx']);
+function lineOfAssign(cls, name) {
+  let line = cls.loc.start.line;
+  walk(cls.body, (x) => { if (x.type === 'AssignmentExpression' && x.left.type === 'MemberExpression' && x.left.object.type === 'ThisExpression' && x.left.property?.name === name) { line = x.loc.start.line; return false; } return true; });
+  return line;
+}
+
+// mixed-clock: a requestAnimationFrame callback subtracting (or comparing) its timestamp argument and a time read
+// from performance.now() / Date.now(). Static: names are matched by identifier or this.<prop>, across the module.
+function mixedClock(ast, Wn) {
+  const isNow = (e) => e?.type === 'CallExpression' && e.callee.type === 'MemberExpression' && !e.callee.computed
+    && ((e.callee.object.name === 'performance' || e.callee.object.name === 'Date') && e.callee.property.name === 'now');
+  const keyOf = (e) => (e?.type === 'Identifier' ? e.name : e?.type === 'MemberExpression' && e.object.type === 'ThisExpression' && !e.computed ? `this.${e.property.name}` : null);
+  const isFn = (e) => e && /^(ArrowFunctionExpression|FunctionExpression|FunctionDeclaration)$/.test(e.type);
+  const nowKeys = new Set(); const fns = new Map();
+  walk(ast, (n) => {
+    if (n.type === 'VariableDeclarator' && n.id.type === 'Identifier') { if (isNow(n.init)) nowKeys.add(n.id.name); if (isFn(n.init)) fns.set(n.id.name, n.init); }
+    if (n.type === 'AssignmentExpression') { const k = keyOf(n.left); if (k && isNow(n.right)) nowKeys.add(k); if (k && isFn(n.right)) fns.set(k, n.right); }
+    if (n.type === 'FunctionDeclaration' && n.id) fns.set(n.id.name, n);
+    if (n.type === 'MethodDefinition' && !n.computed && n.key?.name) fns.set(`this.${n.key.name}`, n.value);
+    return true;
+  });
+  const seen = new Set();
+  walk(ast, (n) => {
+    if (n.type !== 'CallExpression') return true;
+    const c = n.callee;
+    if (!((c.type === 'Identifier' && c.name === 'requestAnimationFrame') || (c.type === 'MemberExpression' && !c.computed && c.property.name === 'requestAnimationFrame'))) return true;
+    let fn = n.arguments[0];
+    if (fn && !isFn(fn)) fn = fns.get(keyOf(fn.type === 'CallExpression' && fn.callee.property?.name === 'bind' ? fn.callee.object : fn));
+    if (!fn || seen.has(fn)) return true;
+    seen.add(fn);
+    const p = fn.params?.[0];
+    if (!p || p.type !== 'Identifier') return true;
+    walk(fn.body, (x) => {
+      if (x.type === 'BinaryExpression' && ['-', '<', '>', '<=', '>='].includes(x.operator)) {
+        const a = keyOf(x.left), b = keyOf(x.right);
+        if ((a === p.name && nowKeys.has(b)) || (b === p.name && nowKeys.has(a))) {
+          Wn('mixed-clock', x.loc.start.line, `${a} ${x.operator} ${b}: the rAF timestamp ${p.name} against a performance.now() / Date.now() time; the stamp can be earlier, so the first frame sees a negative time. Use one clock (performance.now() inside the callback, or take t0 from the first stamp)`);
+          return false;
+        }
+      }
+      return true;
+    });
+    return true;
+  });
 }
 
 let errors = 0, warns = 0;

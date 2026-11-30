@@ -15,7 +15,7 @@ Why: a look pass judges the scene alone. The learner sees the WHOLE slide: scene
 
 The repo-root `build/` (shots land in `build/slide-shots/`). `## Requests` of a scene's `<Scene>.design.md` (append only). In a scene `.js`: ONLY a trivial layout constant (`HEIGHT`, `PORTRAIT_HEIGHT`, `WIDTH`, `fullWidth` in the block, a gap or font-size constant), then `node tools/sim-test/check-scene.mjs L0N/<Scene> --bundle <Bundle>` (PASS needed, else undo the edit and file a Request). GENERATION-LOG.md only through `node tools/log.mjs add`. Never prose, blocks, questions, stubs, kit files or other lessons: those fixes go in the report.
 
-## Checklist (one verdict per slide; the tool measures 1-5b)
+## Checklist (one verdict per slide; the tool measures 1-5d)
 
 | # | Check | FAIL when |
 |---|---|---|
@@ -25,12 +25,19 @@ The repo-root `build/` (shots land in `build/slide-shots/`). `## Requests` of a 
 | 4 | Text size | rendered text under 12 px (page or scene) |
 | 5 | Title twice | phone: the same heading shown twice on one screen |
 | 5b | Repeated beat frame | two beats of one slide settle to an identical scene frame while their texts differ (tool-measured). A `Beat hold: b2.0-b2.1` line in the scene's design note passes them as HOLD: use it only when the prose deliberately talks over a still picture |
+| 5c | Could not load | the scene or activity shows its error card ("did not load", "could not load", "not saved for offline"); read the browser console |
+| 5d | Missing glyphs | DOM/SVG text has a character no font draws (tofu box) or U+FFFD; canvas text is not seen. Measured with the shooting machine's fonts |
 | 6 | Empty space | a gap wider than a third of the column, or a scene floating in empty card |
 | 7 | Colours | a hue not in the look (maroon, muddy brown, neon), or light-theme colours in dark |
 | 8 | The point | the one thing the slide teaches is not visible at its beat |
+| 9a | Focus cues | a prose `<!-- CUE:focus.<id> -->` that lights nothing, or a beat that points at a part with no cue (`node tools/focus-lint.mjs --bundle <Bundle> L0N`; owner `prose` or `scene`) |
 | 9 | Narrated (only if the course has a script) | at a cue, something on screen is lit that the voice is not speaking, or a part it names stays dim; a beat opens on words alone (`docs/narration.md` 8a, 8b) |
 
 Owner of a fix: `scene` (the scene file or its HEIGHT), `prose` (slide markdown too long, pushing the scene down), `block` (position, fullWidth), `kit` (app chrome, header, footer: the same defect on every slide).
+
+## Detour slides
+
+A detour block is a normal slide (same checklist) but short: 1-4 blocks, one idea, back to the spine. It never uses a term the spine teaches later. Ask beats and chips follow `docs/thinking-layer.md`.
 
 ## Procedure
 

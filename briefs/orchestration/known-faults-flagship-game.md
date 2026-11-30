@@ -1,0 +1,21 @@
+KNOWN FAULTS (flagship games; from flagship-game-LEARNINGS.md, each cost an owner round on The Slow Fire):
+1 A flagship is a real game: the rules of the world ARE the science. A quiz in arcade form is rejected.
+2 Each level or act: ONE idea as a causal chain (A -> B -> C). Cut everything that does not serve the chain. About 4 signs per level; merge the rest; hide earlier levels' tutorial signs.
+3 Goal visible at all times: goal card (chain in 3-4 pictures) after the predict card, a hero gauge (the level's clock or table frame), a cause gauge for the hidden variable, a one-line objective that updates.
+4 Failure is a teaching moment: one big label at the failure point naming the cause; the end card leads with what to do differently. No death here: a wrong move plays out, the card names the cause, rewind.
+5 Predict card -> play -> compare-the-ways end card with one big compare line (numbers from the sim, never typed).
+6 Every action the level needs works with every obvious input (Down, jump+Down, walk off, tap). Every object has a visual and one label saying what it does in the science.
+7 Hints: data table per level, 3 tiers (cryptic and funny / clearer / plain), escalate on repeat or after 20 s, unasked at most once per 15 s, ask by tapping the mentor portrait or H, never over cards, never pause the game. Check every trigger against real game state before writing tiers 2 and 3. Humour: gentle, Indian household, never about the player, no English idioms.
+8 Story: in + out comic per act and a finale; a deep link to any act plays that act's in-comic first. No verdict text in the finale; the learner's own numbers carry it. Check every caption against what is drawn.
+9 Look: backdrop = 3 parallax layers cached offscreen, lower contrast than play objects, own light-theme values; fill empty areas with structure. Comic backgrounds get per-picture dim. In-game bubbles translucent (0.78, solid text); the mentor bubble never covers a gauge.
+10 Phone: touch pad only in live play, frosted, 44-48 CSS px; judge 1280x720, 390x844 and 844x390 as whole compositions in one pass. Camera: platformer view about 5 hero heights, follow with look-ahead (a whole-room camera makes the hero 1/15 of the screen).
+11 Prototype the science numbers in a 30-line node script BEFORE the design; every goal, failure and compare line comes from them. Pure rules module separate from the scene and the drawing kit.
+12 Scene rules: CONTINUOUS declared; no fields named _running, _hasStarted, _rafId; state in sessionStorage; tokens only (no hex); no crypto; no backticks in template-literal comments; node --check after every edit; JS and docs ASCII-only.
+13 Presets per level (not carry-over state): levels independent, testable, deep-linkable. Test hooks on the scene (run.story(id), toEnd, getState/setState) and an autopilot for clips.
+14 Self-review gate before any hand-off: a first-time-player walk sheet (no hooks driving the hero) read by the lead asking "how do I win, and what did I learn?". If either answer is not on screen, fix it first. Walk output goes to files; read a summary.
+15 Shared files (manifest.json, module lists, glossary.json) are edited additively, never regenerated; run tools/scope-guard.mjs before and after.
+16 Phone is a target, not a note: >= 30 fps at 390x844 with CPU x4, tap targets >= 44 px, text >= 13 px, every action reachable by keyboard and by touch. (P-139: 18 fps, 28 px buttons, keyboard-only blocked.)
+17 Hints and objective lines follow the real state (dives get their own tier-3 text); a caption, gauge and picture say the same thing; any "silent no-op" action (a splint that does nothing) names why.
+18 One key = one action: one keydown listener per key (or stopImmediatePropagation); a key that closes a card or dialogue is eaten; a tap on a hotspot during a dialogue closes it AND acts. (P-139.)
+19 Drop-through skips only the surface stood on; a landing needs the feet to really cross the top. A wider skip let the hero fall past a pad and stalled the Act 3 route. (P-139.)
+20 Parallax layers: draw once at device scale, blit 1:1 clipped to the view; per-frame scaled drawImage of tile-wide layers was the whole phone fps loss (18 -> 45 fps). (P-139.)

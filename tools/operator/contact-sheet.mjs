@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from '../sim-test/lib/args.mjs';
 import { bundleFromArg, defaultBundle, KIT_ROOT, markdownOf } from '../sim-test/lib/bundle.mjs';
-import { splitSteps } from '../beat-check/vendor/splitSteps.js';
+import { splitSteps } from '../narration/vendor/splitSteps.js';
 import { lessonFiles, lessonCodeOf, lessonItems } from './lib/units.mjs';
 import { launch, openAt, shotTo, withParams } from './lib/shots.mjs';
 

@@ -22,6 +22,10 @@ Should read as one coherent model answer once built, not a keyword dump - `rubri
 
 **Every `accepted[]` entry must read grammatically in the blank** - the modal accepts any of them, not just the first. Substitute each into `___`, read the whole sentence, reword until all fit (same part of speech across `accepted[]` makes this easy).
 
+**`accepted[0]` is the one the guided build writes into the blank** (`level2Template` and the `level3` segment), so it is a whole clause, never a single short token ("n", "1", "no", "both", a letter): grading matches such a token inside a wrong answer too. bank-lint WARN `sd-accepted-token`, FAIL `sd-accepted-generic` when every entry of a list is one.
+
+**A numbered list in `prompt`:** the instruction goes before the list, or a blank line follows the last item; a line straight after the list is drawn inside its last item.
+
 ## `mode`: coach vs. full-answer
 
 - Omitted / `"full-answer"` (default): free-text answer, graded, then scaffolded. Use for **end-of-lesson review and test/exam bank questions**.

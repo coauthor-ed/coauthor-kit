@@ -1,0 +1,93 @@
+{
+  "id": "q-example-mw-faded-1",
+  "type": "math-workspace@1",
+  "_comment": "Faded worked example, step 1 of 2: prefill 2 shows the first two model lines as worked, locked rows; the student finishes the last four. q-example-mw-faded-2 is the same kind of equation with nothing given. Place them one after the other, after a fully worked slide.",
+  "difficulty": "medium",
+  "bloomLevel": "apply",
+  "stem": {
+    "en": "The first two lines are worked for you. Finish solving $\\log_5(x+3)-\\log_5(x-1)=1$."
+  },
+  "marks": 3,
+  "mode": "practice",
+  "topic": "logarithms",
+  "vars": [
+    "x"
+  ],
+  "parts": [
+    {
+      "id": "p1",
+      "shape": "step-chain",
+      "_comment": "prefill 2: the student types from modelSolution[2]. hints[].step still counts from START, so the first hint the student can reach is step 2.",
+      "label": {
+        "en": "Finish the working"
+      },
+      "start": "\\log_5(x+3)-\\log_5(x-1)=1",
+      "goal": {
+        "latex": "x=2"
+      },
+      "prefill": 2,
+      "modelSolution": [
+        "\\log_5\\frac{x+3}{x-1}=1",
+        "\\frac{x+3}{x-1}=5",
+        "x+3=5(x-1)",
+        "x+3=5x-5",
+        "4x=8",
+        "x=2"
+      ],
+      "mistakes": [
+        {
+          "latex": "x+3=5x-1",
+          "why": {
+            "en": "Multiply both terms in the bracket: $5(x-1)=5x-5$."
+          }
+        },
+        {
+          "latex": "x+3=5x+5",
+          "why": {
+            "en": "$5(x-1)=5x-5$. The minus sign stays inside the bracket."
+          }
+        }
+      ],
+      "hints": [
+        {
+          "step": 2,
+          "strategy": {
+            "en": "Multiply both sides by $(x-1)$ to clear the fraction."
+          },
+          "template": "x+3=\\placeholder{}(x-1)"
+        },
+        {
+          "step": 3,
+          "strategy": {
+            "en": "Open the bracket: multiply each term inside by 5."
+          }
+        },
+        {
+          "step": 4,
+          "strategy": {
+            "en": "Bring the $x$ terms to one side and the numbers to the other."
+          },
+          "template": "\\placeholder{}x=\\placeholder{}"
+        },
+        {
+          "step": 5,
+          "strategy": {
+            "en": "Divide both sides by the number in front of $x$. Then check: $x+3$ and $x-1$ must both be positive."
+          }
+        }
+      ],
+      "maxSteps": 7
+    }
+  ],
+  "explanation": {
+    "en": "$\\frac{x+3}{x-1}=5$, so $x+3=5x-5$, $4x=8$ and $x=2$. Check: $\\log_5 5-\\log_5 1=1-0=1$."
+  },
+  "tags": [
+    "logarithm-equation",
+    "faded-example",
+    "class-9"
+  ],
+  "authoring": {
+    "status": "ai-draft"
+  }
+}

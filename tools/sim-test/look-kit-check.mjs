@@ -608,6 +608,17 @@ const inter = (a, b) => Math.max(0, Math.min(a.x0 + a.w, b.x0 + b.w) - Math.max(
   fake.font = '600 9px Inter'; check(fake.font === '600 14px Inter', 'installFontFloor: assigning 9px reads back 14px');
   fake.font = '700 20px Inter'; check(fake.font === '700 20px Inter', 'installFontFloor: assigning 20px is unchanged');
   check(CS.installFontFloor({}, null) === false && CS.installFontFloor(null, desc) === false, 'installFontFloor: no accessor or no context -> no change (headless ctx)');
+  // 25b. SHOWN_FONT_FLOOR: the floor in design px follows the shown width; default off.
+  check(CS.CanvasSimulation.SHOWN_FONT_FLOOR === 0, 'SHOWN_FONT_FLOOR: default 0 (off)');
+  check(CS.fontFloorFor({ WIDTH: 680 }, 358) === 0 && CS.fontFloorFor({ WIDTH: 680, TYPE_FLOOR: true }, 358) === 14, 'fontFloorFor: unset -> 0, or 14 with TYPE_FLOOR');
+  const f358 = CS.fontFloorFor({ WIDTH: 680, SHOWN_FONT_FLOOR: 13 }, 358);
+  check(Math.abs(f358 - 13 * 680 / 358) < 1e-9, 'fontFloorFor: 13 shown px at 358 of 680 -> 24.7 design px');
+  check(CS.fontFloorFor({ WIDTH: 680, SHOWN_FONT_FLOOR: 13 }, 0) === 0, 'fontFloorFor: before layout -> no shown floor');
+  check(CS.fontFloorFor({ WIDTH: 680, SHOWN_FONT_FLOOR: 13, TYPE_FLOOR: true }, 1360) === 14, 'fontFloorFor: wide canvas keeps the TYPE_FLOOR 14');
+  let fl = 24.7; const fake2 = {};
+  CS.installFontFloor(fake2, desc, () => fl);
+  fake2.font = '600 17px Inter'; check(fake2.font === '600 24.7px Inter', 'installFontFloor floorOf: 17px -> 24.7px');
+  fl = 13; fake2.font = '600 17px Inter'; check(fake2.font === '600 17px Inter', 'installFontFloor floorOf: re-read on each set (resize)');
 }
 
 // 27. Watchdog: a scene that never returns is killed with the stack, exit 4 (run.mjs + watchdog.mjs).

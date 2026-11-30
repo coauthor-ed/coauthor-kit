@@ -1,0 +1,20 @@
+{
+ "events": [
+  {
+   "type": "session.retry.scheduled",
+   "data": {
+    "attempt": 2,
+    "at": 1795418107466,
+    "error": {
+     "type": "provider.rate-limit",
+     "message": "Too many requests",
+     "status": 429,
+     "response": {
+      "body": "{\"error\": {\"message\": \"Too many requests\", \"type\": \"rate_limit_error\"}}"
+     },
+     "retryAfterMs": 18000000
+    }
+   }
+  }
+ ]
+}

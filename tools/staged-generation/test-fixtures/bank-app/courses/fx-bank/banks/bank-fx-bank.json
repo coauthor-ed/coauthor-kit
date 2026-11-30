@@ -1,0 +1,57 @@
+{
+  "id": "bank-fx-bank",
+  "type": "question-bank@1",
+  "subject": "mathematics",
+  "grade": 9,
+  "chapterId": "fx-bank-ch1",
+  "title": {
+    "en": "Fixture Bank - Practice Question Bank"
+  },
+  "questions": [
+    {
+      "ref": "questions/bank/q-bank-001.json",
+      "type": "mcq-single@2",
+      "topicId": "doubling",
+      "difficulty": "easy",
+      "weight": 1,
+      "estimatedTimeSec": 45,
+      "afterLesson": "lessons/les-01.json",
+      "practice": "daily"
+    },
+    {
+      "ref": "questions/bank/q-bank-002.json",
+      "type": "mcq-single@2",
+      "topicId": "doubling",
+      "difficulty": "easy",
+      "weight": 1,
+      "estimatedTimeSec": 45,
+      "afterLesson": "lessons/les-01.json",
+      "practice": "daily"
+    },
+    {
+      "ref": "questions/bank/q-bank-003.json",
+      "type": "numeric-value@1",
+      "topicId": "doubling",
+      "difficulty": "easy",
+      "weight": 1,
+      "estimatedTimeSec": 45,
+      "afterLesson": "lessons/les-01.json",
+      "practice": "daily"
+    },
+    {
+      "ref": "questions/bank/q-bank-004.json",
+      "type": "numeric-value@1",
+      "topicId": "doubling",
+      "difficulty": "easy",
+      "weight": 1,
+      "estimatedTimeSec": 45,
+      "afterLesson": "lessons/les-01.json",
+      "practice": "daily"
+    }
+  ],
+  "authoring": {
+    "status": "human-approved",
+    "flags": [],
+    "reviewedAt": "2026-11-23T00:00:00.000Z"
+  }
+}

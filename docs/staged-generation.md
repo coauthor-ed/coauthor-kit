@@ -133,10 +133,11 @@ One chapter fits a 200K window; a whole course does not (hundreds of lessons). S
 
 ## Bank track (independent of the lesson stages above)
 
-`docs/question-bank-generation.md`'s 7 steps, split into 3 stages. Genuinely
+`docs/question-bank-generation.md`'s 7 steps, split into 3 stages plus an
+answer check (B2-verify). Genuinely
 **independent** of Stages 1a-4, not sequenced after them - only reads/writes
 `BANK-PLAN.md`, `questions/bank/*.json`, `explanations/bank/*.json`,
-`banks/*.json`, never `OUTLINE.md`/`lessons/*.json`/`simulations/L0N/`. Run
+`BANK-VERIFY.md`, `banks/*.json`, never `OUTLINE.md`/`lessons/*.json`/`simulations/L0N/`. Run
 via `node tools/staged-generation/next.mjs --bank` (every other flag works
 the same); omitting `--bank` leaves the lesson track unaffected. This is
 what lets a bank run standalone (no lessons needed, chapter source or
@@ -147,7 +148,8 @@ in the same session, in any order.
 chapter it draws from - per-topic coverage rules and the coverage matrix are
 in `docs/question-bank-generation.md`'s Plan step, not restated here.
 Output: `BANK-PLAN.md` (matrix, then a `## Question list` section, one line
-per planned question, exactly `- <id> - <type> - <topicId> - <difficulty>`,
+per planned question, exactly `- <id> - <type> - <topicId> - <difficulty> - <practice>`
+(practice optional: daily | weekly | test),
 same hard-format spirit as `OUTLINE.md`'s `## Lesson list`, matching the
 matrix row-for-row) - plus `FIGURES.md`/`GENERATION-LOG.md` if no prior
 lesson run to reuse. **Stop after `BANK-PLAN.md`.** Do not write question
@@ -164,8 +166,17 @@ computes the batch from consecutive same-`topicId` runs up to
 **Stop once the batch's questions all have their file, validated.** Do not
 touch the bank index or any question outside this batch.
 
+**Stage B2-verify - Answer check** (`briefs/bank2-verify.md`). A fresh agent
+per written batch (same batches) re-solves every question blind with
+`tools/blind-solve.mjs show/grade --bank`, fixes wrong keys, values, units,
+constants, tables or options, cites the source line of every key (`_src`;
+`mark` refuses a key without one), and marks each id with `blind-solve.mjs mark`
+in `courses/<b>/BANK-VERIFY.md` (append-only; a mark holds while the file's
+hash is unchanged). Runs beside B2 for questions already written.
+
 **Stage B3 - Assemble** (steps 5-6). One run per bank, after every planned
-question has its file. Output: `banks/bank-<bundle>.json` - `chapterId`/
+question has its file and is verified, and none is parked. `validators/bank-lint.mjs`
+runs first (a FAIL is fixed and re-verified before the bank is written). Output: `banks/bank-<bundle>.json` - `chapterId`/
 `chapterIds` only if confidently known, otherwise left unset for a human
 reviewer via authoring-app (`docs/question-bank-generation.md`'s Assemble
 step) - then validate everything. **Stop after validation is clean.**
@@ -175,4 +186,4 @@ automatically.
 
 ## Getting each stage's invocation
 
-Run `node tools/staged-generation/next.mjs` (add `--bank` for the Bank track, `--list` for every run that can start now) and paste the line it prints into a fresh session (Claude Code, Antigravity, opencode, or similar). By hand, the same line works: `Read START-HERE.md and follow it. Stage: <1a|1b|2|3|3-look|3-slides|4|B1|B2|B3>. Bundle: <id>. Target: <L0N | simulations/L0N/<Scene>.stub.md | ...>.` Each brief states what to read, what to produce, what not to touch and the check that must pass; a run without a hard stop reliably drifts into the next stage. Stage 1a and 1b are separate runs precisely so they can go to two different models.
+Run `node tools/staged-generation/next.mjs` (add `--bank` for the Bank track, `--list` for every run that can start now) and paste the line it prints into a fresh session (Claude Code, Antigravity, opencode, or similar). By hand, the same line works: `Read START-HERE.md and follow it. Stage: <1a|1b|2|3|3-look|3-slides|4|B1|B2|B2-verify|B3>. Bundle: <id>. Target: <L0N | simulations/L0N/<Scene>.stub.md | ...>.` Each brief states what to read, what to produce, what not to touch and the check that must pass; a run without a hard stop reliably drifts into the next stage. Stage 1a and 1b are separate runs precisely so they can go to two different models.

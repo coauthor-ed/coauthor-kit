@@ -3,7 +3,7 @@
 //
 //   node tools/operator/web-mode.mjs off|on|status
 // Writes ./.claude/settings.json (Claude Code: permissions.deny WebSearch/WebFetch) and ./opencode.json
-// (OpenCode: permission.webfetch/websearch). Other keys are preserved. Key names are kept in lib/harness.mjs:
+// (OpenCode: permission.webfetch/websearch AND the V2 permissions array, kept in step). Other keys are preserved. Key names are kept in lib/harness.mjs:
 // verify them against each harness's current docs when you upgrade it.
 import { webState, setWeb } from './lib/harness.mjs';
 

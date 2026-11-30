@@ -1,0 +1,12 @@
+{
+  "gates": [
+    { "name": "validate", "cmd": ["node", "validators/validate.mjs", "--bundle", "{bundleDir}", "--lesson", "{lesson}"] },
+    { "name": "thinking-lint", "cmd": ["node", "validators/thinking-lint.mjs", "{lessonPath}"] },
+    { "name": "flow-lint", "cmd": ["node", "validators/flow-lint.mjs", "{lessonPath}"] },
+    { "name": "focus-lint", "cmd": ["node", "tools/focus-lint.mjs", "--bundle", "{bundleDir}", "{lesson}"] },
+    { "name": "prose-lint", "cmd": ["node", "tools/prose-lint.mjs", "--bundle", "{bundleDir}", "--lesson", "{lesson}"] },
+    { "name": "worlds-audit", "cmd": ["node", "tools/sim-test/worlds-audit.mjs", "--bundle", "{bundleDir}", "--lesson", "{lesson}"] },
+    { "name": "check-pool", "cmd": ["node", "tools/check-pool.mjs", "--bundle", "{bundleDir}"], "timeout": 120 },
+    { "name": "dp-dump", "cmd": ["node", "tools/dp-dump.mjs", "--bundle", "{bundleDir}", "--lesson", "{lessonPath}"], "timeout": 300 }
+  ]
+}

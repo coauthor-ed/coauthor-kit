@@ -1,0 +1,18 @@
+{
+  "id": "fx-bank",
+  "moduleId": "fx-bank",
+  "type": "module",
+  "authorId": "fx-bank",
+  "title": {
+    "en": "Fixture bank"
+  },
+  "curriculumAlignment": "core",
+  "lessons": [
+    {
+      "lessonRef": "lessons/les-01.json",
+      "title": {
+        "en": "Doubling"
+      }
+    }
+  ]
+}

@@ -17,6 +17,7 @@ Must get right: <one item per line: (slide|derived) the fact, number, colour or 
 Not yet taught: <words and ideas the scene must not show (later lessons)> | none
 Reuse: <an existing scene or helper in this bundle to import, and what for> | none
 Copy-from: <id from tools/find-scene.mjs, optional: a verified scene of another bundle Stage 3 copies and adapts>
+Focus: <every scene slide whose prose points at a part ("look at", "here", "the red ball"): ids the prose cues with <!-- CUE:focus.<id> --> (docs/narration.md 8c)>
 Narration: <only when the OUTLINE says `Narration: narrated`: ids the voice will name (each cell, margin, group, legend part); moves the teacher demonstrates (cue ids); per wait: closed (what end the scene detects) or exploration> (docs/narration.md 13)
 Self-check: counts ok, arithmetic ok, no contradictions   (see Stage 2 step 4a; unresolved: `Open question: ...`)
 

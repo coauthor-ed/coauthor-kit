@@ -1,0 +1,10 @@
+{
+ "killed_by_probe": true,
+ "seconds": 50.21,
+ "event_types": [
+  "step_start",
+  "retry"
+ ],
+ "errors": [],
+ "stderr": ""
+}

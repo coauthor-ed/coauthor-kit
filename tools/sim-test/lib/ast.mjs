@@ -108,6 +108,7 @@ export function classMembers(classNode) {
   const methods = new Map(); // name -> [{ kind, static, line }]
   const fields = new Map();
   const assigned = new Set();
+  const read = new Set();   // every this._x the class reads or writes (a base that tests typeof this._tick owns _tick)
   for (const m of classNode.body.body) {
     if (!m.key || m.computed) continue;
     const name = m.key.name ?? m.key.value;
@@ -121,8 +122,9 @@ export function classMembers(classNode) {
     if (n.type === 'AssignmentExpression' && n.left.type === 'MemberExpression' && n.left.object.type === 'ThisExpression' && !n.left.computed) {
       assigned.add(n.left.property.name);
     }
+    if (n.type === 'MemberExpression' && n.object.type === 'ThisExpression' && !n.computed && n.property.type === 'Identifier' && n.property.name.startsWith('_')) read.add(n.property.name);
   });
-  return { methods, fields, assigned };
+  return { methods, fields, assigned, read };
 }
 
 export function firstClass(ast) {
@@ -183,7 +185,7 @@ export function inheritedNames(file, classNode, ast) {
       const mf = found?.file, mc = found?.cls || null;
       if (!mc) { complete = false; break; }
       const mm = classMembers(mc);
-      for (const k of [...mm.methods.keys(), ...mm.fields.keys(), ...mm.assigned]) { names.add(k); if (inKit(mf)) kitNames.add(k); }
+      for (const k of [...mm.methods.keys(), ...mm.fields.keys(), ...mm.assigned, ...mm.read]) { names.add(k); if (inKit(mf)) kitNames.add(k); }
       sup = sup.arguments[0];
     }
     if (sup.type !== 'Identifier') { complete = false; break; }
@@ -201,7 +203,7 @@ export function inheritedNames(file, classNode, ast) {
     walk(r.ast, (n) => { if (!pc && (n.type === 'ClassDeclaration') && n.id?.name === importedName) { pc = n; return false; } return true; });
     if (!pc) { complete = false; break; }
     const m = classMembers(pc);
-    for (const k of [...m.methods.keys(), ...m.fields.keys(), ...m.assigned]) { names.add(k); if (inKit(nextFile)) kitNames.add(k); }
+    for (const k of [...m.methods.keys(), ...m.fields.keys(), ...m.assigned, ...m.read]) { names.add(k); if (inKit(nextFile)) kitNames.add(k); }
     curFile = nextFile; curAst = r.ast; cls = pc;
   }
   return { names, kitNames, complete };

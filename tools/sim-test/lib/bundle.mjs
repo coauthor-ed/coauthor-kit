@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { splitSteps } from '../../beat-check/vendor/splitSteps.js';
+import { splitSteps } from '../../narration/vendor/splitSteps.js';
 
 export const KIT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 export const KIT_SIMS = path.join(KIT_ROOT, 'simulations-kit', 'src', 'simulations');
@@ -16,7 +16,7 @@ export function resolveBundle(arg) {
   const tries = [path.resolve(arg), path.join(process.cwd(), 'courses', arg), path.join(KIT_ROOT, 'courses', arg)];
   for (const d of tries) {
     if (fs.existsSync(d) && fs.statSync(d).isDirectory()
-      && ['blocks', 'lessons', 'simulations', 'OUTLINE.md', 'parts', 'bundle.json', 'source'].some((f) => fs.existsSync(path.join(d, f)))) return d;
+      && ['blocks', 'lessons', 'simulations', 'OUTLINE.md', 'parts', 'bundle.json', 'source', 'BANK-PLAN.md'].some((f) => fs.existsSync(path.join(d, f)))) return d;
   }
   return null;
 }
@@ -271,8 +271,33 @@ export function markdownOf(bundleDir, json) {
 
 // Slides/questions whose simulation (or poe-observe-sim / mini-game top-level src) is this scene.
 // A mini-game mounts once with no beats (beats: null).
+// Block / question files the bundle's lessons link (manifest.json lessons -> blocks[].blockRef), as absolute paths.
+// null when the bundle has no manifest or no lesson (early staged generation): nothing can be called orphan then.
+const linkCache = new Map();
+export function linkedFiles(bundleDir) {
+  if (linkCache.has(bundleDir)) return linkCache.get(bundleDir);
+  let set = null;
+  try {
+    const man = JSON.parse(fs.readFileSync(path.join(bundleDir, 'manifest.json'), 'utf8'));
+    for (const ref of man.lessons || []) {
+      let les; try { les = JSON.parse(fs.readFileSync(path.join(bundleDir, ref), 'utf8')); } catch { continue; }
+      set ??= new Set();
+      for (const b of les.blocks || []) { const r = typeof b === 'string' ? b : b?.blockRef; if (r) set.add(path.resolve(bundleDir, r)); }
+    }
+  } catch { /* no manifest */ }
+  linkCache.set(bundleDir, set);
+  return set;
+}
+
+/** The attachers that count for beat maps: those a lesson links; all of them when none is linked (a draft bundle). */
+export function liveAttachers(att) {
+  const linked = att.filter((a) => a.linked);
+  return linked.length ? linked : att;
+}
+
 export function attachersOf(bundleDir, sceneFile) {
   const want = rel(bundleDir, sceneFile);
+  const links = linkedFiles(bundleDir);
   const out = [];
   for (const { path: p, json } of contentFiles(bundleDir)) {
     const src = json.simulation?.src || (/^(poe-observe-sim|mini-game)@/.test(json.type || '') ? json.src : null);
@@ -283,8 +308,12 @@ export function attachersOf(bundleDir, sceneFile) {
     const { steps, authored } = md ? splitSteps(md) : { steps: [], authored: false };
     out.push({
       id: json.id || path.basename(p, '.json'), path: p, type: json.type,
+      // linked: a lesson in the manifest uses this block (false: an orphan left in the folder, e.g. UNUSED).
+      linked: links ? links.has(path.resolve(p)) : true,
       role: json.simulation?.role || (/^mini-game@/.test(json.type || '') ? 'game' : null),
       fullWidth: !!json.simulation?.fullWidth,
+      // mode: what tells this mount apart besides its beat count (config.setupMode/mode/world or simulation.world), or null.
+      mode: json.simulation?.config?.setupMode ?? json.simulation?.config?.mode ?? json.simulation?.config?.world ?? json.simulation?.world ?? null,
       beats: md && !/^mini-game@/.test(json.type || '') ? steps.length : null, authored, steps,
     });
   }

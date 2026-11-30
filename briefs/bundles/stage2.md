@@ -26,6 +26,9 @@ A big course (several books or volumes) is one bundle split into parts: `courses
 | R | `briefs/stageR-critique.md` | critique one lesson: files review notes only (`Check: facts / pedagogy / answers`) |
 | 5 | `briefs/stage5-showcase.md` | after approval: Discover card text and screenshot targets (`showcase.json`, `intro.md`) |
 | B1 / B2 / B3 | `briefs/bank1-plan.md`, `bank2-questions.md`, `bank3-assemble.md` | question bank track |
+| B2-verify | `briefs/bank2-verify.md` | bank track: re-solve one written batch blind, fix wrong keys/values/units, mark it (`tools/blind-solve.mjs`); B3 waits for it |
+| B4 | `briefs/bank4-check.md` | bank track, after B3: spot check 20 items; a wrong key reopens its topic for B2-verify. B5 is the operator's script (`bank-close.mjs`). COMPLETE is not the end: run bank-close; never approve.mjs on a bank |
+| Banks, several at once | `docs/antigravity-swarm-banks.md` | Antigravity `/swarm`: one worker per module (owner types `/swarm`); not cheaper, about 3x faster |
 
 **Bundled invocation:** if your invocation names a file under `briefs/bundles/`, that one file already holds this START-HERE, your brief (the section `=== FILE: briefs/<brief>.md ===`) and every kit doc the brief tells you to read: use it, and skip each "read X" for a file listed in its `=== BUNDLE INFO ===` footer (read course files, run tools, view images as the brief says).
 
@@ -45,10 +48,10 @@ Read your brief in full now. It names everything else you read, and when. Read n
    - Bound every command's output: pipe anything that may be long through `| head -40` (or use `--no-text`). One 25K-character result is re-sent on every later turn.
    - Make all the edits you know of in ONE turn (independent tool calls side by side), not one edit per turn: every turn re-sends the whole conversation.
 4. Every stage ends with its own check passing (your brief names it). FAIL must be fixed. A WARN about what a learner sees or what breaks is fixed or explained in one line in the log or design note; `note:` lines are advisory and need nothing.
-5. `GENERATION-LOG.md` is a write-only trail for a human reviewer, written only through `node tools/log.mjs add --bundle <Bundle> --stage <S> --lesson <L> --model "<name>" "<text>"` (never edit or read the file); it is never your state or your source of precedents. Stages 1a, 1b, 2, 4 and the bank stages add their own section at the end, opening with `Model: <name>` (what you are), terse: decisions, flags, deviations. Stage 3 never touches it directly: `log-stage3.mjs` writes it (or prints LOG TEXT for the operator). Nobody reads it to learn what earlier lessons or scenes did, or whether a target is done: the files, the design note's `Status:` and `## Progress` say that. Stage 1b is the one exception: it reads the Stage 1a section for the figures flagged unclear.
+5. `GENERATION-LOG.md` is a write-only trail for a human reviewer, written only through `node tools/log.mjs add --bundle <Bundle> --stage <S> --lesson <L> --model "<name>" "<text>"` (never edit or read the file); it is never your state or your source of precedents. Stages 1a, 1b, 2, 4 and the bank stages add their own section at the end, opening with `Model: <name>` (what you are), terse: decisions, flags, deviations. Stage 3 never touches it directly: `log-stage3.mjs` writes it (or prints LOG TEXT for the operator). Nobody reads it to learn what earlier lessons or scenes did, or whether a target is done: the files, the design note's `Status:` and `## Progress` say that. Two exceptions: Stage 1b reads the Stage 1a section for the figures flagged unclear; Stage B1 reads it for source corrections.
 6. Numbers you state (counts of slides, figures, scenes) come from a command's output, never from memory.
 7. Say what you could not do or verify. Do not stop before the report is written. Do not start the next stage.
-8. **Your target's files already exist** (`Resume:` in the invocation, or you find a design note or scene file of your target): they are your own earlier work, from a run that died. Do not guess whether they are right, committed or "suspicious". Read the design note and its `## Progress` lines, run the stage's check, and redo only what is not marked done. A stale note (no `## Progress`, or no Layout, Beats, Numbers or Tests to run) with code present: run `ident-lint` and the check, add Progress for what exists, APPEND the missing sections; do not rewrite, do not explore kit source.
+8. **Your target's files already exist** (`Resume:` in the invocation, or you find a design note or scene file of your target): they are your own earlier work, from a run that died. The conductor rolls back a killed run's unfinished pass, so what you find was finished, or is a Resume. Do not guess whether they are right, committed or "suspicious". Read the design note and its `## Progress` lines, run the stage's check, and redo only what is not marked done. A stale note (no `## Progress`, or no Layout, Beats, Numbers or Tests to run) with code present: run `ident-lint` and the check, add Progress for what exists, APPEND the missing sections; do not rewrite, do not explore kit source.
 9. **Hedging costs the budget.** If you change your mind three times on one question, take the simpler option, write it in the design note under `## Decisions` (or `## Requests` if the stub or slide is at fault) and move on. A stub that contradicts itself or its slide: take the reading closest to the slide's point, one line under `## Requests`.
 
 10. **No web.** Never call a web search or page-fetch tool unless the invocation has `Web: on` (or the operator allows it in an interactive run: `briefs/reference/interactive.md` rule 9); an unverifiable fact is flagged in the log, not searched. Never run anything in `tools/operator/` (one exception: Stages 3-slides and 4 run `tools/operator/slide-shots.mjs`).
@@ -79,8 +82,14 @@ These serve every stage. Each brief lists the tools only its stage uses (Stage 3
 | `node tools/sim-test/scene-info.mjs <L0N/Scene> --bundle <b>` | what to build: attaching slides, REAL beat counts, beat texts |
 | `node tools/narration-lint.mjs --bundle <b> <L0N> [--all]` | a narration script before audio: every beat scripted, no talking past the screen, cue ids exist, waits well formed |
 | `node validators/validate.mjs <file...>` | JSON structure |
+| `node validators/bank-lint.mjs --bundle <b> [--ids a,b] [--against <dir>]` | bank quality: FAIL broken guided builds and empty units; WARN key skew, long sentences, off-source words, textbook refs, plan vs list, repeats of another bank (`--against` or BANK-NOTES `Avoid:`) |
 | `node tools/find-source.mjs "<term>" [--bundle B]` | does the source say it? (offline fact check; bounded output) |
 | `node tools/find-scene.mjs "<what it shows>"` | a verified scene of another bundle to reuse (Stage 2/3 only) |
+| `node tools/staged-generation/quota.mjs` | how much of the plan limit is used (`--probe`, `--watch -- <cmd>`, `--statusline claude`, `--agy-hook on`) |
+
+## Quota keys (for the teacher)
+
+Run `node tools/operator/harness-setup.mjs --harness <h>` (claude-code, opencode or antigravity): it writes the permission file and prints the key setup.
 
 === FILE: briefs/stage2-lesson.md ===
 # Stage 2 - One lesson: blocks, questions, lesson file, scene stubs
@@ -99,6 +108,7 @@ If the invocation has `Only: arcade slide(s) aNN` the lesson already exists: thi
 6. Only the FIGURES.md entries your slides reference: `node tools/doc-section.mjs courses/<Bundle>/FIGURES.md "<label>"`. Open a page image only when an entry lacks a detail you need; then add that detail to FIGURES.md and log it.
 7. `docs/numericals.md` in full (worked calculations, emphasis, affordance; required under plain or college).
 8. A chapter with hard names or terms: `docs/glossary.md` (AGENTS.md rule 15). Descriptive questions: `docs/descriptive-questions-and-cbse-marks.md`.
+9. Maths (subject `mathematics`): `docs/math-workspace.md` in full, the subject pack's items 3-6 and 8, and the examples it names (`examples/example-question-math-workspace-*.json`).
 
 ## Write-scope
 
@@ -109,6 +119,7 @@ This lesson's blocks, questions, explanations, lesson file, `simulations/L0N/*.s
 0. An arcade slide (`practice`, id `aNN` in the outline; block `blk-l0N-aNN`, placed in the lesson after the `s` slide the outline puts it after): a `content-block@1` whose prose is ONE short line (the game explains itself), `simulation: { src, position: "below" }`, one stub in the arcade format (stub-format.md). Its deck is a data file; the first arcade slide of the chapter names it `simulations/<lesson>/<Chapter>Deck.js` as the stub's `Shared helper:`, later games reuse it.
 1. Blocks, in slide order, as OUTLINE.md says (roles, predict/verdict pairs, the one mini-game). The game slide is a `mini-game@1` block - top-level `src`, optional `objective`/`xp`, no prose (SKILL.md) - never a content-block holding a game scene; its setup text goes on the slide before. Prose in sibling `.md` files (`markdownRef`/`promptRef`). Every block `"authoring": { "status": "ai-draft" }`. A deferred predict hands its verdict to the very next block (SKILL.md).
 2. Questions, then the lesson file last (so no question is left unreferenced). A lesson mount does not shuffle options, so vary where the correct `mcq-single@2` option sits (1st to 4th, roughly evenly; never mostly 1st or 2nd) and make the wrong options equally plausible and similar in length; `node tools/staged-generation/question-mix.mjs <Bundle>` shows the spread.
+2a. Maths: write each outline `Solve:` item as a `math-workspace@1` question placed after the slide it names (worked slide, then the faded item with `prefill`, then the same kind with nothing given). Check every key by hand first. Each item: `mistakes` for the skill's top 2 slips (subject card 4), each `why` one kind sentence naming the slip; hints at every step a learner can stall on, 3 levels on multi-step items (strategy, then a template, then the next line); `hints[].step` k leads to `modelSolution[k]`. The worked slide before it and the item's own stem say what working is expected ("The first two lines are worked for you"): add no extra block for that, it would break the outline's slide count. Quick checks stay `numeric-value@1` (with `wrongValues`) or `mcq-single@2` (each distractor one slip, with its option `feedback`). Then `node validators/mw-lint.mjs --bundle <Bundle>` (0 FAIL) and `node tools/blind-solve.mjs show|grade --bundle <Bundle> --lesson L0N` (math-workspace parts are graded by the engine math core). Thinking fields (`docs/thinking-layer.md` Maths section): every `mistakes[]` entry gets a `mistakeId` from `docs/math-mistakes.json`; use `confidence`, `estimate`, `plan`, `findError` on about 1 item in 3, at most two features per item (reasons and moves are light); every step-chain / two-sided item gets `moves[k]` (2-3 choices, one correct, a `why` on each wrong one) at every step the student writes, and `reasons` at every key step; a frequency/tally table is a `table` part.
 3. Every block that shows a scene gets its real `"simulation": { "src": "simulations/L0N/<Scene>.js", "position": ... }` now (a `mini-game@1` block: `"src"`), even though the scene is not written yet.
 3a. A slide whose outline line names a `figure` field: write it per docs/figures.md (layout, caption, 2-6 items, `step` per item matching the beats, at most 3 notes). Never draw a flow or panels with `diagram`; lesson-check warns. A `figure.renderer` slide follows docs/renderers.md; run `renderer-lint`. Check the library first (`add-renderer.mjs --list`); add a fit with `add-renderer.mjs`, write a new renderer only when none fits.
 4. One stub per scene (briefs/reference/stub-format.md). Write the slide prose FIRST, then the stub with its header lines (Save path, Attached by, Base class) and Beats left to fill; then run `node tools/sim-test/scene-info.mjs L0N --bundle <Bundle>` (it lists scenes by stub, so the stub must exist) for the real beat counts, and complete the stub's Beats and Per beat from them. For a count before any stub exists, count the STEP markers in the slide's markdown. Decide the base class (and `Component:`) from the content with the table in `briefs/reference/stub-format.md` ("Choosing the base class"), not by habit. A scene reused from an earlier lesson needs no new stub. A scene on two or more slides: follow stub-format.md's multi-slide rule (per-slide Per beat lists, `Beat maps:` or `Same beats on all slides: yes`, or variant files) - lesson-check fails it otherwise. Reusing a scene an EARLIER lesson owns: the moment your block points at it, that owner's stub must declare your mount; lesson-check runs the gate on it and names the fix. You may amend that one stub for this (never its design or prose). If the counts cannot be told apart, or the two mounts play by different rules, add a variant file in YOUR lesson's folder (`<Scene>-<context>`) instead and leave the owner alone. Do not change a slide's prose to make beat counts differ; that is a workaround - use variants. For a generic mechanism (particles, a number line, a lever, a graph of a standard law; not a story- or cast-bound scene) run `node tools/find-scene.mjs "<what it shows>"` once: if a hit fits, add the header line `Copy-from: <id>` (`Reuse:` keeps its meaning: something in THIS bundle); no fit: no line.
@@ -121,7 +132,17 @@ This lesson's blocks, questions, explanations, lesson file, `simulations/L0N/*.s
    - Affordance: the `Dials:` line names how each control looks (button with a pressed state, slider with its value, chip in the sentence) and the prompt that says the move (`docs/numericals.md` 4).
    - Last, one line before `## Per beat`: `Self-check: counts ok, arithmetic ok, no contradictions` (or what you fixed). Something you cannot settle: `Open question: ...` in the stub, so the Stage 3 agent sees it first.
 5. `node tools/staged-generation/lesson-check.mjs <Bundle> L0N` until PASS. The stub's `## Verbatim slide markdown` copies must equal the prose files: do not write a generator script for them, run the check with `--fix-verbatim` after any prose edit (it re-copies them). Slide count: the outline's plan, plus one briefing block per game (a `mini-game@1` block carries no prose), plus any slide you log a reason for.
-6. Log under `## Stage 2 - L0N`: `Model:` line, deviations from OUTLINE.md and why, any slide with neither scene nor image and why, details added to FIGURES.md.
+6. Log with `node tools/log.mjs add --bundle <Bundle> --stage "2" --lesson L0N --model "<name>" "<text>"` (heading `## Stage 2 - L0N` and `Model:` line): deviations from OUTLINE.md and why, any slide with neither scene nor image and why, details added to FIGURES.md.
+
+## Forks, asks, detours (docs/thinking-layer.md)
+
+Write what Stage 1b marked: `asks` in the slide's block, `fork` / `compressible` / `challenge` / `core` on the lesson `blocks[]` entry, and each detour as `detours/<id>.json` (1-4 blocks, kind refute|whatif|deepen|remedy, no nested fork). Seed refutations and ask replies from distractor `feedback`. No caps exceeded: 2 forks, 2-4 asks per explaining slide. Run `node validators/flow-lint.mjs --bundle <id>`.
+
+Science and SST fields (docs/thinking-layer.md Q-135c sections, as marked in OUTLINE.md): `misconception` ids from the kit lists (`docs/misconceptions-*.json`, `math-mistakes.json`) first, and copy each used id with its card into the bundle's `misconceptions.json`; none fits: a bundle id with id, topic, en, example, card; probe/whatIf/reasons/teach/evidence-board/predict-grid text seeded from the distractor `feedback` and the slide prose. Run `node validators/thinking-lint.mjs courses/<Bundle> --engine <engine>` (validate.mjs runs it too): 0 FAIL.
+
+Leaks the reviewer finds every time (docs/thinking-layer.md): fork feedback promising a detour; a probe, ask reply, POE reason or lever label that states the answer; a right option that is the longest. A what-if grid (`simulation.whatIf`) goes on the block the outline names; its scene needs `static outcome` (Stage 3).
+
+An OUTLINE `Decision problem:` line is not yours (own run, `briefs/decision-problem.md`).
 
 ## Writing the prose
 
@@ -134,12 +155,14 @@ This lesson's blocks, questions, explanations, lesson file, `simulations/L0N/*.s
 - Under plain or college: no game, play, level, score, badge or challenge wording in prose, titles, `objective` or the game briefing slide (say exercise, task, practice; `docs/mini-games.md` "Exercise, not game"). prose-lint flags them.
 - Never copy textbook sentences; the source's numbers belong in questions, not prose (AGENTS.md rule 4; `bundle.json` `sourceOwned`: see `docs/copyright-and-sourcing.md`).
 - Narrated course (OUTLINE `Narration: narrated`): define each new term in the prose where it is first used, with this slide's numbers (the glossary alone is not enough); show where every number on screen comes from; every button label says its effect; check each invented name for a misleading everyday meaning (a plastics plant "reactor" was heard as nuclear). Each stub gets its `Narration:` line (stub-format.md). `docs/narration.md` 2a, 13.
+- Focus cues (every course): a scene slide whose prose points at a part ("look at", "here", "the red ball") gets `<!-- CUE:focus.<id> -->` just before the word that names it; the stub's `Focus:` line lists the ids so Stage 3 tags them. `docs/narration.md` 8c.
 - Nothing from a later lesson (rule 7): re-read your slides in order once before finishing.
 
 ## Done means
 
 - [ ] lesson-check PASSES (validate, stubs, scene paths).
 - [ ] Every scene slide has `simulation.src` and a stub with REAL beats; every stub's last line is `Shared helper: ...`.
+- [ ] Maths: every `Solve:` item written; mw-lint 0 FAIL; blind-solve agrees.
 - [ ] Log section written with `Model:`.
 
 Report (START-HERE.md section 3) plus: slides, questions and stubs written (from lesson-check), deviations from the outline, and judgment calls the outline left to you.
@@ -170,6 +193,9 @@ Staged run (your task begins `Read START-HERE.md and follow it` or `Read briefs/
 6. Social-studies chapter, or any 2/3/5-mark descriptive question: read `docs/descriptive-questions-and-cbse-marks.md` first - `semantic-descriptive@1` is primary there, not a fallback.
 7. Given a line like `Read START-HERE.md and follow it. Stage: ...`: that file and the brief it routes you to replace this list - follow them. Working across several separate agent runs instead of one continuous session (to keep context small, or to route different passes to different models): `docs/staged-generation.md` splits this playbook into source-scan / outline / lesson / simulation / module passes with hard stop points; `tools/staged-generation/next.mjs` detects which pass is next and prints its one-line invocation.
 8. Generating a **question bank**: read `docs/question-bank-generation.md`, not the playbook above - sourced from the chapter directly, never a lesson. Every other rule below still applies; only source and `questions/bank/`/`banks/`/`explanations/bank/` differ. Staged-generation: `node tools/staged-generation/next.mjs --bank` - independent of, and interleavable with, the lesson track above.
+
+## Big jobs (several parts, fix rounds, an audit)
+Read `docs/orchestration.md` first (lead only). One unattended session, never several. Thin lead, workers on briefs, `tools/gates.mjs` with a baseline, `tools/scope-guard.mjs` around every build, a reviewer before fixes, one independent audit (pass: no S1, at most 2 S2). Templates: `briefs/orchestration/`.
 
 ## Hard rules
 
@@ -292,25 +318,43 @@ Numbers are always zero-padded to 2 digits: `L01`/`s01`/`les-01`, combined `L02S
 
 `validators/validate.mjs` catches a mismatched pairing when you validate the lesson file (it resolves `blockRef`s), but know the rule directly rather than relying on that.
 
-**Questions** (`registry/questions.json`): `mcq-single@2`, `numeric-value@1`, `fuzzy-descriptive@1`, `drag-match@1`, `equation-input@1`, `diagram-hotspot@1`, `diagram-label@1`, `sequence-order@1`, `match-categorize@1`, `fill-blank@1`, `fill-blank@2`, `statement-judgment@1`, `semantic-descriptive@1`, `semantic-descriptive@2`, `plot-function@1`, `assertion-reason@1`, `comprehension-set@1`, `error-correction@1`, `math-workspace@1` (maths answers: steps, forms, sets, slots - see `docs/math-workspace.md`) (`molecule-drag-match@1` is a legacy alias for `drag-match@1` - never author it, it's kept only so old content keeps loading; `structured-descriptive@1` is **deprecated - never author it**, its negation-aware keyword-pattern scorer produces unreliable grading in practice, `validators/validate.mjs` hard-fails any file still using it - convert to `semantic-descriptive@1` instead, see `docs/descriptive-questions-and-cbse-marks.md`)
+### Question types
+
+**Questions** (`registry/questions.json`): `mcq-single@2`, `numeric-value@1`, `fuzzy-descriptive@1`, `drag-match@1`, `diagram-hotspot@1`, `diagram-label@1`, `sequence-order@1`, `match-categorize@1`, `fill-blank@1`, `fill-blank@2`, `statement-judgment@1`, `semantic-descriptive@1`, `semantic-descriptive@2`, `plot-function@1`, `assertion-reason@1`, `comprehension-set@1`, `error-correction@1`, `math-workspace@1` (maths answers: steps, forms, sets, slots - see `docs/math-workspace.md`) (`equation-input@1` is banned - validate.mjs fails it; use `math-workspace@1` `expression`. `molecule-drag-match@1` is a legacy alias for `drag-match@1` - never author it, it's kept only so old content keeps loading; `structured-descriptive@1` is **deprecated - never author it**, its negation-aware keyword-pattern scorer produces unreliable grading in practice, `validators/validate.mjs` hard-fails any file still using it - convert to `semantic-descriptive@1` instead, see `docs/descriptive-questions-and-cbse-marks.md`)
 
 See `examples/example-question-mcq.json` / `example-question-numeric.json` for the two most common shapes, and `examples/example-question-match-categorize.json` for `match-categorize@1` (`stem`, `categories`, `chips`) - classification exercises. For any other type, match existing engine-repo content - ask rather than guess at an unfamiliar one's fields.
 
 The CBSE formats below (assertion-reason, the 2/3/5-mark and writing-skill uses of semantic-descriptive, cloze, error-correction) are school-board shapes; a non-school audience card may set them aside (`packs/audience/`).
 
+#### `assertion-reason@1`
+
 `assertion-reason@1`: CBSE Assertion/Reason format - `{ assertion: {en}, reason: {en}, correctOptionId }`, letters `a`-`d` (`optionSet: "standard5"` adds `e`). Never author `stem`/`options`; the CBSE option texts are fixed in the plugin. Optional `optionFeedback: {b,c,d}` gives per-wrong-letter feedback instead of a generic "Incorrect." - `explanation` is separate, always shown regardless of correctness. See `examples/example-question-assertion-reason.json`.
 
-`semantic-descriptive@1` is the **primary type for social-studies chapters** and CBSE 2/3/5-mark descriptive answers generally - rubric-graded free response, tiered nudge -> clue -> guided-build scaffold, optional `mode: "coach"` for a mid-lesson (vs. review/test) instance. Read `docs/descriptive-questions-and-cbse-marks.md` first. See `examples/example-question-semantic-descriptive.json` for the shape. For a maths/physics/chemistry equation, derivation, or step-by-step proof answer, set `"answerMode": "math"` and see that doc's "Math-heavy and step-by-step answers" section (`examples/example-question-semantic-descriptive-math.json` for the shape) - do not use `equation-input@1` for a mostly-prose proof, it is for answers that are a single equation only.
+#### `semantic-descriptive@1`
+
+`semantic-descriptive@1` is the **primary type for social-studies chapters** and CBSE 2/3/5-mark descriptive answers generally - rubric-graded free response, tiered nudge -> clue -> guided-build scaffold, optional `mode: "coach"` for a mid-lesson (vs. review/test) instance. Read `docs/descriptive-questions-and-cbse-marks.md` first. See `examples/example-question-semantic-descriptive.json` for the shape. For a maths/physics/chemistry equation, derivation, or step-by-step proof answer, set `"answerMode": "math"` and see that doc's "Math-heavy and step-by-step answers" section (`examples/example-question-semantic-descriptive-math.json` for the shape) - a single expression or equation answer is `math-workspace@1` `expression` (`equation-input@1` is banned).
+
+#### `semantic-descriptive@2`
 
 `semantic-descriptive@2` is the **primary type for CBSE writing-skill tasks** (notice/letter/dialogue/paragraph) - a strict superset of `@1` adding `wordLimit` (live counter + scored compliance band) and `formatChecks[]` (regex presence rules - heading/salutation/date/signature - scored with no model load). `rubric` still works exactly like `@1` for whatever content the prompt itself enumerates, and may be an empty array for a pure format/word-limit question. Read `docs/writing-skills-rubric.md` first - it is not a fallback of `@1`, it is the type for this content shape. See `examples/example-question-semantic-descriptive-v2-writing.json`.
 
+#### `comprehension-set@1`
+
 `comprehension-set@1` is a **shared-stimulus, multi-part question** - one passage/source/extract plus several dependent sub-items (each an ordinary question of any other registered type: `mcq-single@2`, `fill-blank@2`, `semantic-descriptive@1`/`@2`, ...), rendered as one unit and scored as a weighted composite. Not English-only - use it for CBSE reading-comprehension passages, extract-based literature questions, **and any subject's case-based/source-based questions** (an SST source note quoting Locke/Montesquieu, a geography extract, a data table with sub-questions - see `docs/question-bank-generation.md`'s "Shared-stimulus / case-based questions" section). Never author 6-8 near-duplicate standalone questions that each re-paste the same stimulus into their own `stem`/`prompt`. When planning a bank (`docs/question-bank-generation.md`), this type gets its own separate "Comprehension sets" list sized by how many distinct passages/extracts/sources the bank needs - never squeeze it into the per-topic coverage matrix as a same-shape type column, which under-covers whatever skill it represents (see that doc's section 8 for why). See `examples/example-question-comprehension-set.json` (English) and `examples/example-question-comprehension-set-case-study.json` (SST). The stimulus is original synthesis by default, same as everywhere else in this kit - only an English literature extract may quote the prescribed text verbatim in `passage`, a narrow, scoped exception, see `docs/copyright-and-sourcing.md`.
 
+#### `fill-blank@2`
+
 `fill-blank@2` adds an optional `options[]` per blank (renders as a fixed multiple-choice select instead of a free-text input) - use for a CBSE cloze passage ("choose the most appropriate option"), never `fill-blank@1`, for that shape. Matching/scoring is otherwise identical to `@1`. See `examples/example-question-fill-blank-cloze-mcq.json`.
+#### `error-correction@1`
+
 
 `error-correction@1` is the CBSE "the passage has not been edited, one error per line" editing task - `lines[]`, each `{ text, incorrectWord, correction }`; the student identifies the wrong word and supplies its fix, scored per line (half credit each for identification vs. correction). See `examples/example-question-error-correction.json`.
+#### Graphs: `plot-function@1`, `graph`
+
 
 Graphing/coordinate-plane exercises: use `plot-function@1` or the read-only `graph` companion field, not a simulation - see `docs/graphing-and-plotting.md` and `examples/example-question-plot-function.json`/`example-question-graph-field.json`. Includes a plain Coordinate Geometry question with no function at all (quadrant/reflection/midpoint/distance/collinearity) via `graph.points[].label` - see `examples/example-question-graph-labeled-points.json`. A piecewise line or a shaded area under a curve (work, displacement) is `graph` too (`functions[].points`, `fill`) - `examples/example-question-graph-area.json`.
+#### Geometry figures: `diagram`
+
 
 A geometry question with a labeled synthetic figure (a triangle, angle-chase, circle/sector, quadrilateral) uses the `diagram` companion field, not a simulation or static image - the engine draws an original SVG from plain `points`/`segments`/`circles`/`angles` JSON. See `docs/geometry-diagrams.md` and `examples/example-question-semantic-descriptive-geometry.json`. Supported on `mcq-single@2`, `numeric-value@1`, `semantic-descriptive@1`/`@2`, `statement-judgment@1`, and most other question types - mutually exclusive with `image`/`simulation`/`graph`.
 
@@ -441,6 +485,8 @@ Always include the lesson file itself - only lesson-level validation resolves `b
 Don't skip the module file - it's the only check for a missing `moduleId` or empty `lessons` array, and neither looks broken to a human skimming the JSON.
 
 Fix every reported `FAIL`. See `validators/validate.mjs`'s header comment for exactly what it does and doesn't check.
+
+Maths items: run `node validators/mw-lint.mjs --bundle <id>` before committing `math-workspace@1` items. It fails a key outside its own `form`, a `mistakes` entry that cannot match or equals the answer, `prefill`/`given` as long as the chain, an unknown keypad `topic`, and `equation-input@1`; validate.mjs runs the same rules. Shapes and fields: `docs/math-workspace.md`; slips and coaching: `packs/subject/mathematics/CARD.md`.
 
 ## Simulations that advance with the slide's beats
 
@@ -711,6 +757,8 @@ Optional, plain look only: `"fold": { "after": N }` on a `content-block@1` steps
 
 One file per question, under `questions/L0N/q-lNN-sMM.json` (same zero-padding rule as blocks). Numbers, units, rates, tolerance and data tables: `docs/question-bank-generation.md` sections 3.4 and 8.1 (they hold for lesson questions too). Favor types you have a worked example for (`mcq-single@2`, `numeric-value@1`) unless the content calls for another. Do this *before* the lesson file - see step 5.
 
+**Maths** (`packs/subject/mathematics/CARD.md`, `docs/math-workspace.md`): the mcq/numeric default does not hold where the method is the point. Write the outline's `Solve:` items as `math-workspace@1` (worked slide, then faded `prefill` item, then the same kind with nothing given); keep mcq/numeric for one-step quick checks. Every maths item names the slips: the top 2 for its skill (CARD 4) as math-workspace `mistakes`, numeric `wrongValues` (`[{ value, tol?, feedback {en} }]`) or mcq option `feedback`. Multi-step items get 3 hint levels (strategy, pattern, next step). Run `node validators/mw-lint.mjs --bundle <id>` and solve each item blind (`tools/blind-solve.mjs`).
+
 ## 5. Write the lesson file
 
 `lessons/les-NN.json`, referencing every block **and every question** via `blockRef`, in student-facing order - a question is wired in exactly like a block, pointing into `questions/` instead of `blocks/`. See `examples/example-lesson.json`'s 4th `blocks[]` entry.
@@ -966,6 +1014,7 @@ Must get right: <one item per line: (slide|derived) the fact, number, colour or 
 Not yet taught: <words and ideas the scene must not show (later lessons)> | none
 Reuse: <an existing scene or helper in this bundle to import, and what for> | none
 Copy-from: <id from tools/find-scene.mjs, optional: a verified scene of another bundle Stage 3 copies and adapts>
+Focus: <every scene slide whose prose points at a part ("look at", "here", "the red ball"): ids the prose cues with <!-- CUE:focus.<id> --> (docs/narration.md 8c)>
 Narration: <only when the OUTLINE says `Narration: narrated`: ids the voice will name (each cell, margin, group, legend part); moves the teacher demonstrates (cue ids); per wait: closed (what end the scene detects) or exploration> (docs/narration.md 13)
 Self-check: counts ok, arithmetic ok, no contradictions   (see Stage 2 step 4a; unresolved: `Open question: ...`)
 
@@ -1064,17 +1113,17 @@ Self-check: counts ok (3 beats = 3 Per beat entries; 4 ledger rows; 2 bills); ar
 (omitted in this example)
 
 === BUNDLE INFO ===
-bundle stage2, sha256 3cea23d7208202c6. GENERATED by tools/staged-generation/build-bundles.mjs from:
-- START-HERE.md (11478 chars)
-- briefs/stage2-lesson.md (11488 chars)
-- AGENTS.md (15717 chars)
-- .agents/skills/content-authoring/SKILL.md (29460 chars)
+bundle stage2, sha256 d84fa5b4739e712c. GENERATED by tools/staged-generation/build-bundles.mjs from:
+- START-HERE.md (12805 chars)
+- briefs/stage2-lesson.md (15058 chars)
+- AGENTS.md (16076 chars)
+- .agents/skills/content-authoring/SKILL.md (30221 chars)
 - docs/voice-and-tone.md (10244 chars)
 - docs/pedagogy.md (7002 chars)
-- docs/generation-playbook.md :: "3. Write the block" "4. Write the question" "5. Write the lesson" (2166 chars)
+- docs/generation-playbook.md :: "3. Write the block" "4. Write the question" "5. Write the lesson" (2844 chars)
 - docs/simulation-authoring.md :: "Static images per beat" "smell" "4. Attaching" (7242 chars)
 - docs/figures.md (5889 chars)
 - docs/numericals.md (5995 chars)
-- briefs/reference/stub-format.md (10356 chars)
+- briefs/reference/stub-format.md (10520 chars)
 - briefs/showcase/EXAMPLE-stub.md (3245 chars)
-Do not edit: change the sources and rebuild. Everything above is the full text of those sources; do not open them again.
+Do not edit: change the sources and rebuild. Everything above is the full text of those sources ("part": the sections and items listed here are cut, as your stage does not need them; a step that names one says how to fetch it); do not open them again.

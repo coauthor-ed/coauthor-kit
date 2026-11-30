@@ -10,7 +10,7 @@ SET UP
     Changing profile.json later: rerun node tools/staged-generation/build-bundles.mjs; doctor warns when bundles are stale or looks disagree.
   Add another bundle later: run start.mjs again in the workspace.
   node tools/operator/doctor.mjs [--selftest]      is everything healthy?
-  doctor.mjs --narration [--install] [--net]: narrated courses; checks edge-tts, ffmpeg, the engine tools; --install runs pip --user; --net lists the voices.
+  doctor.mjs --narration [--install] [--net]: narrated courses; checks edge-tts, ffmpeg, the kit narration tools; --install runs pip --user; --net lists the voices.
   Manual kit copy instead: rsync -a --filter='merge kit-files.txt' <master>/ ./
 
 GENERATE
@@ -24,9 +24,26 @@ GENERATE
   Another way for a built scene: save a review note of kind "another way", accept it, then
     next.mjs --interactive --target L01/<Scene>: the agent offers 2 new concepts and rebuilds.
   node tools/staged-generation/orchestrate.mjs --bundle <id>    prints a block of prompts for a live session
+  (maths bank: export COAUTHOR_ENGINE=<coauthor checkout> first; doctor.mjs shows if it is found; without it the run
+  STOPS engine-missing. Your override only: export KIT_ALLOW_NO_ENGINE="<why>". A unit parked "operator: ..." waits for you:
+  fix it, then --bank --unpark <key>)
+  node tools/staged-generation/orchestrate.mjs --harness claude-code --bundle <id> --bank --auto   a whole question bank in one
+    live session: plan, questions, answer check (B2-verify), assemble, spot check (B4). Progress: --bundle <id> --bank --status
+  node tools/staged-generation/bank-close.mjs --bundle <id> --approve-by "<who>"   then close it: gates, approve + register,
+    app check, log (docs/question-bank-generation.md "Run a bank"; module facts in courses/<id>/BANK-NOTES.md)
   Two machines on one bundle: --shard 1/2 and --shard 2/2 (or --lessons L01-L04).
-  Web search is off. To allow it: node tools/operator/web-mode.mjs on, and add --web.
+  Web search is off. To allow it: node tools/operator/web-mode.mjs on, and add --web. Permission files: node tools/operator/harness-setup.mjs --harness <h> (OpenCode gets both permission forms, V1 and V2).
   Narrow what the agent sees: node tools/operator/focus.mjs <bundle>   (--clear to undo)
+
+PAUSE AND CONTINUE
+  A usage limit pauses the run (ORCH-STATUS: PAUSED and a plain message with the reset time). Nothing is lost.
+  node tools/staged-generation/continue.mjs [--harness <h>] [--bundle <id>] [--bank]   after the reset, or after a crash:
+    clears the pause, rolls back unfinished steps, checks the bundle, re-runs the last dispatch of that track.
+  node tools/staged-generation/recover.mjs --bundle <id> [--check] [--dry-run]   the same clean-up alone; --check only says
+    what it would roll back, then five checks (OK / REPAIRED / LEFT ALONE / PROBLEM).
+  A step is rolled back only when its lease is over and its files are quiet. courses/<id>/bundle.json
+    "resume": {"leaseMin": 60, "quietMin": 15} (minutes). Pause by hand: orchestrate.mjs --bundle <id> --pause "<why>" [--reset 6pm]
+  release-scenes.mjs is only the manual override for a scene you know no agent is writing.
 
 PREVIEW AND REVIEW
   node tools/operator/preview.mjs        starts the kit server (+ the engine if none found); prints deep links, pairing code, QR

@@ -1,0 +1,31 @@
+{
+ "quota": {
+  "3p-5h": {
+   "remaining_fraction": 1,
+   "reset_time": "2026-11-23T12:05:02Z",
+   "reset_in_seconds": 17989
+  },
+  "3p-weekly": {
+   "remaining_fraction": 1,
+   "reset_time": "2026-11-30T07:05:02Z",
+   "reset_in_seconds": 604789
+  },
+  "gemini-5h": {
+   "remaining_fraction": 1,
+   "reset_time": "2026-11-23T12:05:02Z",
+   "reset_in_seconds": 17989
+  },
+  "gemini-weekly": {
+   "remaining_fraction": 0.15244065,
+   "reset_time": "2026-11-28T09:23:57Z",
+   "reset_in_seconds": 440324
+  }
+ },
+ "plan_tier": "Google AI Ultra",
+ "product": "antigravity",
+ "version": "1.5.15",
+ "agent_state": "idle",
+ "email": "x@example.com",
+ "conversation_id": "<id>",
+ "session_id": "<id>"
+}

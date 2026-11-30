@@ -30,6 +30,11 @@
 // cannot>" and "Without it: <what the learner would lose>". Plain or college: WARN a Shows/Without it under 4 words, and a **sim** line
 // that names no learner action and no changing quantity (decoration: make it Text only); **neither** (Text only: <device>) names one of
 // pull quote / takeaway / table / worked steps.
+// Maths course (subjectPack/subject names math, not physics): a lesson's `Solve:` lines plan its solving items
+// (briefs/stage1b-outline.md, maths rule). WARN a lesson that plans a procedure (an `example` slide, or worked steps /
+// calcSteps on a line) with no `Solve:` line; Solve lines (not `Solve: none (<reason>)`) with no `math-workspace@1` at all;
+// a `math-workspace@1` on a Solve line with no shape (expression, step-chain, two-sided, solution-set, interval, slots).
+// Solve lines are not slides: they never count in (N slides).
 // Any course: WARN a slide line that plans the geometry `diagram` field when the course is not maths/physics
 // (subjectPack/subject): flows, panels and timelines are the `figure` field (docs/figures.md).
 // --backfill rewrites every FIGURES.md "Used by:" line from these references
@@ -58,6 +63,8 @@ const lines = fs.readFileSync(outlineP, 'utf8').split('\n');
 let AUDIENCE, LOOK; try { readProfile(KIT_ROOT); ({ audience: AUDIENCE, look: LOOK } = bundleProfile(path.dirname(path.dirname(B)), path.basename(B))); } catch (e) { console.error(e.message); process.exit(2); }
 const PLAIN = LOOK === 'plain';
 const GEOMETRY = geometrySubject(B);
+const MATHS = (() => { try { const b = JSON.parse(fs.readFileSync(path.join(B, 'bundle.json'), 'utf8')) || {}; return /math/i.test(`${b.subjectPack || ''} ${b.subject || ''}`); } catch { return false; } })();
+const MW_SHAPES = /\b(expression|step-chain|two-sided|solution-set|interval|slots)\b/;
 const VISUAL = PLAIN || AUDIENCE === 'college';   // every slide has something to look at; >= 2 operated scenes per lesson
 let errors = 0, warns = 0;
 const E = (l, m) => { errors++; console.log(`  ERROR line ${l}: ${m}`); };
@@ -73,7 +80,7 @@ lines.forEach((ln, i) => {
   const lh = ln.match(new RegExp(`^## (${LESSON_ID_SRC})\\s+[-\\u2014]\\s+(.+)$`));
   if (lh) {
     if (part && partOfLesson(lh[1]) !== part) E(n, `${lh[1]}: a lesson in parts/${part}/OUTLINE.md must be coded L${part}-<module>-<lesson>`);
-    else if (!part && lh[1].length !== 3 && fs.existsSync(path.join(B, 'parts'))) E(n, `${lh[1]}: part-coded lesson in a bundle OUTLINE.md - move it to parts/<NN>/OUTLINE.md`); cur = { id: lh[1], title: lh[2].trim(), line: n, slides: [] }; lessons.push(cur); return; }
+    else if (!part && lh[1].length !== 3 && fs.existsSync(path.join(B, 'parts'))) E(n, `${lh[1]}: part-coded lesson in a bundle OUTLINE.md - move it to parts/<NN>/OUTLINE.md`); cur = { id: lh[1], title: lh[2].trim(), line: n, slides: [], solve: [] }; lessons.push(cur); return; }
   if (inList) {
     const m = ln.match(new RegExp(`^- (${LESSON_ID_SRC})\\s+[-\\u2014]\\s+(.+?)\\s+\\((\\d+) slides?\\)\\s*$`));
     if (m) list.push({ id: m[1], title: m[2], n: Number(m[3]), line: n });
@@ -81,6 +88,7 @@ lines.forEach((ln, i) => {
     return;
   }
   if (!cur) return;
+  if (/^Solve:/.test(ln)) { cur.solve.push({ text: ln, line: n }); return; }
   const s = ln.match(/^- \*\*([sa])(\d+)\*\*\s+-\s+(.*)$/);
   if (!s) { if (/^- \*\*[sa]\d/.test(ln)) E(n, `unparseable slide line: ${ln.slice(0, 70)}`); return; }
   const rest = s[3];
@@ -158,6 +166,14 @@ for (const L of lessons) {
       if (words(shows) < 4 || words(lose) < 4) W(x.line, `${L.id} ${x.id}: Shows / Without it too thin to judge; say what moves, builds or is compared, or make the slide Text only (plain CARD 13)`);
     }
   }
+  if (MATHS) {
+    const proc = L.slides.find((x) => !x.arcade && (/^example\b/.test(x.role) || /worked steps|calcSteps/i.test(lines[x.line - 1])));
+    const real = L.solve.filter((x) => !/^Solve:\s*none\b/i.test(x.text));
+    if (proc && !L.solve.length) W(L.line, `${L.id}: plans a procedure (${proc.id}) but has no "Solve:" line - plan worked -> faded -> independent \`math-workspace@1\` items, or write "Solve: none (<reason>)" (briefs/stage1b-outline.md, maths rule)`);
+    if (real.length && !real.some((x) => /math-workspace@1/.test(x.text))) W(real[0].line, `${L.id}: Solve lines name no \`math-workspace@1\` item; where the method is the point it is never only mcq/numeric`);
+    for (const x of real) if (/math-workspace@1/.test(x.text) && !MW_SHAPES.test(x.text)) W(x.line, `${L.id}: Solve line names \`math-workspace@1\` but no shape (expression, step-chain, two-sided, solution-set, interval, slots)`);
+    L.mw = real.reduce((a, x) => a + (x.text.match(/math-workspace@1/g) || []).length, 0);
+  }
   if (!GEOMETRY) for (const x of L.slides) {
     if (/`diagram`|\bdiagram field\b/i.test(lines[x.line - 1])) W(x.line, `${L.id} ${x.id}: ${DIAGRAM_HINT}`);
   }
@@ -201,6 +217,7 @@ if (arcade.length >= 4) {
   const [top, n] = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
   if (n / arcade.length > 0.5) W(arcade[0].line, `Arcade${top} is ${n} of ${arcade.length} arcade slides - vary the games (students tire of one kind)`);
 }
+if (MATHS) console.log(`maths solving (Solve lines): ${lessons.map((L) => `${L.id} ${L.mw || 0} mw`).join(', ')}`);
 if (arcade.length) console.log(`arcade slides: ${arcade.length} (${Object.entries(arcade.reduce((a, x) => ({ ...a, [`${x.arcade.arch}/${x.arcade.skin}`]: (a[`${x.arcade.arch}/${x.arcade.skin}`] || 0) + 1 }), {})).map(([k, v]) => `${k} x${v}`).join(', ')})`);
 const scenes = all.filter((s) => s.scene).map((s) => s.scene);
 console.log(`distinct scenes: ${new Set(scenes).size} (${scenes.length - new Set(scenes).size} reuse(s)); figures referenced: ${used.size} of ${figs.length}`);

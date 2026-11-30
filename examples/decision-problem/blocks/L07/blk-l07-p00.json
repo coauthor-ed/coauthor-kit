@@ -1,0 +1,19 @@
+{
+  "id": "blk-l07-p00",
+  "type": "content-block@1",
+  "subject": "mathematics",
+  "grade": 9,
+  "chapterId": "iemh1-ch6",
+  "topicId": "area-of-circle",
+  "board": "CBSE",
+  "markdownRef": "blocks/L07/blk-l07-p00.md",
+  "authoring": {
+    "status": "human-approved",
+    "flags": [
+      "P-140"
+    ],
+    "model": "claude-opus-5-5",
+    "reviewedBy": null,
+    "reviewedAt": "2026-11-28T08:11:34.267Z"
+  }
+}

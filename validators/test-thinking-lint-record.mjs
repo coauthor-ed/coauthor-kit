@@ -1,0 +1,30 @@
+// test-thinking-lint-record - P-086 module rules: misconception-sparse, misconception-one-item, idea-unknown, coverage.
+//   node validators/test-thinking-lint-record.mjs
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import { lintModule, ideaCoverage, itemIdeas } from './thinking-lint.mjs';
+const B = fs.mkdtempSync(path.join(os.tmpdir(), 'tlr-')); const C = path.join(B, 'courses', 'b1');
+for (const d of ['modules', 'lessons', 'questions']) fs.mkdirSync(path.join(C, d), { recursive: true });
+const w = (rel, j) => fs.writeFileSync(path.join(C, rel), JSON.stringify(j));
+const mcq = (id, tags) => ({ id, type: 'mcq-single@2', correctOptionId: 'a', options: [{ id: 'a' }, ...tags.map((t, i) => ({ id: `o${i}`, misconception: t, feedback: { en: 'x' } }))] });
+w('questions/q1.json', mcq('q1', ['heavier-falls-faster']));
+w('questions/q2.json', mcq('q2', ['heavier-falls-faster', 'mass-and-weight-same']));
+w('questions/q3.json', mcq('q3', []));
+w('questions/g1.json', { id: 'g1', type: 'content-block@1', whatIf: { levers: [{ id: 'l', outputs: [{ id: 'o', misconception: 'not-a-kit-id' }] }] } });
+w('lessons/L01.json', { blocks: [{ blockRef: 'questions/q1.json' }, { blockRef: 'questions/g1.json' }] });
+w('lessons/L02.json', { blocks: [{ blockRef: 'questions/q2.json' }] });
+w('lessons/L03.json', { blocks: [{ blockRef: 'questions/q3.json' }] });
+const mod = { moduleId: 'm', lessons: [{ lessonRef: 'lessons/L01.json' }, { lessonRef: 'lessons/L02.json' }, { lessonRef: 'lessons/L03.json' }] };
+let bad = 0; const t = (n, c) => { console.log((c ? 'ok   ' : 'FAIL ') + n); if (!c) bad++; };
+const cov = ideaCoverage(mod, C);
+t('coverage: 3 ids, 3 MCQ lessons, 2 ids on options', cov.rows.length === 3 && cov.choiceLessons === 3 && cov.choiceIds === 2);
+t('coverage: heavier-falls-faster on 2 items, kit science', cov.rows.find((r) => r.id === 'heavier-falls-faster').items.length === 2 && cov.rows.find((r) => r.id === 'heavier-falls-faster').kit === 'science');
+const rules = lintModule(mod, C, 'm').map((x) => x.rule);
+t('misconception-sparse: 2 ids < 3 lessons', rules.includes('misconception-sparse'));
+t('misconception-one-item lists mass-and-weight-same', lintModule(mod, C, 'm').find((x) => x.rule === 'misconception-one-item')?.msg.includes('mass-and-weight-same'));
+t('idea-unknown for the what-if id only', lintModule(mod, C, 'm').filter((x) => x.rule === 'idea-unknown').length === 1);
+t('itemIdeas: maths mistakeId spot', itemIdeas({ parts: [{ mistakes: [{ mistakeId: 'sign-on-transpose' }] }] })[0].spot === 'mistakeId');
+w('lessons/L03.json', { blocks: [{ blockRef: 'questions/q1.json' }] });
+w('questions/q3.json', { id: 'q3', type: 'math-workspace@1', parts: [{ mistakes: [{ mistakeId: 'sign-on-transpose' }] }] });
+w('lessons/L02.json', { blocks: [{ blockRef: 'questions/q2.json' }, { blockRef: 'questions/q3.json' }] });
+t('maths mistakeIds count toward the sparse norm', !lintModule(mod, C, 'm').some((x) => x.rule === 'misconception-sparse'));
+fs.rmSync(B, { recursive: true, force: true }); console.log(bad ? bad + ' FAIL' : 'all ok'); process.exit(bad ? 1 : 0);

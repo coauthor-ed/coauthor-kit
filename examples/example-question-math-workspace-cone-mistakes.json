@@ -1,0 +1,102 @@
+{
+  "id": "q-example-mw-cone-mistakes",
+  "type": "math-workspace@1",
+  "_comment": "Class 9 mensuration with slot mistakes: each common wrong value gets a why that names the slip. Numbers are exact with pi = 22/7 (there is no approximate check yet), and the stem says which pi to use.",
+  "difficulty": "medium",
+  "bloomLevel": "apply",
+  "stem": {
+    "en": "A joker's cap is a cone with base radius $7$ cm and height $24$ cm. Take $\\pi=\\frac{22}{7}$. Find the slant height $l$, then the area of paper in its curved surface."
+  },
+  "marks": 3,
+  "mode": "practice",
+  "topic": "mensuration",
+  "vars": [],
+  "parts": [
+    {
+      "id": "p1",
+      "shape": "slots",
+      "_comment": "mistakes carry slot so each value is matched only in its own slot. Units typed from the mensuration keypad (cm, cm^2) are ignored by the checker, so 550 and 550 cm^2 both pass.",
+      "label": {
+        "en": "Slant height (cm) and curved surface area (square cm)"
+      },
+      "slots": [
+        {
+          "id": "l",
+          "label": "l",
+          "answer": "25",
+          "check": "equivalent"
+        },
+        {
+          "id": "csa",
+          "label": "\\text{CSA}",
+          "answer": "550",
+          "check": "equivalent"
+        }
+      ],
+      "mistakes": [
+        {
+          "value": "31",
+          "slot": "l",
+          "why": {
+            "en": "$l=\\sqrt{r^2+h^2}$, not $r+h$. The slant height is the longest side of a right triangle."
+          }
+        },
+        {
+          "value": "625",
+          "slot": "l",
+          "why": {
+            "en": "$625$ is $l^2$. Take the square root to get $l$."
+          }
+        },
+        {
+          "value": "528",
+          "slot": "csa",
+          "why": {
+            "en": "The curved surface area is $\\pi r l$ with the slant height $l$, not the height $h$."
+          }
+        },
+        {
+          "value": "704",
+          "slot": "csa",
+          "why": {
+            "en": "$704$ is $\\pi r(l+r)$, the total surface area with the base. A cap has no base, so use $\\pi r l$."
+          }
+        }
+      ],
+      "hints": [
+        {
+          "slot": "l",
+          "strategy": {
+            "en": "The height, the radius and the slant height make a right triangle. Use Pythagoras."
+          }
+        },
+        {
+          "slot": "l",
+          "strategy": {
+            "en": "$l^2=r^2+h^2$."
+          },
+          "template": "l=\\sqrt{\\placeholder{}^2+\\placeholder{}^2}"
+        },
+        {
+          "slot": "csa",
+          "strategy": {
+            "en": "The curved surface of a cone is $\\pi r l$."
+          },
+          "template": "\\frac{22}{7}\\times\\placeholder{}\\times\\placeholder{}"
+        }
+      ]
+    }
+  ],
+  "explanation": {
+    "en": "$l=\\sqrt{7^2+24^2}=\\sqrt{625}=25$ cm. Curved surface area $=\\pi r l=\\frac{22}{7}\\times7\\times25=550$ square cm."
+  },
+  "tags": [
+    "cone",
+    "curved-surface-area",
+    "slant-height",
+    "class-9"
+  ],
+  "authoring": {
+    "status": "ai-draft"
+  }
+}

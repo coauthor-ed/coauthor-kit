@@ -2,5 +2,17 @@
   "permission": {
     "webfetch": "deny",
     "websearch": "deny"
-  }
+  },
+  "permissions": [
+    {
+      "action": "webfetch",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "websearch",
+      "resource": "*",
+      "effect": "deny"
+    }
+  ]
 }

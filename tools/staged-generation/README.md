@@ -111,7 +111,7 @@ node tools/staged-generation/orchestrate.mjs --harness opencode --bundle cells -
 ```
 
 Paste the printed block into your live session (also written to
-`build/scratch/<bundle>/orchestrate-prompt-<phase>.md`, `<phase>` = `all` or the `--only` preset). Its FIRST line is always `ORCH-STATUS: CONTINUE | PHASE-COMPLETE | COMPLETE | STOPPED`. It is short: the rules, then one line per unit
+`build/scratch/<bundle>/orchestrate-prompt-<phase>.md`, `<phase>` = `all` or the `--only` preset). Its FIRST line is always `ORCH-STATUS: CONTINUE | PHASE-COMPLETE | COMPLETE | STOPPED | PAUSED`. It is short: the rules, then one line per unit
 (the same one-line START-HERE.md invocation `next.mjs` prints). It tells the session to
 spawn one non-blocking subagent per unit as a rolling pool of `--concurrency <n>` (default 10):
 whenever one finishes, the next is launched at once, so a slow or stuck unit only holds
@@ -121,9 +121,8 @@ notes: Claude Code needs background spawns (`run_in_background`; default cap 20 
 `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`); Antigravity `invoke_subagent` is non-blocking;
 OpenCode's task tool has no non-blocking mode: a message with several calls returns only when all finish, so its prompt runs batches (the slowest unit holds the batch). After each
 report the session appends the subagent's `LOG TEXT:` to `GENERATION-LOG.md` itself
-(subagents are told not to touch it, so parallel units never race), checks that the
-report ends with its check's PASS line (per-unit check commands are in
-`build/scratch/<bundle>/orchestrate-checks-<phase>.txt`, not in the prompt), retries a failed unit once
+(subagents are told not to touch it, so parallel units never race), runs `--commit <id>` (the unit's own check commands, stored at `--begin`; also listed in
+`build/scratch/<bundle>/orchestrate-checks-<phase>.txt`), retries a failed unit once
 with the failure appended, then stops rather than guess. 3-look units need a subagent that can view images.
 Re-run `orchestrate.mjs` for the next round rather than assuming what's left.
 `--limit <n>` caps how many units one round dispatches.
@@ -135,15 +134,51 @@ Re-run `orchestrate.mjs` for the next round rather than assuming what's left.
 
 ```
 Run: node tools/staged-generation/orchestrate.mjs --harness claude-code --bundle work-energy --concurrency 5 --auto
-Follow what it prints, exactly, and repeat until the first line is ORCH-STATUS: COMPLETE or ORCH-STATUS: STOPPED.
+Follow what it prints, exactly, and repeat until the first line is ORCH-STATUS: COMPLETE, ORCH-STATUS: STOPPED or ORCH-STATUS: PAUSED.
 ```
 
   The block then carries the error-class table (transient, 429, 400 filter, stall, check failure), the no-git + transient-error note for every unit, the status-after-each-round rule and the stateless re-entry hint (a restarted session just runs the same two lines). A stalled or killed unit is parked, never released automatically.
+  A whole question bank the same way: `--harness claude-code --bundle work-energy --bank --auto` runs B1 -> B2 (parallel batches) -> B2-verify (answer check, `briefs/bank2-verify.md`: a fresh agent per batch re-solves blind with `tools/blind-solve.mjs`, fixes keys/values/units, marks `courses/<b>/BANK-VERIFY.md`; beside B2 for written questions) -> B3. B3 starts only when every planned question is written and verified and none is parked. Bank park keys: `b1:plan`, `b3:assemble`, `b2:<id>` / `b2-verify:<id>` per question (a batch's unit id `b2:<first>..<last>` parks each of its ids); COMPLETE when only parked units are left. Status: `--bundle <b> --bank --status`.
+- Bank `--only` tags: `b1`, `b2`, `b2-verify`, `b3` (`b2-verify` never waits for `b2`).
 - `--event <kind> <unit> "<text>"` appends to `build/scratch/<bundle>/orchestrate-ledger.ndjson` (kinds: ok retry limit filter stall check park release). `--park <lesson>/<scene> "<reason>"` stops offering a scene (`orchestrate-parked.json`); `--unpark` clears it. Parked scenes are listed at COMPLETE and by `--status`; Stage 4 waits for them.
 - `--status [--only ...]` (read-only): per tag and pass the done / in flight / pending / parked counts, error counts, wall time since the first event, the last 10 events.
-- `release-scenes.mjs --bundle B [--part NN] (--all | --lesson L02 | --stub <scene>) [--dry-run] [--yes]` is the OWNER's tool for scenes a killed run left at `Status: building|sanity|verifying`: it sets the Status the note's Progress implies (same rule as `--force-scene`; a build with no usable Progress becomes `build-pending`, offered again as a Resume) and skips notes modified in the last 5 minutes unless `--yes`. `STOPPED` prints the exact command.
+- `release-scenes.mjs --bundle B [--part NN] (--all | --lesson L02 | --stub <scene>) [--dry-run] [--yes]` is the OWNER's manual override for scenes a killed run left at `Status: building|sanity|verifying` (recover releases quiet ones itself): it sets the Status the note's Progress implies (same rule as `--force-scene`; a build with no usable Progress becomes `build-pending`, offered again as a Resume), closes the scene's open step with `release` (no restore), and skips notes modified in the last 5 minutes unless `--yes`.
+
+### Pause and resume (A2; docs/sprints/wip/a2-pause-resume-design-2026-11-23.md)
+
+- Steps. The lead runs `orchestrate.mjs --bundle B --begin <id> --harness H --run R` before each spawn (snapshots the unit's `writeScope` into `build/scratch/<b>/txn/`; prints `BEGIN`, `BLOCKED` (exit 4: overlaps an open step) or `PAUSED` (exit 3)) and `--commit <id>` after each report (runs the unit's own checks, keeps each passing key: `PASS`/`FAIL` per key, then `COMMITTED` or `OPEN`, exit 1). UNITS lines are `[<id>] <prompt>`; the run id is made per dispatch.
+- Pause. `--event limit <unit> "<error>"` (the lead's limit line) or `--pause "<reason>" [--reset <time>]` writes `txn/paused.json`. While paused a dispatch prints `ORCH-STATUS: PAUSED <reason>; resets around <time|unknown>` and the plain message, and no units. The lead never waits for a reset: it ends its turn.
+- `continue.mjs [--harness H] [--bundle B] [--bank]`: the one teacher command. Clears the pause, runs recover, re-runs the last dispatch of that track (`orchestrate-last-run-<lesson|bank>.json`, written by every dispatch).
+- `recover.mjs --bundle B [--check] [--dry-run]`: rolls back gone steps (lease over and files quiet; a parked step: quiet only), releases quiet owned scenes, then five checks (OK / REPAIRED / LEFT ALONE / PROBLEM); exit 1 on PROBLEM. `--check`: says what it would roll back, still makes the safe repairs. Every dispatch runs the rollback and release part first and prints what it did above the prompt; units overlapping a live open step are withheld ("still running elsewhere").
+- Lease settings: `courses/<b>/bundle.json` `"resume": {"leaseMin": 60, "quietMin": 15}`; env `KIT_RESUME_LEASE_MIN` / `KIT_RESUME_QUIET_MIN` override. `--park` also abandons the unit's open step(s); recover rolls them back once quiet.
+- `--status` adds the pause (reason, reset) and the open steps (id, attempt, run, harness, last change, live or gone).
+
 - `scene-pass.mjs` additions: `look "<text>"` (verified append to `## Look log`), `start sanity|verify` refuses a `done` note, `end build` refuses a note with no `## Tests to run` heading (both `--force`), and a FAIL without a `diagnosis:` Progress line prints a reminder. Every `start` re-stamps `Started:` and deletes the scene's `.check-runs`, `.drive-runs`, `.layout-runs` in `build/scratch/` (a fresh budget per pass); `start verify` prints `tests file: ... (exists, N steps | absent)`; `end build` WARNs over 5 steps per tests-file row.
 - `auto-run.mjs` is stale (it predates the 3 passes); use `orchestrate.mjs`.
+
+## Quota (quota.mjs)
+
+`node tools/staged-generation/quota.mjs [flags]` (no arguments: usage). Zero model tokens. Design: docs/sprints/wip/a3-quota-design-2026-11-23.md.
+
+- Read: no flag prints one line per window of every usable source (`--source <s>`, or `--harness <h>` for the source that harness uses; `--json` for the readings). Writes `build/scratch/quota.json`.
+- `--probe`: doctor-style lines for every source (version, raw window ids and percents, schema changes, missing keys). Exit 1 only on FAIL.
+- `--watch [--bundle b] [--run id] [--harness opencode|claude-code|antigravity] -- <cmd...>`: runs the command in its own process group, passes stdout through, classifies each JSON line, meters free-tier tokens, and (OpenCode) fires when a retry is followed by `watchdogMin` minutes of silence. On a pause-class limit or a fire: stops the child group (SIGTERM, SIGKILL after 5 s), rolls back the open steps of `--run` (no `--run`: open OpenCode steps), writes `paused.json`, prints the message, exits 3. Any other exit keeps the child's exit code.
+- `--meter <run.json>`: add an `opencode run --format json` log to the free-tier meter.
+- `--statusline claude|antigravity`: prints the settings snippet to paste into your own settings file (never edited by the kit). `statusline-claude.mjs` / `statusline-agy.mjs` save only the quota part; `-- <old command>` chains your own status line.
+- `--agy-hook on|off`: adds or removes the Antigravity PreToolUse hook entry (`agy-pause-hook.mjs`, denies `invoke_subagent` while paused) in `<repo>/.agents/hooks.json`; other entries stay.
+- `--repo <dir>`: the workspace (default: current directory).
+
+Settings: `profile.json` `"quota"`: `enabled` true, `thresholdPct` 90, `sources.<s>.thresholdPct`, `claudeMarginPct` 1, `freeTierDailyTokens` 15000000, `zaiHost` https://api.z.ai, `opencodeSource` null, `watchdogMin` 3, `maxAgeSec` 60, `staleMin` 30, `transientMaxSec` 300, `historyN` 5. Env: `KIT_QUOTA=off`, `KIT_QUOTA_THRESHOLD`, `KIT_QUOTA_SOURCE`, `ZAI_HOST`, `KIT_QUOTA_WATCHDOG_MIN` (fractions allowed), `ZAI_API_KEY`, `OPENROUTER_API_KEY`. OpenCode source: `opencodeSource`/`KIT_QUOTA_SOURCE`, else zai if `ZAI_API_KEY`, else openrouter if `OPENROUTER_API_KEY`, else opencode-free.
+
+| Source | Reads | Confidence |
+|---|---|---|
+| claude | `claude -p /usage` (or status line) | exact |
+| antigravity | `agy -p /usage` (or status line) | exact |
+| zai | `/api/monitor/usage/quota/limit` with `ZAI_API_KEY` | inferred (counts exact, window meaning not) |
+| openrouter | `/api/v1/key` with `OPENROUTER_API_KEY` | exact for spend, inferred for the daily free count |
+| opencode-free | local token meter vs `freeTierDailyTokens`; reset unknown | metered |
+
+A reading older than `staleMin` is shown as `stale`. Words for the teacher say "about" for anything not exact.
 
 ## Setting up a bundle
 

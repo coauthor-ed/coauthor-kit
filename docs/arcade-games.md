@@ -18,6 +18,10 @@ export class EnergyFormsSortScene extends ArcadeSortScene {
 
 Worked examples on work and energy: `examples/simulations/arcade/` (one scene per archetype and skin, one shared deck file). Screenshots: `examples/media/arcade/GOOD-*.png`.
 
+## A course's own world
+
+A course with a story setting may replace the polar world and Quill with its own place and cast, in one course-local base module (e.g. `simulations/shared/<Place>Arcade.js`) that each game's archetype import goes through. Set `static OWN_WORLD = true` and override `drawWorld` (and `drawFloe` for the floor at `floeY()`); the set pieces are hooks with the polar defaults: Sort `drawBin` / `drawBelt`, Judge `drawDoor`, Match `drawTarget`, Order `drawRail` / `drawRailMount`, Route `drawTrack` / `drawSide` / `drawRunner` (each archetype's header lists the arguments). `castHost(where)` puts the course's hosts in Quill's four spots (`menu`, `field`, `why`, `end`): return `{ moods: { idle: 'media/cast/x.png', ... }, ax, ay, top, size, front, say }` and the engine moves the still (walk in, hop, shake, sink, lean, crown); one `idle` image is enough. A cut-off bust needs `front` (a sill or counter drawn over the cut). Return `false` for nobody, `null` for Quill. Draw with tokens only; a background image goes under a token scrim so the cards stay readable. Never name a course character in kit files.
+
 ## Why it works (what the engine does for you)
 
 - The tap IS the learning operation (sort, route, match, order, judge) - nothing to learn outside it.
@@ -27,7 +31,8 @@ Worked examples on work and energy: `examples/simulations/arcade/` (one scene pe
 - Pace starts slow, rises with a streak, eases after a slip; reduced motion caps it.
 - Groups take turns (interleaved), bins swap places, doors swap sides: position is never the cue.
 - The boss round (last 4 items, worth double, crowned) is the learner's own mix-ups plus items marked `myth: true`. A streak of 8 starts a short double-score bonus.
-- The end card lists the learner's own mix-ups with the right answers.
+- Popups (floatText) replace the live one in their slot: fast answers never stack chips. Sort cards grow to keep every word at 14 CSS px or more (sortCard()); cssPx(n) gives the design px for n CSS px.
+- The end card lists the learner's own mix-ups with the right answers. Default line: "name: not <said> - <answer>". To word it your way, override `mixupLine(m)` (m: `{ name, said, answer, item }`) and return one line, e.g. "candle flame breaks GROWS"; return null to keep the default.
 
 ## Does it fit? Check before you add one
 
@@ -82,7 +87,7 @@ Every item's `why` is the one line the why card shows after a mix-up: evidence, 
 
 On a phone (canvas under 2/3 scale) the HUD, menu, why card and end card redraw with text at 13 px on screen, and `ArcadeMatchScene` draws bigger bubbles and targets. Other archetypes keep their in-play sizes; a subclass can read `phoneUi()` and `uiPx(n)`.
 
-Common CONFIG: `title` (required), `skin`, `rounds`, `lives` (3), `relaxed: true` (no hearts), `how` (replace the one-line how-to), `boss: false`, and per archetype the starting speed (`fall`, `gate`, `drift`, `fuse`, `think`, in seconds; Catch: `fall`).
+Common CONFIG: `title` (required), `skin`, `rounds`, `lives` (3), `relaxed: true` (no hearts), `how` (replace the one-line how-to), `boss: false`, `streakLabel` (the streak sign word, default `COMBO`; set it once in the course deck file, e.g. `STREAK`), and per archetype the starting speed (`fall`, `gate`, `drift`, `fuse`, `think`, in seconds; Catch: `fall`).
 
 Keyboard (every archetype): Tab focuses the game, Enter or Space starts and replays, Escape pauses. Catch steers with Left/Right or A/D; Judge calls with Right/T and Left/F. `art` on an item: a bundle image path (`media/...`, shown in a circle), a course drawing as `{ svg: '<svg ...>' }` (fitted whole in the circle; `var(--sim-*)` colours follow the theme), a short glyph, `false` (no picture), or nothing (a friendly face). Microbes, plants and other things that must not get a face take `{ svg }` or `false`. Never art or colour that gives the answer away (a "KE" badge on a kinetic item). A bad CONFIG throws a plain message at setup, which `check-scene` shows.
 

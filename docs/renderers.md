@@ -87,7 +87,7 @@ Convention: a 1-based `step` on each item in `data` (default 1), same as the bui
 
 ## Narration
 
-In a narrated course a renderer may implement `narrationFocus({ narrated, on, held })`: `on` = the ids the voice names now (item ids in `data`), `held` = ids kept lit from earlier cues. Light those, dim the rest; restore all when `narrated` is false. No method = the slide is never dimmed. `docs/narration.md` 8.
+In a narrated course a renderer may implement `narrationFocus({ narrated, on, held })`: `on` = the ids the voice names now (item ids in `data`), `held` = ids kept lit from earlier cues. Light those, dim the rest; restore all when `narrated` is false. No method = the slide is never dimmed. `docs/narration.md` 8. Ids beyond plain `id` keys (e.g. a cell `<row>.<col>`): also `export function narrationIds(data)` returning every cueable id; narration-lint checks cues against it.
 
 ## Check
 

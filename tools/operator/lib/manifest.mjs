@@ -40,6 +40,7 @@ export function buildManifest(B, { stamp = false } = {}) {
     ...(subjectsOf ? { subjects: subjectsOf } : {}),
     languages: Array.isArray(bj.languages) && bj.languages.length ? bj.languages : ['en'],
     ...(Object.keys(features).length ? { features } : {}),
+    ...(bj.practice && typeof bj.practice === 'object' && !Array.isArray(bj.practice) ? { practice: bj.practice } : {}),
     ...(bj.board ? { board: bj.board } : {}),
     ...(bj.repository ? { repository: typeof bj.repository === 'string' ? { url: bj.repository } : bj.repository } : {}),
     // D10: license defaults to CC-BY-4.0 and version to 1.0.0 (override in bundle.json)
@@ -56,6 +57,8 @@ export function buildManifest(B, { stamp = false } = {}) {
     // the setting behind the scenes (--sim-setting) and the signature colour (data-accent): only when bundle.json names them
     ...(typeof bj.simSetting === 'string' && bj.simSetting ? { simSetting: bj.simSetting } : {}),
     ...(typeof bj.accent === 'string' && bj.accent ? { accent: bj.accent } : {}),
+    // course-local figure renderers (docs/renderers.md): bundle.json "renderers" as is
+    ...(bj.renderers && typeof bj.renderers === 'object' && !Array.isArray(bj.renderers) && Object.keys(bj.renderers).length ? { renderers: bj.renderers } : {}),
     // the story cast (cast.json path, docs/content-authoring-guide.md "Story cast")
     ...(typeof bj.cast === 'string' && bj.cast ? { cast: bj.cast } : {}),
     modules: names(B, 'modules'),

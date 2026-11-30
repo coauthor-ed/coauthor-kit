@@ -5,6 +5,7 @@
 //   subjectPack = bundle.json "subjectPack" || slug of "subject" when packs/subject/<slug>/CARD.md exists || null
 import fs from 'node:fs';
 import path from 'node:path';
+import { bankFamily, packBundled } from './bankFamily.mjs';
 
 const readJson = (f) => { try { const j = JSON.parse(fs.readFileSync(f, 'utf8')); return j && typeof j === 'object' && !Array.isArray(j) ? j : {}; } catch { return {}; } };
 
@@ -26,10 +27,14 @@ export function bundleProfile(repoDir, bundleId) {
 }
 
 // Short lines appended to a printed prompt; '' for a default bundle (keeps today's output byte-identical).
-export function bundleNotes(repoDir, bundleId) {
+// prompt (optional): the unit's prompt; a bank stage (Stage: B1..B4) whose bundle carries the pack, or that needs none,
+// gets no "Subject pack" line (P-083: the maths bank1/bank2 bundles hold the card; verify, B3, B4 do not use it).
+export function bundleNotes(repoDir, bundleId, prompt = '') {
   const p = bundleProfile(repoDir, bundleId);
   const out = [];
-  if (p.subjectPack) out.push(`Subject pack: packs/subject/${p.subjectPack}/CARD.md (read it).`);
+  const bankStage = (/ Stage: (B[0-9][^.\s]*)\./.exec(String(prompt)) || [])[1];
+  const skipPack = bankStage ? packBundled(bankStage, bankFamily(repoDir, bundleId)) : false;
+  if (p.subjectPack && !skipPack) out.push(`Subject pack: packs/subject/${p.subjectPack}/CARD.md (read it).`);
   if (p.lookDiffersFromRepo) out.push(`Look for this course: ${p.look} - use packs/look/${p.look}/CARD.md, not the look card in the bundle.`);
   if (p.audienceDiffersFromRepo) {
     if (p.audience !== 'school') out.push(`Audience for this course: ${p.audience} - use packs/audience/${p.audience}/CARD.md, not the audience card in the bundle.`);

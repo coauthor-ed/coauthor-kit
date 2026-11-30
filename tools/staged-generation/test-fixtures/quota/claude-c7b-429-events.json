@@ -1,0 +1,55 @@
+{
+ "events": [
+  {
+   "type": "assistant",
+   "message": {
+    "diagnostics": null,
+    "id": "<id>",
+    "container": null,
+    "model": "<synthetic>",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "stop_sequence",
+    "stop_sequence": "",
+    "type": "message",
+    "content": [
+     {
+      "type": "text",
+      "text": "API Error: Request rejected (429) · Usage limit reached"
+     }
+    ],
+    "context_management": null
+   },
+   "parent_tool_use_id": null,
+   "session_id": "<id>",
+   "uuid": "<id>",
+   "timestamp": "2026-11-23T07:12:15.405Z",
+   "error": "rate_limit",
+   "is_api_error_message": true,
+   "api_error_status": 429,
+   "api_error_type": "rate_limit_error"
+  },
+  {
+   "duration_api_ms": 0,
+   "stop_reason": "stop_sequence",
+   "session_id": "<id>",
+   "total_cost_usd": 0,
+   "permission_denials": [],
+   "terminal_reason": "api_error",
+   "fast_mode_state": "off",
+   "fast_mode_disabled_reason": "sdk_opt_in_required",
+   "safety_stops": 0,
+   "is_error": true,
+   "num_turns": 1,
+   "subtype": "success",
+   "api_error_status": 429,
+   "api_error_type": "rate_limit_error",
+   "result": "API Error: Request rejected (429) · Usage limit reached",
+   "type": "result",
+   "duration_ms": 104,
+   "uuid": "<id>",
+   "queued_turn_count": 0,
+   "result_index": 0
+  }
+ ]
+}

@@ -50,4 +50,6 @@ The four question types below are newer than the rest of this directory and hone
 
 `example-question-math-workspace-step-chain.json` (coach mode: moves, hints, milestones, parabola visual) and `example-question-math-workspace-slots.json` (two slot parts, sequence + gauss visuals) show `math-workspace@1` shapes - see `docs/math-workspace.md`. Honestly `"ai-draft"`.
 
+Class 9 `math-workspace@1` items using the 2026-11-17 fields (honestly `"ai-draft"`; mw-lint clean, blind-solved by the engine math core): `example-question-math-workspace-log-restrict.json` (log equation step-chain: the combine step is one-way, the rejection of the root that fails the first line is a credited `restrict` step, `mistakes` name four slips); `-faded-1.json` + `-faded-2.json` (a faded pair: `prefill: 2`, then the same kind with nothing given); `-cone-mistakes.json` (mensuration slots with per-slot `mistakes`, pi = 22/7, topic `mensuration`).
+
 `narration/` is a tiny narrated bundle (2 slides from a college epidemiology course): a predict with a `narrationCover`, a scene with cues and `data-narr` tags, and its teacher script. Read `narration/README.md`; rules in `docs/narration.md`.

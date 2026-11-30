@@ -104,6 +104,16 @@ if (A.has('selftest')) {
     c.status === 0 ? ok(`selftest: check-scene --no-browser ${scenes[0]}`) : WARN(`selftest: check-scene on ${scenes[0]} exited ${c.status}`);
   }
 }
+// ---- math engine (maths banks: mw-lint core rules, blind-solve) ----
+console.log('# math engine');
+{
+  const mw = await import('../../validators/mw-lint.mjs');
+  const r = await mw.loadMathCore(A.val('engine') ? [A.val('engine')] : []);
+  if (!r.M) WARN(`engine math core not found or not loadable (${r.note || 'no note'}); maths banks FAIL gate 3 and orchestrate --bank STOPS (engine-missing) without it: export COAUTHOR_ENGINE=<coauthor checkout> or pass --engine`);
+  else if (r.note) WARN(r.note);
+  else ok(`engine math core and plugin scorer found at ${r.dir}`);
+  if (String(process.env.KIT_ALLOW_NO_ENGINE || '').trim()) WARN(`KIT_ALLOW_NO_ENGINE is set ("${process.env.KIT_ALLOW_NO_ENGINE}"): agents may skip the maths rules with --no-engine; unset it after the run`);
+}
 // ---- narration prerequisites ----
 console.log('# narration');
 const narrated = bundlesIn(root).filter((B) => {
@@ -126,20 +136,19 @@ else {
     r.status === 0 ? ok(`${path.basename(B)}: ${last}`) : WARN(`${path.basename(B)}: ${last}`);
   }
 
-  // engine repo: --engine, COAUTHOR_ENGINE, kit-source master (walk up), cwd walk (sibling coauthor/)
-  const isEng = (d) => !!d && fs.existsSync(path.join(d, 'tools', 'narration', 'build-narration.py'));
+  // kit narration tools (run from the repo root; no engine repo needed)
+  const kitGone = ['tools/narration/build-narration.py', 'tools/narration/check-narration.mjs', 'tools/narration/beats.mjs', 'tools/narration/lexicon.default.json', 'tools/narration/vendor/splitSteps.js', 'tools/narration/vendor/narrationModel.js'].filter((f) => !fs.existsSync(path.join(root, f)));
+  kitGone.length ? kitNeed(`kit narration tools missing: ${kitGone.join(', ')} (node tools/operator/kit-sync.mjs)`) : ok('kit narration tools present');
+
+  // engine repo: optional, info only (--engine, COAUTHOR_ENGINE, kit-source master, cwd walk)
+  const isEng = (d) => !!d && path.resolve(d) !== path.resolve(root) && fs.existsSync(path.join(d, 'tools', 'narration', 'build-narration.py'));
   const walk = (from, test) => { for (let d = path.resolve(from); ; d = path.dirname(d)) { const r = test(d); if (r) return r; if (path.dirname(d) === d) return null; } };
   let engine = null, via = '';
   const tryE = (d, v) => { if (!engine && d) { const a = path.resolve(d); if (isEng(a)) { engine = a; via = v; } } };
   tryE(A.val('engine'), '--engine'); tryE(process.env.COAUTHOR_ENGINE, 'COAUTHOR_ENGINE');
   if (!engine && src) { try { const m = resolveSource(src); tryE(walk(m, (d) => isEng(d) && d), 'kit-source'); } catch { /* reported above */ } }
   if (!engine) tryE(walk(root, (d) => (isEng(path.join(d, 'coauthor')) ? path.join(d, 'coauthor') : isEng(d) ? d : null)), 'cwd walk');
-  if (!engine) miss('engine repo with tools/narration not found', 'point at it: --engine <dir> or COAUTHOR_ENGINE=<dir>');
-  else {
-    ok(`engine ${engine} (via ${via})`);
-    const gone = ['tools/narration/build-narration.py', 'tools/narration/check-narration.mjs', 'tools/narration/beats.mjs', 'tools/narration/lexicon.default.json', 'src/core/markdown/splitSteps.js'].filter((f) => !fs.existsSync(path.join(engine, f)));
-    gone.length ? miss(`engine lacks ${gone.join(', ')}`, 'update the engine checkout') : ok('engine narration tools present (build, check, beats, lexicon, splitSteps)');
-  }
+  console.log(engine ? `  info  engine repo ${engine} (via ${via}); not needed for narration` : '  info  engine repo not found; not needed for narration');
 
   // python, edge_tts, ffmpeg
   const run = (cmd, args, o = {}) => spawnSync(cmd, args, { encoding: 'utf8', timeout: 30000, ...o });
