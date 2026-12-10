@@ -10,11 +10,13 @@
 + /examples/***
 + /renderers/***
 + /.agents/***
++ /.opencode/***
 + /.devcontainer/***
 + /LICENSE
 + /AGENTS.md
 + /CLAUDE.md
 + /START-HERE.md
++ /START-REMOTE.md
 + /REVISE.md
 + /kit-files.txt
 + /for-the-human-operator.txt

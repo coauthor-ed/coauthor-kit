@@ -1,0 +1,24 @@
+{
+  "id": "q-example-sequence-order",
+  "type": "sequence-order@1",
+  "difficulty": "medium",
+  "bloomLevel": "understand",
+  "stem": {
+    "en": "Put the steps for balancing $\\mathrm{Fe + H_2O \\rightarrow Fe_3O_4 + H_2}$ in order (skip any invalid step)."
+  },
+  "items": [
+    { "id": "s1", "text": { "en": "Draw boxes around each formula so subscripts are not changed." } },
+    { "id": "s2", "text": { "en": "Balance oxygen first by placing 4 in front of $\\mathrm{H_2O}$." } },
+    { "id": "s3", "text": { "en": "Balance hydrogen by placing 4 in front of $\\mathrm{H_2}$, then iron with 3 in front of $\\mathrm{Fe}$." } }
+  ],
+  "decoys": [
+    { "id": "d1", "text": { "en": "Change $\\mathrm{H_2O}$ to $\\mathrm{H_2O_4}$ to match the four oxygen atoms." } }
+  ],
+  "correctOrder": ["s1", "s2", "s3"],
+  "explanation": {
+    "en": "Coefficients balance atom counts without altering chemical formulas: $\\mathrm{3Fe + 4H_2O \\rightarrow Fe_3O_4 + 4H_2}$."
+  },
+  "authoring": {
+    "status": "ai-draft"
+  }
+}

@@ -144,6 +144,36 @@
       }
     },
     {
+      "id": "more-supply-raises-price",
+      "topic": "economics",
+      "en": "More stock left unsold pushes the price up instead of down",
+      "example": "18 kg offered vs 6 kg wanted -> price rises above Rs 150",
+      "card": {
+        "title": "More-stock-higher-price idea",
+        "killedBy": "When sellers bring more than buyers want, unsold stock stays on the stall until sellers lower the price."
+      }
+    },
+    {
+      "id": "equilibrium-adds-both-sides",
+      "topic": "economics",
+      "en": "Equilibrium quantity or a market gap is found by adding quantity demanded and quantity supplied",
+      "example": "12 kg wanted and 12 kg offered -> 24 kg equilibrium quantity",
+      "card": {
+        "title": "Add-both-sides quantity idea",
+        "killedBy": "The same 12 kg passes from sellers to buyers at equilibrium, and a surplus or shortage is the difference between the two quantities."
+      }
+    },
+    {
+      "id": "surplus-shortage-reversed",
+      "topic": "economics",
+      "en": "Confusing surplus and shortage, or thinking a shortage lowers the price and a surplus raises it",
+      "example": "Low price shortage -> price falls further",
+      "card": {
+        "title": "Swapped surplus and shortage",
+        "killedBy": "Surplus means extra unsold stock so sellers cut the price; shortage means buyers cannot get enough so they bid the price up."
+      }
+    },
+    {
       "id": "forests-only-for-wood",
       "topic": "geography",
       "en": "Forests are useful only for wood",

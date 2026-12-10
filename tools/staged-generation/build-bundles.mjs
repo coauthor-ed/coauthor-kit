@@ -67,8 +67,13 @@ const RUBRIC_G = X(`${R}/look-rubric.md`, { dropItems: { 'Questions, per beat': 
 const GC = 'Commands for this kind';
 const SVG_DATA = [S(`${S3}/chart.md`, 'Rules'), S(`${S3}/table.md`, 'Rules')];
 const SVG_RULES = [S(`${S3}/geom.md`, 'Rules'), S(`${S3}/numberline.md`, 'Rules'), S(`${S3}/chart.md`, 'Rules', 'Time axis'), S(`${S3}/table.md`, 'Rules'), S(`${S3}/chance.md`, 'Rules'), S(`${S3}/venn.md`, 'Rules')];
+const HEAD_S3 = [X('START-HERE.md', { drop: ['0. Multi-part', '1. Open your brief', '4. Tools', 'Quota keys'] })];
+const RULES_S3 = X(`${R}/scene-rules.md`, { drop: ['Narrated courses', 'People'] });
+const BUILD_BRIEF_S3 = X('briefs/stage3-build.md', { drop: ['Read, in this order'] });
+const KIT_PARTS_CANVAS = X(`${R}/kit-parts.md`, { drop: ['SVG and DOM parts'] });
+
 const FAMILY = {
-  canvas: { guides: [`${S3}/canvas.md`], docs: [S(SA, '3.4 Coming', '4.5 House', '4.6 The look kit')], addons: false, verify: [S(`${S3}/canvas.md`, 'Rules', GC)] },
+  canvas: { guides: [`${S3}/canvas.md`], docs: [S(SA, '3.4 Coming', '4.5 House')], addons: false, verify: [S(`${S3}/canvas.md`, 'Rules', GC)] },
   svg: { guides: [`${S3}/svg.md`, `${S3}/geom.md`, ...SVG_DATA], docs: [S(DSK, '5. Checks', '6. Do not')], addons: false, verify: [S(`${S3}/svg.md`, 'Rules', GC), ...SVG_RULES] },
   dom: { guides: [`${S3}/dom.md`], docs: [DSK, S(SA, '3.3 DOM'), S('docs/numericals.md', '2. A worked', '4. Affordance')], addons: false, verify: [S(`${S3}/dom.md`, 'Rules', GC)] },
   boards: { guides: [`${S3}/boards.md`], docs: [S(SA, '3.3 DOM', '3.5 Kit components')], addons: true, verify: [S(`${S3}/boards.md`, 'Rules', GC)] },
@@ -125,10 +130,15 @@ function bankBundles() {
   return out;
 }
 
+// Hard rules a Stage 2 writer needs: drop the unstaged reading list, Big jobs, "What you don't have", and rules already covered by START-HERE / Stage 3 / narration / guides.
+const AG_STAGE2 = X('AGENTS.md', { drop: ['Before you write anything', 'Big jobs', 'What you don'], dropItems: { 'Hard rules': [0, 6, 8, 14, 16, 17, 18] } });
+const SKILL_STAGE2 = X(SKILL, { drop: ['Question banks (`question-bank@1`)'] });
+const KIT_PARTS_NON_CANVAS = X(`${R}/kit-parts.md`, { drop: ['Waves and Motion'] });
+
 const BUNDLES = {
   stage1a: [...HEAD, 'briefs/stage1a-source-scan.md', ...AUD, S('docs/generation-playbook.md', '1. Read the source', 'Keep a running generation log'), 'examples/FIGURES.md'],
   stage1b: [...HEAD, 'briefs/stage1b-outline.md', 'docs/pedagogy.md', ...AUD, ...LK, S('docs/generation-playbook.md', '2. Draft'), `${R}/engine-capabilities.md`, ...MINI_GAMES_1B, S('docs/numericals.md', '3. Emphasis')],
-  stage2: [...HEAD, 'briefs/stage2-lesson.md', 'AGENTS.md', '.agents/skills/content-authoring/SKILL.md', 'docs/voice-and-tone.md', ...AUD, ...LK, 'docs/pedagogy.md',
+  stage2: [...HEAD, 'briefs/stage2-lesson.md', AG_STAGE2, SKILL_STAGE2, 'docs/voice-and-tone.md', ...AUD, ...LK, 'docs/pedagogy.md',
     S('docs/generation-playbook.md', '3. Write the block', '4. Write the question', '5. Write the lesson'), S(SA, 'Static images per beat', 'smell', '4. Attaching'),
     'docs/figures.md', 'docs/numericals.md', `${R}/stub-format.md`, 'briefs/showcase/EXAMPLE-stub.md'],
   stage4: [...HEAD, 'briefs/stage4-module.md', ...AUD, ...LK, S('docs/generation-playbook.md', '6. Write the module', '7. Validate'), 'examples/example-module.json'],
@@ -140,14 +150,14 @@ const BUNDLES = {
   'stage3-arcade': [...HEAD, `${R}/scene-rules.md`, `${R}/gotchas.md`, ...LOOK, 'briefs/stage3-simulation.md', `${S3}/arcade.md`, 'docs/arcade-games.md', RUBRIC_G],
 };
 for (const [fam, f] of Object.entries(FAMILY)) {
-  BUNDLES[`stage3-build-${fam}`] = [...HEAD, `${R}/scene-rules.md`, `${R}/gotchas.md`, ...LOOK, 'briefs/stage3-build.md', `${S3}/INDEX.md`, `${R}/kit-parts.md`,
-    'briefs/showcase/EXAMPLE-stub.md', 'briefs/showcase/EXAMPLE-design-note.md', ...f.guides, ...(f.addons ? ADDONS : []), ...f.docs, S(`${R}/probe-cookbook.md`, 'Minimal probe template')];
+  const kp = fam === 'canvas' ? KIT_PARTS_CANVAS : KIT_PARTS_NON_CANVAS;
+  BUNDLES[`stage3-build-${fam}`] = [...HEAD_S3, RULES_S3, `${R}/gotchas.md`, ...LOOK, BUILD_BRIEF_S3, kp,
+    'briefs/showcase/EXAMPLE-design-note.md', ...f.guides, ...(f.addons ? ADDONS : []), ...f.docs, S(`${R}/probe-cookbook.md`, 'Minimal probe template')];
   // One-run (--one-pass): build, verify and look in one session, so the build bundle plus the verify extras and the rubric.
-  BUNDLES[`stage3-simulation-${fam}`] = [...HEAD, `${R}/scene-rules.md`, `${R}/gotchas.md`, ...LOOK, 'briefs/stage3-simulation.md', `${S3}/INDEX.md`, `${R}/kit-parts.md`,
-    'briefs/showcase/EXAMPLE-stub.md', 'briefs/showcase/EXAMPLE-design-note.md', ...f.guides, ...(f.addons ? ADDONS : []), ...f.docs, `${R}/probe-cookbook.md`, RUBRIC_G];
-  // Verify: no gotchas.md (a build-time list), the guide's Rules + Commands only. START-HERE stays whole: its H1 spans the file,
-  // a slice would break the byte-identical prefix every bundle shares (and saves ~0.6K tokens).
-  BUNDLES[`stage3-verify-${fam}`] = [...HEAD, `${R}/scene-rules.md`, ...LOOK, 'briefs/stage3-verify.md', `${R}/probe-cookbook.md`, ...f.verify];
+  BUNDLES[`stage3-simulation-${fam}`] = [...HEAD_S3, RULES_S3, `${R}/gotchas.md`, ...LOOK, 'briefs/stage3-simulation.md', kp,
+    'briefs/showcase/EXAMPLE-design-note.md', ...f.guides, ...(f.addons ? ADDONS : []), ...f.docs, `${R}/probe-cookbook.md`, RUBRIC_G];
+  // Verify: compact shared Stage 3 prefix + verify brief + probe cookbook + family verify rules.
+  BUNDLES[`stage3-verify-${fam}`] = [...HEAD_S3, RULES_S3, ...LOOK, 'briefs/stage3-verify.md', `${R}/probe-cookbook.md`, ...f.verify];
 }
 
 // ---- building -----------------------------------------------------------------------------------------------

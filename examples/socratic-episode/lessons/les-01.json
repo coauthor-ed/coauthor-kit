@@ -1,0 +1,26 @@
+{
+  "id": "les-01",
+  "type": "lesson",
+  "subject": "science",
+  "grade": 9,
+  "chapterId": "iesc1-ch1",
+  "topicIds": [
+    "matter-particles"
+  ],
+  "title": {
+    "en": "Where Does Dissolved Sugar Go?"
+  },
+  "blocks": [
+    {
+      "blockRef": "blocks/L01/blk-l01-s01-socratic.json"
+    },
+    {
+      "blockRef": "questions/L01/q-l01-s02.json"
+    }
+  ],
+  "authoring": {
+    "status": "ai-draft",
+    "flags": [],
+    "reviewedAt": null
+  }
+}

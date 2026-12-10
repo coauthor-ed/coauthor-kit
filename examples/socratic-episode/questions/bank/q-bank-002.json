@@ -1,0 +1,72 @@
+{
+  "id": "q-bank-002",
+  "type": "mcq-single@2",
+  "subject": "science",
+  "grade": 9,
+  "chapterId": "iesc1-ch1",
+  "topicId": "matter-particles",
+  "difficulty": "medium",
+  "bloomLevel": "understand",
+  "estimatedTimeSec": 60,
+  "skills": [
+    "science.dissolving-particle-model"
+  ],
+  "stem": {
+    "en": "A spoonful of sugar dissolves in a glass of water, and the water level barely rises. What explains this best?"
+  },
+  "options": [
+    {
+      "id": "a",
+      "text": {
+        "en": "Water particles are packed with no gaps, so the sugar disappeared."
+      },
+      "isCorrect": false,
+      "misconception": "particles-of-matter-touch-no-gaps",
+      "feedback": {
+        "en": "If there were no gaps, the sugar could not tuck in between water particles."
+      }
+    },
+    {
+      "id": "b",
+      "text": {
+        "en": "Tiny sugar particles fit into the spaces between water particles."
+      },
+      "isCorrect": true
+    },
+    {
+      "id": "c",
+      "text": {
+        "en": "The sugar turned into air and floated out."
+      },
+      "isCorrect": false,
+      "misconception": "mass-lost-when-dissolving",
+      "feedback": {
+        "en": "The water tastes sweet and weighs more, proving the sugar stayed in the glass."
+      }
+    },
+    {
+      "id": "d",
+      "text": {
+        "en": "Stirring crushed the water particles into smaller pieces."
+      },
+      "isCorrect": false,
+      "feedback": {
+        "en": "Individual water particles keep their size; spaces exist between them."
+      }
+    }
+  ],
+  "correctOptionId": "b",
+  "explanation": {
+    "en": "There are spaces between water particles, and dissolved sugar particles spread into those gaps."
+  },
+  "hints": [
+    {
+      "en": "Think about what lies between individual water particles."
+    }
+  ],
+  "authoring": {
+    "status": "ai-draft",
+    "flags": [],
+    "reviewedAt": null
+  }
+}

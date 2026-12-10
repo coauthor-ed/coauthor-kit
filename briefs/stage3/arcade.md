@@ -8,7 +8,7 @@ A different, much smaller job: config, not a scene.
 ## Fit test (before the deck)
 Arcade text sits on small fixed cards. Check every item against these limits before you write; an item that does not fit means the archetype is wrong for it. Do not cut its meaning to squeeze it in.
 - Judge: each statement at most 32 characters, one line, true or false on its own. A 2-line statement fails check-scene's overlap gate today. The evidence goes in `why` (the why card has room).
-- Sort / Catch: each item name at most 14 characters (over about 14 it shrinks below 14 px; 16 is the hard limit). The evidence goes in `why`.
+- Sort / Catch: each item name at most 14 characters (over about 14 it shrinks below 14 px; 16 is the hard limit). The evidence goes in `why`. For chemical formulas on Canvas2D deck cards, use Unicode subscript escapes (`Mg + O\u2082`, `CaO + H\u2082O`, `FeSO\u2084`) instead of plain ASCII digits.
 - Match, Order, Route: each label must stay readable on its card at the size the example shows; if you are tempted to shorten it until it loses a condition, change the archetype.
 - A claim that needs a condition or a number to be true ("beats inflation if the rate is above it") does not fit Judge or Sort. Use `ArcadeMatchScene` (a short topic paired with its rule or condition) if it is recall, or leave the arcade out and use a true/false question that shows the whole claim. Say which in the design note.
 

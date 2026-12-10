@@ -1,0 +1,72 @@
+{
+  "id": "q-bank-001",
+  "type": "mcq-single@2",
+  "subject": "science",
+  "grade": 9,
+  "chapterId": "iesc1-ch1",
+  "topicId": "matter-particles",
+  "difficulty": "easy",
+  "bloomLevel": "understand",
+  "estimatedTimeSec": 60,
+  "skills": [
+    "science.dissolving-mass-conservation"
+  ],
+  "stem": {
+    "en": "Riya dissolves 10 g of salt in 100 g of water inside a closed jar. What does the jar's contents weigh now?"
+  },
+  "options": [
+    {
+      "id": "a",
+      "text": {
+        "en": "100 g, because the salt dissolved away."
+      },
+      "isCorrect": false,
+      "misconception": "mass-lost-when-dissolving",
+      "feedback": {
+        "en": "Dissolving hides the salt crystals from view, but their 10 g of mass stays inside."
+      }
+    },
+    {
+      "id": "b",
+      "text": {
+        "en": "110 g, because both the water and the salt are still inside."
+      },
+      "isCorrect": true
+    },
+    {
+      "id": "c",
+      "text": {
+        "en": "90 g, because salt makes water lighter."
+      },
+      "isCorrect": false,
+      "feedback": {
+        "en": "Adding salt adds mass rather than removing it."
+      }
+    },
+    {
+      "id": "d",
+      "text": {
+        "en": "105 g, because dissolved salt keeps only half its mass."
+      },
+      "isCorrect": false,
+      "misconception": "mass-lost-when-dissolving",
+      "feedback": {
+        "en": "Every salt particle keeps its full mass when dissolved."
+      }
+    }
+  ],
+  "correctOptionId": "b",
+  "explanation": {
+    "en": "Total mass stays conserved: 100 g of water plus 10 g of salt gives 110 g."
+  },
+  "hints": [
+    {
+      "en": "Does any salt or water leave a closed jar?"
+    }
+  ],
+  "authoring": {
+    "status": "ai-draft",
+    "flags": [],
+    "reviewedAt": null
+  }
+}

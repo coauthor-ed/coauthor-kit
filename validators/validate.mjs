@@ -67,7 +67,7 @@ import { checkQuestion, hasSchema } from './plugin-schema.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..');
 
-const VALID_BLOCK_TYPES = ['text-block@1', 'content-block@1', 'poe-predict@1', 'poe-observe-sim@1', 'poe-explain@1', 'diagram-explore@1', 'reflection@1', 'mini-game@1'];
+const VALID_BLOCK_TYPES = ['text-block@1', 'content-block@1', 'poe-predict@1', 'poe-observe-sim@1', 'poe-explain@1', 'diagram-explore@1', 'reflection@1', 'mini-game@1', 'socratic-episode@1'];
 const VALID_QUESTION_TYPES = [
   'mcq-single@2', 'numeric-value@1', 'fuzzy-descriptive@1', 'drag-match@1',
   // 'molecule-drag-match@1' is a legacy alias for 'drag-match@1'
@@ -653,6 +653,25 @@ function validateBlockLocal(data, filePath) {
     if (data.objective !== undefined && typeof data.objective?.en !== 'string') errors.push('mini-game@1 "objective" must be { "en": "..." } (optional - the scene\'s static OBJECTIVE is the default)');
     if (data.xp !== undefined && !(Number.isInteger(data.xp) && data.xp > 0)) errors.push('mini-game@1 "xp" must be a positive integer');
   }
+  if (data.type === 'socratic-episode@1') {
+    const ref = data.episodeRef;
+    const validRef = typeof ref === 'string' && ref.trim().endsWith('.json')
+      && !ref.startsWith('/') && !ref.includes('://') && !ref.split('/').includes('..');
+    if (!validRef) {
+      errors.push('socratic-episode@1 needs a bundle-relative .json "episodeRef"');
+    } else if (filePath) {
+      const abs = resolveBundleRelativeRef(ref, filePath);
+      if (abs && !fs.existsSync(abs)) {
+        errors.push(`socratic-episode@1 episodeRef "${ref}" does not resolve to a file on disk`);
+      }
+    }
+    if (data.simulation?.src && filePath && !data.simulation.src.startsWith('/')) {
+      const simAbs = resolveBundleRelativeRef(data.simulation.src, filePath);
+      if (simAbs && !fs.existsSync(simAbs)) {
+        errors.push(`socratic-episode@1 simulation.src "${data.simulation.src}" does not resolve to a file on disk`);
+      }
+    }
+  }
   checkAuthoringStatus(data, errors);
   checkImageMeta(data, errors);
   return errors;
@@ -958,6 +977,8 @@ function classify(data) {
   if (data.type === 'module') return 'module';
   if (data.type === 'detour@1') return 'detour';
   if (data.type === 'question-bank@1') return 'bank';
+  if (data.type === 'socratic-episode-graph@1') return 'episode-graph';
+  if (data.type === 'skill-catalog@1') return 'skills';
   if (VALID_QUESTION_TYPES.includes(data.type)) return 'question';
   if (VALID_BLOCK_TYPES.includes(data.type)) return 'block';
   return 'unknown';
@@ -980,13 +1001,14 @@ if (BUNDLE_ARG !== null) {
     if (!nn) return true;
     const [top, sub] = rel.split(path.sep);
     if (top === 'lessons') return sub === `les-${nn}.json`;
-    if (top === 'blocks' || top === 'questions') return sub === `L${nn}`;
+    if (top === 'blocks' || top === 'questions' || top === 'episodes') return sub === `L${nn}`;
     if (top === 'detours') return sub.startsWith(`L${nn}-`) || sub === `L${nn}`;
     return false;
   };
   const walkB = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walkB(f); else if (e.name.endsWith('.json') && keep(path.relative(dir, f))) files.push(f); } };
-  for (const sub of ['lessons', 'modules', 'blocks', 'questions', 'detours', 'banks', 'explanations']) if (fs.existsSync(path.join(dir, sub))) walkB(path.join(dir, sub));
-  if (!nn) for (const f of ['bundle.json', 'misconceptions.json', 'glossary.json']) if (fs.existsSync(path.join(dir, f))) files.push(path.join(dir, f));
+  for (const sub of ['lessons', 'modules', 'blocks', 'questions', 'episodes', 'detours', 'banks', 'explanations']) if (fs.existsSync(path.join(dir, sub))) walkB(path.join(dir, sub));
+  if (!nn) for (const f of ['bundle.json', 'misconceptions.json', 'glossary.json', 'skills.json']) if (fs.existsSync(path.join(dir, f))) files.push(path.join(dir, f));
+  else if (fs.existsSync(path.join(dir, 'skills.json'))) files.push(path.join(dir, 'skills.json'));
   if (!files.length) { console.error(`validate: no content files in ${dir}${nn ? ` for lesson ${LESSON_ARG}` : ''}`); process.exit(2); }
 }
 if (!files.length) {
@@ -1014,11 +1036,105 @@ for (const file of files) {
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
   const base = path.basename(file);
   // Kit files with no "type": a light shape check, not "Unrecognized type" (export-course.mjs passes every .json it ships).
-  const kind = base === 'bundle.json' ? 'bundle-meta' : base === 'glossary.json' ? 'glossary' : base === 'misconceptions.json' ? 'misconceptions' : classify(data);
+  const kind = base === 'bundle.json' ? 'bundle-meta' : base === 'glossary.json' ? 'glossary' : base === 'misconceptions.json' ? 'misconceptions' : base === 'skills.json' ? 'skills' : classify(data);
   let result;
   if (kind === 'bundle-meta') {
     const errors = typeof data.bundleId === 'string' && data.bundleId ? [] : ['bundle.json needs a "bundleId" string'];
     result = { valid: !errors.length, errors };
+  } else if (kind === 'skills') {
+    const errors = [], warnings = [];
+    const SKILL_RE = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/;
+    if (data.type !== 'skill-catalog@1') errors.push('skills.json must have type "skill-catalog@1"');
+    if (!Array.isArray(data.skills) || !data.skills.length) {
+      errors.push('skills.json must have a non-empty "skills" array');
+    } else {
+      const seen = new Set();
+      for (const [i, s] of data.skills.entries()) {
+        if (!s || typeof s.id !== 'string' || !SKILL_RE.test(s.id)) {
+          errors.push(`skills[${i}]: invalid dotted skill id ${JSON.stringify(s?.id)}`);
+          continue;
+        }
+        if (seen.has(s.id)) errors.push(`skills[${i}]: duplicate skill id "${s.id}"`);
+        seen.add(s.id);
+        const t = typeof s.title === 'string' ? s.title : s.title?.en;
+        if (typeof t !== 'string' || !t.trim()) errors.push(`skills[${i}] (${s.id}): missing title.en`);
+      }
+    }
+    result = { valid: !errors.length, errors, warnings };
+  } else if (kind === 'episode-graph') {
+    const errors = [], warnings = [];
+    const tl = await import('./thinking-lint.mjs');
+    tqCore ||= await tl.loadTeachQuill();
+    const bundleRoot = tl.bundleRootOf(file);
+    // Load skills catalog
+    let skillCatalogIds = null;
+    if (bundleRoot && fs.existsSync(path.join(bundleRoot, 'skills.json'))) {
+      try {
+        const sj = JSON.parse(fs.readFileSync(path.join(bundleRoot, 'skills.json'), 'utf8'));
+        skillCatalogIds = new Set((sj.skills || []).map((s) => s?.id).filter(Boolean));
+      } catch { errors.push('skills.json is unreadable JSON'); }
+    } else if (Array.isArray(data.skills) && data.skills.length) {
+      errors.push('Episode declares skills[] but bundle root skills.json is missing');
+    }
+    // Load kit + bundle misconception IDs
+    const mcIds = new Set(tl.MISCONCEPTION_IDS);
+    const localMc = bundleRoot ? tl.bundleMisconceptionIds(bundleRoot) : null;
+    if (localMc) for (const id of localMc) mcIds.add(id);
+    // Load referenced .md prompts/summaries
+    const promptsMap = new Map();
+    if (bundleRoot && data.nodes && typeof data.nodes === 'object') {
+      for (const n of Object.values(data.nodes)) {
+        for (const fKey of ['promptRef', 'summaryRef']) {
+          const ref = n?.[fKey];
+          if (typeof ref === 'string' && ref.trim()) {
+            const p = path.join(bundleRoot, ref);
+            promptsMap.set(ref, fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '');
+          }
+        }
+      }
+    }
+    // Find referencing socratic-episode@1 block & load companion SceneClass
+    let refBlock = null, refBlockFile = null;
+    if (bundleRoot && fs.existsSync(path.join(bundleRoot, 'blocks'))) {
+      const targetAbs = path.resolve(file);
+      const scanBlocks = (d) => {
+        for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+          const p = path.join(d, e.name);
+          if (e.isDirectory()) scanBlocks(p);
+          else if (e.name.endsWith('.json')) {
+            try {
+              const b = JSON.parse(fs.readFileSync(p, 'utf8'));
+              if (b?.type === 'socratic-episode@1' && typeof b.episodeRef === 'string' && path.resolve(bundleRoot, b.episodeRef) === targetAbs) {
+                refBlock = b;
+                refBlockFile = p;
+              }
+            } catch { /* ignore */ }
+          }
+        }
+      };
+      scanBlocks(path.join(bundleRoot, 'blocks'));
+    }
+    let SceneClass = null;
+    if (refBlock?.simulation?.src) {
+      const sc = await tl.loadSceneClass(refBlock, tqCore.T, refBlockFile);
+      if (sc.cls) SceneClass = sc.cls;
+      else warnings.push(`socratic-episode: ${sc.note}`);
+    }
+    const SE = tqCore.T?.socraticEpisode;
+    const SW = tqCore.T?.sceneWorlds;
+    if (SE?.episodeProblems) {
+      for (const p of SE.episodeProblems(refBlock, data, { skillCatalogIds, misconceptionIds: mcIds, SceneClass, promptsMap })) {
+        (p.level === 'FAIL' ? errors : warnings).push(`episode ${p.code}: ${p.msg}`);
+      }
+    } else {
+      warnings.push('socratic-episode: engine socraticEpisode.js not loaded');
+    }
+    if (SceneClass && SW?.episodeSceneProblems) {
+      for (const p of SW.episodeSceneProblems(SceneClass, data)) {
+        (p.level === 'FAIL' ? errors : warnings).push(`episode-scene ${p.code}: ${p.detail}`);
+      }
+    }
+    result = { valid: !errors.length, errors, warnings };
   } else if (kind === 'misconceptions') {
     // bundle-root misconceptions.json (museum of retired theories cards; docs/thinking-layer.md "Museum")
     const errors = [], warnings = [];
@@ -1066,10 +1182,58 @@ for (const file of files) {
       for (const x of fl.lintLesson(data, path.dirname(path.dirname(path.resolve(file))), path.basename(file))) (x.level === 'FAIL' ? result.errors : result.warnings).push(`flow-lint ${x.rule}: ${x.msg}`);
       const tl = await import('./thinking-lint.mjs');
       for (const x of tl.lintLesson(data, path.dirname(path.dirname(path.resolve(file))), path.basename(file))) (x.level === 'FAIL' ? result.errors : result.warnings).push(`thinking-lint ${x.rule}: ${x.msg}`);
+      // v0.3 §3 #6: approved lesson cannot reference ai-draft socratic-episode@1 block or graph
+      if (data.authoring?.status === 'human-approved') {
+        const bRoot = path.dirname(path.dirname(path.resolve(file)));
+        for (const entry of Array.isArray(data.blocks) ? data.blocks : []) {
+          const ref = typeof entry === 'string' ? entry : entry?.blockRef;
+          if (!ref) continue;
+          const bf = path.join(bRoot, ref);
+          if (!fs.existsSync(bf)) continue;
+          try {
+            const blk = JSON.parse(fs.readFileSync(bf, 'utf8'));
+            if (blk?.type === 'socratic-episode@1') {
+              if (blk.authoring?.status === 'ai-draft') {
+                result.errors.push(`Approved lesson references ai-draft socratic-episode@1 block "${ref}"`);
+              }
+              if (typeof blk.episodeRef === 'string') {
+                const ef = path.join(bRoot, blk.episodeRef);
+                if (fs.existsSync(ef)) {
+                  const ep = JSON.parse(fs.readFileSync(ef, 'utf8'));
+                  if (ep?.authoring?.status === 'ai-draft') {
+                    result.errors.push(`Approved lesson references ai-draft episode graph "${blk.episodeRef}"`);
+                  }
+                }
+              }
+            }
+          } catch { /* reported when validating block */ }
+        }
+      }
     }
     result.valid = result.errors.length === 0;
   } else if (kind === 'question') {
     result = { valid: true, errors: validateQuestionLocal(data, file), warnings: [] };
+    if (data.skills !== undefined) {
+      const SKILL_RE = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/;
+      if (!Array.isArray(data.skills) || data.skills.some((s) => typeof s !== 'string' || !SKILL_RE.test(s))) {
+        result.errors.push('skills must be an array of dotted skill IDs');
+      } else {
+        const tl = await import('./thinking-lint.mjs');
+        const bRoot = tl.bundleRootOf(file);
+        const sf = bRoot ? path.join(bRoot, 'skills.json') : null;
+        if (!sf || !fs.existsSync(sf)) {
+          result.errors.push('Question declares skills[] but bundle root skills.json is missing');
+        } else {
+          try {
+            const sj = JSON.parse(fs.readFileSync(sf, 'utf8'));
+            const knownSkills = new Set((sj.skills || []).map((s) => s?.id).filter(Boolean));
+            for (const s of data.skills) {
+              if (!knownSkills.has(s)) result.errors.push(`Question skill "${s}" not found in skills.json`);
+            }
+          } catch { result.errors.push('skills.json is unreadable JSON'); }
+        }
+      }
+    }
     // plugin static schema snapshot (types, required, enums, trap keys; comprehension-set sub-items too)
     const ps = checkQuestion(data);
     result.errors.push(...ps.fails.map((m) => `plugin-schema: ${m}`));

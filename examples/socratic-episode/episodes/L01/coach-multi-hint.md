@@ -1,0 +1,1 @@
+Check every statement carefully: a clear sugar solution still holds **both** water and sugar particles (so total mass stays 220 g and boiling recovers the sugar), which means it is a mixture, not one pure substance. Try selecting the true statements again.

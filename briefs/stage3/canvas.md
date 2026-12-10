@@ -12,10 +12,16 @@ For `Base class: SimScene` (or `CanvasSimulation`): a 2D canvas scene with a her
 ## Rules
 - Extend `SimScene`: fill `enter/update/draw/busy`, `pointerDown/Move/Up(p)` (design-space `p`), `noteRows` with `static NOTE_STAGE = 0` (the note becomes one muted line along the bottom on every beat; never the modal card, which dims the scene: `NOTE_STYLE = 'card'` only for a stage the learner does not touch).
 - Skeleton facts: 680x520, `CONTINUOUS = false`, dt clamped, stage fade, `celebrate()`, `after()`.
+- Multi-mount & controls: use `static BEAT_MAPS = { [beatCount]: map }` when one scene mounts on slides with different beat counts; call `if (this._guard(id)) return;` at the top of `onControlChange(id, v)`; capture a launch token (`this.run = { stage: this.stage, ... }`) so a late timer never credits the wrong stage.
+- Layout & phone text: use `ZONES` (`top`, `bottom`, `left`, `right`, `hero`, `heroWide`) and `heroBox(w, h)` so the hero fills the centre (>= 1/3 width), keep bottom chips above `y = 496`; check `this.portrait` for narrow layouts and opt into `static SHOWN_FONT_FLOOR = 13` when needed (re-checking 390 and 1280 widths).
+- `after()` and `busy()` with `CONTINUOUS = false`: `this.after(sec, fn)` only fires while frames advance. If `enter()` schedules a delayed auto-run, include a pending flag (or a negative elapsed timer `t < 0` that ticks up in `update(dt)`) in `busy()` so the frame loop does not park and `drive.mjs` `until:idle` waits for the run to finish.
 - `onBeatChange` is owned by SimScene: do not define it. One stage per beat in `BEAT_STEP_MAP`, read in `enter(stage)`.
 - Colours from `c.<key>` (`loadColors`) and `mix/alpha/lighten/darken` of them; never a hex, never a new `--sim-*` token.
-- Labels only; chips via `chipRow`, beside the evidence, never on it.
+- Labels only; chips via `chipRow`, beside the evidence, never on it. For read-only labels/readout chips, pass `{ variant: 'outline' | 'tint', tone }` to `pill()` / `chipRow()` (paper or soft tint fill + coloured rim + `c.label` ink; reserve `variant: 'solid'` for active buttons). For chemical formulas on Canvas2D (pills, badges, labels), use Unicode subscript escapes (`H\u2082O`, `O\u2082`, `Fe\u2083O\u2084`) and `\u2192` instead of plain ASCII `H2O` / `->`.
 - A DOM overlay is not needed: text goes through `wrapText/fitText/captionBar`, labels through `placeLabels`.
+- Match backdrops to the subject via `static SETTING` / `drawBackdrop()` (flat/graph paper for Maths/CS/Commerce/Data, `'lab'` for Physics/Chemistry bench/apparatus, `'water'` for Bio/Cell, flat for Geo, `'casefile'` for notebooks, explicit `'sky'` only if genuinely outdoor; reserve `drawDepthField` strictly for atomic/molecular beats). Use a full-stage hero layout with no redundant top title banner pill or inner double-box frame; set `static CONTROLS_IN_SIGHT = true` whenever `CONTROLS` is non-empty, and populate each beat's settled cold-start state in `enter(stage)`.
+- Keep a strict `>= 14 px` typography floor everywhere on canvas: main labels/chips `15-18 px` (`>= 18-20 px` in `this.portrait`), key display readouts `22-26 px+` Fredoka (`display: true`) so text stays legible on 390 px phones.
+- For `mini-game@1` scenes (`SimScene` with `withChallenge`), visibly show each round's target/goal (and read `node tools/doc-section.mjs docs/mini-games.md "Rounds"`). Whenever host `CONTROLS` sit below the canvas, keep canvas height compact (`static HEIGHT = 390` to `410`) or limit host controls to 1 short row so the `Check` button stays above the fold on `1280x800` desktop (`y <= 800`, verified by `slide-shots.mjs`).
 
 ## Motion recipes (canvas)
 Before hand-rolling a tween, a spring, a stagger or a camera move, take the row. You own the clock (scene age); pass progress 0..1; `busy()` is true until the motion lands; `dur()` is 0 under `reducedMotion()`. Each module has a showcase in `examples/simulations/`.
@@ -115,9 +121,9 @@ Name the recipe you used on the `Kit use:` line.
   star(ctx, x, y, r, n = 5, inner = 0.5, rot = -Math.PI / 2)  - Rounded n-point star path (fill it yourself).
   MIN_PX = 14  - Smallest type size any kit helper draws (px). Smaller requests are raised to this.
   chipSize(ctx, c, text, size = 15, display = false)  - Unscaled chip size for text at font size `size` (the box pill() draws).
-  pill(ctx, c, text, x, y, o = {})
+  pill(ctx, c, text, x, y, o = {})  - o: { variant: 'solid'|'outline'|'tint', tone, bg, ink, size, align, display, icon }; use 'outline'/'tint' for read-only labels.
   popAt(age, at)
-  chipRow(ctx, c, items, x, y, o = {})
+  chipRow(ctx, c, items, x, y, o = {})  - items & o accept variant: 'solid'|'outline'|'tint' and tone.
   chipColumn(ctx, c, items, x, y, o = {})  - Chips stacked top to bottom, chained by measured height.
   leader(ctx, x1, y1, x2, y2, col, a = 1, t = 0, o = {})
   vectorArrow(ctx, c, x, y, o = {})

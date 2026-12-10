@@ -37,7 +37,7 @@ Spine entry: `"compressible": true, "challenge": "questions/L04/qc1.json"`. When
 
 ## Module check and arms
 
-Module file: `"entryCheck": { "questions": ["questions/L01/e1.json", ...3], "compress": { "lessons/L02.json": ["<spine id>", ...] } }`. Questions are bank-style items (any question type); 3 is the norm, max 5. A compress id is a spine entry's `id` (else its `blockRef`) that is `compressible` with a `challenge` and not `core`.
+Module file: `"entryCheck": { "questions": ["questions/entry/e1.json", ...3], "compress": { "lessons/L02.json": ["<spine id>", ...] } }`. Questions are bank-style items (any question type); 3 is the norm, max 5. A compress id is a spine entry's `id` (else its `blockRef`) that is `compressible` with a `challenge` and not `core`.
 - Start: goal chip ("New to this" / "Exam practice"), the check, "How many of the end check will you get?" (0..N). 2 of 3 or better compresses the listed slides; the goal never decides. The check hides hints: distractor feedback shows only on review, so never teach through it. After the lessons: the same questions again, then "Did your plan work?" built from the learner's own events (never shown without data).
 - A forked wrong answer gets the detour for about half the forks per learner (seeded), plain feedback on the rest; the arm is logged, the learner sees nothing of it. A learner-chosen chip is never randomised. Do not author around it: write every fork as if it will fire.
 - Parents see delayed accuracy by arm, entry vs end, and guess vs result (local only).
@@ -240,3 +240,12 @@ What the learner and parent see
 - `node tools/dp-dump.mjs --bundle <dir> --lesson <les-NN> --out <dir>`: every string filled at item, final, lever, proveWith worlds; .txt to read. FAIL dp lint, unfilled slot, NaN/null text, bad when key; WARN `label-words`, `null-part`. A default gate.
 - Blind check: `node tools/blind-solve.mjs` supports decision-problem@1 (`show --out` writes a stripped copy (stem, Given, Find, steps; no kind, misconception, methodMark, proveWith, work, result, contradiction); `grade` scores a solver's picks).
 - Lint (thinking-lint, run by validate.mjs): FAIL `dp-shape`, `dp-work`, `dp-step-unreachable`, `dp-right-count`, `dp-method`, `dp-outcome`, `dp-slot`, `dp-hand-number`, `dp-kind`, `dp-lever`, `dp-misconception`; WARN `dp-trap-silent`, `dp-many-steps`, `dp-no-whatif`, `dp-unit-family`. `dp-dump` WARNs `stem-long`, `stem-find`, `stem-symbols`, `stem-slot-prose` (check stem and final.stem). The scene rules need the scene to import headless; if not, one note says they were skipped. Scene gates: check-scene state-probe, worlds-audit state list. Recipe: briefs/decision-problem.md.
+
+## Socratic episodes (`socratic-episode@1`, v0.3)
+
+Use `socratic-episode@1` when a lesson concept has multiple competing mental models that benefit from pre-observation prediction + reason + confidence staking, reason-priority routing, live simulation experiments (`observe` with `static EPISODE_STATES`), and strict mastery-gated route-first interactive coaching on every post-observation check (`choice`, `order`, `multi`, `numeric`), backed by `skills.json` and 2-3 delayed Daily Practice bank items per skill.
+
+- Full contract, schema, simulation rules, and multi-subject pattern matrix: `docs/socratic-episode.md`.
+- Step-by-step recipe: `briefs/socratic-episode.md`. Known faults: `briefs/orchestration/known-faults-socratic-episode.md`.
+- Runnable reference bundle & showcase: `examples/socratic-episode/`.
+- Tools: `node tools/episode-dump.mjs --bundle <dir> --lesson <L0N> --out <dir>` (default gate in `tools/gates.mjs`) and `node tools/episode-verify.mjs --bundle <dir> --lesson <L0N> --out <dir>` (Playwright Classic + Focus + Coaching + Mobile/Theme verification).

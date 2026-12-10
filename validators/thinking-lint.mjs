@@ -6,7 +6,7 @@
 //   [--engine <coauthor checkout>] [--no-engine] [--coverage]
 // Exit 1 on any FAIL, else 0. Last line: THINKING-LINT: <PASS|FAIL> fail=<n> warn=<n>
 // The teach-quill chain rule runs the engine's lintChain (src/core/metacog/teachQuill.js), found via --engine,
-// $COAUTHOR_ENGINE, $COAUTHOR_ENGINE_DIR or a coauthor checkout next to or above the kit. Not found: one note, rule skipped.
+// $COAUTHOR_ENGINE or a coauthor checkout next to or above the kit. Not found: one note, rule skipped.
 //
 // mcq-single@2 and poe-predict@1 (options[], reasons):
 // FAIL
@@ -206,7 +206,7 @@ const readJ = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } ca
 
 /** The engine's teachQuill.js, or { T: null, note }. */
 export async function loadTeachQuill(dirs = []) {
-  const c = [...dirs, process.env.COAUTHOR_ENGINE, process.env.COAUTHOR_ENGINE_DIR];
+  const c = [...dirs, process.env.COAUTHOR_ENGINE];
   for (const base of [KIT_ROOT, process.cwd()]) for (let d = path.resolve(base), k = 0; k < 4; k++, d = path.dirname(d)) c.push(d, path.join(d, 'coauthor'));
   const dir = [...new Set(c.filter(Boolean).map((d) => path.resolve(d)))].find((d) => fs.existsSync(path.join(d, 'src', 'core', 'metacog', 'teachQuill.js')));
   if (!dir) return { T: null, note: 'engine teachQuill.js not found (pass --engine <coauthor checkout> or set COAUTHOR_ENGINE): teach-chain rule skipped' };
@@ -216,6 +216,8 @@ export async function loadTeachQuill(dirs = []) {
     try { T.boardProblems = (await import(pathToFileURL(path.join(dir, 'src', 'core', 'metacog', 'evidenceBoard.js')).href)).boardProblems; } catch { /* older engine: board rule skipped */ }
     try { T.decisionPath = await import(pathToFileURL(path.join(dir, 'src', 'core', 'metacog', 'decisionPath.js')).href); } catch { /* older engine: decision-problem rules skipped */ }
     try { T.whatIf = await import(pathToFileURL(path.join(dir, 'src', 'core', 'metacog', 'whatIf.js')).href); } catch { /* older engine: what-if rules skipped */ }
+    try { T.socraticEpisode = await import(pathToFileURL(path.join(dir, 'src', 'core', 'metacog', 'socraticEpisode.js')).href); } catch { /* older engine: socratic-episode rules skipped */ }
+    try { T.sceneWorlds = await import(pathToFileURL(path.join(dir, 'src', 'simulations', 'base', 'SceneWorlds.js')).href); } catch { /* older engine */ }
     T.engineDir = dir;
     return { T, dir };
   } catch (e) { return { T: null, note: `teachQuill.js failed to load: ${String(e.message || e).slice(0, 100)}: teach-chain rule skipped` }; }
@@ -245,7 +247,7 @@ export async function loadSceneClass(data, T = null, file = null) {
   await registerSceneLoader();
   try {
     const mod = await import(pathToFileURL(f).href);
-    const isScene = (v) => typeof v === 'function' && (typeof v.outcome === 'function' || isObj(v.METHODS));
+    const isScene = (v) => typeof v === 'function' && (typeof v.outcome === 'function' || isObj(v.METHODS) || isObj(v.EPISODE_STATES) || Array.isArray(v.CONTROLS));
     const list = Object.values(mod).filter(isScene);
     const cls = isScene(mod.default) ? mod.default : (list.length === 1 ? list[0] : null);
     return cls ? { cls } : { cls: null, note: `scene ${src} exports no single scene class: scene rules skipped` };

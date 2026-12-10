@@ -103,15 +103,17 @@ if (cmd === 'progress') {
   if (!txt) fail('look needs a text');
   addLook(txt);
 } else if (cmd === 'start') {
-  const want = { build: ['build-pending', 'building'], sanity: ['sanity-pending', 'sanity'], verify: ['verify-pending', 'verifying'] }[arg1];
-  if (!want) fail('start takes build, sanity or verify');
-  if (getStatus() === 'done' && !A.has('force')) {
+  const want = { build: ['build-pending', 'building'], sanity: ['sanity-pending', 'sanity'], verify: ['verify-pending', 'verifying'], look: ['look-pending', 'look-pending'] }[arg1];
+  if (!want) fail('start takes build, sanity, verify or look');
+  const prevStatus = getStatus();
+  if (prevStatus === 'done' && !A.has('force')) {
     console.error(`REFUSED: the note says Status: done, so this scene is closed (wrong target? "${path.basename(designP, '.design.md')}" may be a different scene from the one you meant). Nothing changed. Stop the whole run and report this line: do not try other targets or stamp the note by hand. To reopen it on purpose add --force.`);
     process.exit(2);
   }
-  if (getStatus() !== want[0]) console.error(`note: Status was "${getStatus()}", expected "${want[0]}"; continuing`);
+  if (prevStatus !== want[0]) console.error(`note: Status was "${prevStatus}", expected "${want[0]}"; continuing`);
   setStatus(want[1]);
   addProgress(arg1 === 'build' ? 'build resumed' : `${arg1} started`);
+  if (arg1 === 'look' && A.has('force')) addLook('reopened');
   // date -u +%FT%TZ: this pass's clock, so tools never call a dead run's stamp "this run's" time.
   note = note.replace(/^Started:.*$/m, `Started: ${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}`);
   for (const ext of ['check-runs', 'drive-runs', 'layout-runs']) fs.rmSync(path.join(scratch, `${sceneBase}.${ext}`), { force: true });

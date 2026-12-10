@@ -1,0 +1,21 @@
+{
+  "bundleId": "socratic-showcase",
+  "title": {
+    "en": "Socratic Episode Showcase: Sugar in Water"
+  },
+  "subject": "science",
+  "grade": 9,
+  "modules": [
+    "modules/socratic-showcase.json"
+  ],
+  "lessons": [
+    "lessons/les-01.json"
+  ],
+  "banks": [
+    "banks/bank-socratic-showcase.json"
+  ],
+  "tests": [],
+  "blurb": {
+    "en": "Runnable reference bundle for socratic-episode@1 (v0.3)."
+  }
+}

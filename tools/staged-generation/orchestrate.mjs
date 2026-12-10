@@ -49,7 +49,7 @@ import {
 } from './next.mjs';
 import { partsOf, lessonSlug } from '../sim-test/lib/bundle.mjs';
 import { bundleNotes } from './lib/bundleProfile.mjs';
-import { readLedger as readLedgerOf, appendEvent as appendEventOf } from './lib/ledger.mjs';
+import { readLedger as readLedgerOf, appendEvent as appendEventOf, scratchOf } from './lib/ledger.mjs';
 import { begin as txnBegin, commit as txnCommit, abandon as txnAbandon, runChecks, openKeys, overlapping, foldJournal, readJournal, settings as txnSettings, isGone, lastChange, unitDir as txnUnitDir } from './lib/txn.mjs';
 import { pauseCheck, writePause, readPause, parseResetTime, resetWords, pauseMessage, quotaReading, limitSignal } from './lib/pause.mjs';
 import { recover } from './recover.mjs';
@@ -458,7 +458,13 @@ function classify(result, only, label) {
   const parkedTail = !parked.length ? '' : bank
     ? `\n${parked.length} parked bank unit(s):\n${parked.map((x) => `  ${x.unit}: ${x.reason}`).join('\n')}\nUnpark one with --bank --unpark <key> once it is fixed${parked.some((x) => /^b2/.test(x.unit || '')) ? '; B3 is not offered while a question is parked' : ''}.`
     : `\n${parked.length} parked scene(s):\n${parked.map((x) => `  ${x.lesson}/${x.name}: ${x.reason}`).join('\n')}\nUnpark one with --unpark <lesson>/<scene> once it is fixed; Stage 4 is not offered until parked scenes are resolved.`;
-  if (result.stage === 'done') return { line: statusLine('COMPLETE', `${b}: done - nothing to dispatch (0 parked)`), prose: `${b}: done - nothing to dispatch.` };
+  if (result.stage === 'done') {
+    if (result.filteredLessons) {
+      const sel = result.filteredLessons.join(', ');
+      return { line: statusLine('COMPLETE', `${b}: selected lessons (${sel}) done - nothing left to dispatch`), prose: `${b}: selected lessons (${sel}) done - nothing left to dispatch (other lessons remain; drop --lessons to continue them).` };
+    }
+    return { line: statusLine('COMPLETE', `${b}: done - nothing to dispatch (0 parked)`), prose: `${b}: done - nothing to dispatch.` };
+  }
   // Bank Stage B5 is a script the operator runs (approval is an operator act): the agent work is complete
   if (bank && result.stage === 'b5') {
     return { line: statusLine('COMPLETE', `${b}: bank written, verified, assembled and spot-checked; Stage B5 (close) is the operator's script`), prose: `NEXT (required): node tools/staged-generation/bank-close.mjs --bundle ${b} --approve-by "<who>"  (never approve.mjs --all on a bank)\n${b}: no agent work left. Run the gates once now (it never approves without --approve-by): node tools/staged-generation/bank-close.mjs --bundle ${b}\nQuote its last line. The operator then runs: node tools/staged-generation/bank-close.mjs --bundle ${b} --approve-by "<who>"` };
@@ -994,12 +1000,32 @@ async function main() {
     process.exitCode = 1;
     return false;
   };
-  const needBundle = () => {
+  const needBundle = ({ dispatch = false } = {}) => {
     const id = resolveBundleId(repoDir, args.bundle);
-    if (id) { SCRATCH_BUNDLE = id; return id; }
+    if (id) {
+      if (!existsSync(path.join(repoDir, 'courses', id))) {
+        const bundles = listBundles(repoDir);
+        const msg = `courses/${id}/ does not exist (${bundles.length ? `available bundles: ${bundles.join(', ')}` : 'no bundles under courses/ yet'}). Scaffold one first with tools/operator/start.mjs or fix --bundle.`;
+        if (dispatch) console.log(`${statusLine('STOPPED', msg)}\n${msg}`);
+        else console.error(msg);
+        process.exitCode = 1;
+        return null;
+      }
+      SCRATCH_BUNDLE = id;
+      return id;
+    }
     const bundles = listBundles(repoDir);
-    if (bundles.length === 0) console.error('No bundles under courses/ yet - scaffold one with tools/operator/start.mjs, then pass --bundle <id>.');
-    else { console.error('Multiple bundles found - pass --bundle <id>:'); for (const b of bundles) console.error(`  ${b}`); }
+    if (dispatch) {
+      const msg = bundles.length === 0
+        ? 'No bundles under courses/ yet - scaffold one with tools/operator/start.mjs, then pass --bundle <id>.'
+        : `Multiple bundles found - pass --bundle <id>: ${bundles.join(', ')}`;
+      console.log(`${statusLine('STOPPED', msg)}\n${msg}`);
+    } else if (bundles.length === 0) {
+      console.error('No bundles under courses/ yet - scaffold one with tools/operator/start.mjs, then pass --bundle <id>.');
+    } else {
+      console.error('Multiple bundles found - pass --bundle <id>:');
+      for (const b of bundles) console.error(`  ${b}`);
+    }
     process.exitCode = 1;
     return null;
   };
@@ -1011,9 +1037,16 @@ async function main() {
     import('../operator/lib/notes.mjs').then(({ dispatch }) => {
       const d = dispatch(path.join(repoDir, 'courses', bundleId), bundleId, { web: args.web });
       if (!d.length) { console.log('REVISE: no accepted review notes for this bundle.'); return; }
+      // Reset per-scene check/layout/drive run caps in build/scratch/<bundle>/ so revise passes get a fresh budget.
+      const scratchDir = scratchOf(repoDir, bundleId);
+      if (existsSync(scratchDir)) {
+        for (const f of readdirSync(scratchDir)) {
+          if (/\.(check-runs|layout-runs|drive-runs)$/.test(f)) rmSync(path.join(scratchDir, f), { force: true });
+        }
+      }
       const sp = SPAWN[args.harness || 'claude-code'] || SPAWN['claude-code'];
       const conc = Math.min(args.concurrency || 4, d.length);
-      console.log(`REVISE: ${d.length} unit(s), one per lesson\n===== PROMPT START =====\nDrive the ${d.length} revise units below to completion. ${sp.rolling === false ? `Run them in batches of ${conc}` : `Keep ${conc} subagent(s) alive at once as a rolling pool`} with ${sp.tool}. Per unit: ${sp.how} Different lessons touch different files; if two units name the same shared helper, run those two one after the other. A unit that fails twice: stop and tell me. After each report check that it names the files changed and the PASS lines of its checks. Do not run git. At the end give one summary: units done, flags.\n\nUNITS\n${d.map((x) => x.text).join('\n')}\n===== PROMPT END =====`);
+      console.log(`REVISE: ${d.length} unit(s), one per lesson\n===== PROMPT START =====\nDrive the ${d.length} revise units below to completion. ${sp.rolling === false ? `Run them in batches of ${conc}` : `Keep ${conc} subagent(s) alive at once as a rolling pool`} with ${sp.tool}. Per unit: pass the unit line verbatim as the prompt (set description to "revise <Scope>", e.g. "revise L01"). Different lessons touch different files; if two units name the same shared helper, run those two one after the other. A unit that fails twice: stop and tell me. After each report check that it names the files changed and the PASS lines of its checks. Do not run git. At the end give one summary: units done, flags.\n\nUNITS\n${d.map((x) => x.text).join('\n')}\n===== PROMPT END =====`);
     });
     return;
   }
@@ -1116,7 +1149,7 @@ async function main() {
     return;
   }
   if (!needRepo()) return;
-  const bundleId = needBundle();
+  const bundleId = needBundle({ dispatch: true });
   if (!bundleId) return;
 
   if (args.bank) {

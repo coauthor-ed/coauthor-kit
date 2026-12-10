@@ -1,0 +1,43 @@
+{
+  "id": "q-bank-004",
+  "type": "numeric-value@1",
+  "subject": "science",
+  "grade": 9,
+  "chapterId": "iesc1-ch1",
+  "topicId": "matter-particles",
+  "difficulty": "easy",
+  "bloomLevel": "apply",
+  "estimatedTimeSec": 60,
+  "skills": [
+    "science.dissolving-mass-conservation"
+  ],
+  "stem": {
+    "en": "30 g of sugar is completely dissolved in 270 g of water. What is the mass of the sugar solution in grams?"
+  },
+  "correctAnswer": 300,
+  "tolerance": 0.5,
+  "unit": "g",
+  "wrongValues": [
+    {
+      "value": 270,
+      "tolerance": 0.5,
+      "misconception": "mass-lost-when-dissolving",
+      "feedback": {
+        "en": "270 g counts only the water. Include the 30 g of dissolved sugar."
+      }
+    }
+  ],
+  "explanation": {
+    "en": "270 g of water + 30 g of sugar = 300 g total."
+  },
+  "hints": [
+    {
+      "en": "Add the mass of the water and the mass of the sugar."
+    }
+  ],
+  "authoring": {
+    "status": "ai-draft",
+    "flags": [],
+    "reviewedAt": null
+  }
+}

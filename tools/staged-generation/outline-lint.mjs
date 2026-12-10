@@ -173,6 +173,10 @@ for (const L of lessons) {
     if (real.length && !real.some((x) => /math-workspace@1/.test(x.text))) W(real[0].line, `${L.id}: Solve lines name no \`math-workspace@1\` item; where the method is the point it is never only mcq/numeric`);
     for (const x of real) if (/math-workspace@1/.test(x.text) && !MW_SHAPES.test(x.text)) W(x.line, `${L.id}: Solve line names \`math-workspace@1\` but no shape (expression, step-chain, two-sided, solution-set, interval, slots)`);
     L.mw = real.reduce((a, x) => a + (x.text.match(/math-workspace@1/g) || []).length, 0);
+  } else {
+    for (const x of L.solve) {
+      if (/math-workspace@1/.test(x.text)) E(x.line, `${L.id}: \`math-workspace@1\` is for mathematics courses only (bundle subject is not maths) - use "Solve: none" and plan worked example slides + \`numeric-value@1\` / \`mcq-single@2\` checks instead`);
+    }
   }
   if (!GEOMETRY) for (const x of L.slides) {
     if (/`diagram`|\bdiagram field\b/i.test(lines[x.line - 1])) W(x.line, `${L.id} ${x.id}: ${DIAGRAM_HINT}`);

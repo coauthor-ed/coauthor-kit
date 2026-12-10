@@ -1,0 +1,69 @@
+{
+  "id": "bank-socratic-showcase",
+  "type": "question-bank@1",
+  "subject": "science",
+  "grade": 9,
+  "chapterId": "iesc1-ch1",
+  "title": {
+    "en": "Dissolving and Mass Conservation - Daily Practice"
+  },
+  "questions": [
+    {
+      "ref": "questions/bank/q-bank-001.json",
+      "type": "mcq-single@2",
+      "topicId": "matter-particles",
+      "difficulty": "easy",
+      "weight": 1,
+      "estimatedTimeSec": 60,
+      "practice": "daily",
+      "afterLesson": "lessons/les-01.json",
+      "skills": [
+        "science.dissolving-mass-conservation"
+      ]
+    },
+    {
+      "ref": "questions/bank/q-bank-002.json",
+      "type": "mcq-single@2",
+      "topicId": "matter-particles",
+      "difficulty": "medium",
+      "weight": 1,
+      "estimatedTimeSec": 60,
+      "practice": "daily",
+      "afterLesson": "lessons/les-01.json",
+      "skills": [
+        "science.dissolving-particle-model"
+      ]
+    },
+    {
+      "ref": "questions/bank/q-bank-003.json",
+      "type": "mcq-single@2",
+      "topicId": "matter-particles",
+      "difficulty": "medium",
+      "weight": 1,
+      "estimatedTimeSec": 60,
+      "practice": "daily",
+      "afterLesson": "lessons/les-01.json",
+      "skills": [
+        "science.dissolving-particle-model"
+      ]
+    },
+    {
+      "ref": "questions/bank/q-bank-004.json",
+      "type": "numeric-value@1",
+      "topicId": "matter-particles",
+      "difficulty": "easy",
+      "weight": 1,
+      "estimatedTimeSec": 60,
+      "practice": "daily",
+      "afterLesson": "lessons/les-01.json",
+      "skills": [
+        "science.dissolving-mass-conservation"
+      ]
+    }
+  ],
+  "authoring": {
+    "status": "ai-draft",
+    "flags": [],
+    "reviewedAt": null
+  }
+}

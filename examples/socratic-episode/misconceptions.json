@@ -1,0 +1,34 @@
+{
+  "ids": [
+    {
+      "id": "mass-lost-when-dissolving",
+      "topic": "chemical-change",
+      "en": "When sugar or salt dissolves, the mass vanishes",
+      "example": "Sugar disappears in water",
+      "card": {
+        "title": "Vanishing-solute idea",
+        "killedBy": "The solution weighs exactly the water plus the sugar, and boiling the water off brings the sugar back."
+      }
+    },
+    {
+      "id": "looks-one-so-pure",
+      "topic": "matter",
+      "en": "If a sample looks like one thing, it is one pure substance",
+      "example": "Clear sugar water called a pure substance",
+      "card": {
+        "title": "Looks-one rule",
+        "killedBy": "Clear sugar water leaves white sugar behind when the water is boiled away."
+      }
+    },
+    {
+      "id": "particles-of-matter-touch-no-gaps",
+      "topic": "matter",
+      "en": "Particles of matter are packed with no space between them",
+      "example": "Sugar dissolving with no gaps to fit into",
+      "card": {
+        "title": "No-gap matter",
+        "killedBy": "Sugar dissolves in water with almost no rise in level because sugar particles fit into spaces between water particles."
+      }
+    }
+  ]
+}

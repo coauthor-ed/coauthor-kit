@@ -90,7 +90,7 @@ Read `docs/orchestration.md` first (lead only). One unattended session, never se
 === FILE: packs/subject/mathematics/CARD.md (part) ===
 # Mathematics: the subject card
 
-Briefs quote this card when the prompt names it. Adds to the kit; a profile card or hard rule wins over it. Selected for any bundle whose `subject` is `mathematics`.
+Briefs quote this card when the prompt names it. Adds to the kit; a profile card or hard rule wins over it. Selected for any bundle whose `subject` is `mathematics` (NCERT Class 9-12).
 
 4. Common slips (the mistake library). Each slip: the wrong line or value, then one kind sentence that names it. Use it three ways: math-workspace `mistakes[].why`, `numeric-value@1` `wrongValues` feedback, and `mcq-single@2` per-option `feedback` on the distractor built from it. Every lesson's question set covers its chapter's top 2 slips.
    - Linear equations: sign kept when a term crosses the `=` (x + 5 = 12 gives x = 17): "Moving +5 to the other side makes it -5." Dividing only one term by the coefficient. Answer not checked in the first line.
@@ -98,16 +98,19 @@ Briefs quote this card when the prompt names it. Adds to the kit; a profile card
    - Number systems: sqrt(a+b) = sqrt a + sqrt b; rationalising by multiplying only the denominator; 0.3 recurring treated as 0.33.
    - Logarithms: log(a+b) = log a + log b; log_a b and log_b a swapped; log_b N = k read as N = k or N = b*k (it means N = b^k); a root kept where an argument is zero or negative ("At x = -3 the first line has log_5(-1), which is not defined"); log a / log b = log(a/b).
    - Mensuration: h used for l in pi r l; l = r + h instead of sqrt(r^2 + h^2); l^2 left unrooted; total for curved surface (or the reverse) when the shape has no base; diameter used as radius; 22/7 and 3.14 mixed; cm vs cm^2 vs cm^3. Heron: s taken as the perimeter, not half of it.
-   - Coordinates: distance formula with a sign slip inside the square ((x2 + x1)); midpoint as a difference; (x, y) swapped when reading a point; the quadrant of (-3, 2).
-   - Counting and probability: nPr used where order does not count (and the reverse); adding where the counts multiply; probability over 1 or a count given as a probability.
-   - Triangles and angles: exterior angle = sum of all three interior angles; a congruence rule named that is not a rule (SSA, AAA).
+   - Coordinates & conics: distance formula with a sign slip inside the square ((x2 + x1)); midpoint as a difference; (x, y) swapped when reading a point; the quadrant of (-3, 2); swapping `a` and `b` for major/transverse axis in ellipse/hyperbola.
+   - Counting, probability & statistics: nPr used where order does not count (and the reverse); adding where the counts multiply; probability over 1 or a count given as a probability; plotting an ogive against class midpoints instead of upper (less-than) or lower (more-than) class limits; confusing conditional `P(A|B)` with `P(B|A)`.
+   - Triangles, angles & trig: exterior angle = sum of all three interior angles; a congruence rule named that is not a rule (SSA, AAA); reading `\sin^{-1} x` as `\frac{1}{\sin x}`; cancelling `\sin^{-1}(\sin x) = x` outside the principal branch `[-\frac{\pi}{2}, \frac{\pi}{2}]`; differentiating trig functions in degrees.
+   - Matrices & determinants: assuming `AB = BA`; writing `|kA| = k|A|` instead of `k^n|A|`; keeping order in `(AB)^{-1}` or `(AB)'` instead of reversing (`B^{-1}A^{-1}`, `B'A'`).
+   - Calculus & differential equations: dropping the chain-rule factor or `+ C`; writing `\int \frac{1}{x}\,dx = \log x` without `|x|`; treating `f'(c)=0` as always an extremum; failing to take absolute value for area below the x-axis; assigning a degree when `y'` sits inside `\sin(y')` or a fractional power.
+   - Vectors, 3D geometry & LPP: confusing dot (scalar) and cross (vector, anticommutative) products; using direction ratios as direction cosines without normalising by `\sqrt{a^2+b^2+c^2}`; omitting Quadrant I (`x >= 0, y >= 0`) or shading the infeasible half-plane in LPP; open vs closed endpoint slips on inequalities and `[x]` steps.
 8. Questions: which type.
-   - The method is the point (Solve, Find x, Simplify, Expand, Factorise, Prove): `math-workspace@1`, never an mcq. step-chain for a solve; expression with `form` for expand/factorise/simplify; two-sided for an identity; solution-set for roots only; slots for several named values (l, CSA; a, d, T_n; s, area). docs/math-workspace.md "Which shape" and "Class 9 shapes".
+   - The method is the point (Solve, Find x, Simplify, Expand, Factorise, Prove, Differentiate, Integrate): `math-workspace@1`, never an mcq. step-chain for a solve; expression with `form` for expand/factorise/simplify; two-sided for an identity; solution-set for roots only; slots for several named values (l, CSA; a, d, T_n; s, area; corners, Z_max). docs/math-workspace.md "Which shape" and "Class 9 shapes".
    - A one-step fact or a quick check: `numeric-value@1` (integer or terminating decimal; never a fraction, surd or pi answer) or `mcq-single@2` with exact `$...$` options, each distractor one slip from 4.
-   - A proof in words or a reason ("why is the root rejected?"): `semantic-descriptive@1` (answerMode math where it helps).
+   - A proof in words or a reason ("why is the root rejected?", "why is f not differentiable at x = 0?"): `semantic-descriptive@1` (answerMode math where it helps).
    - Keypad `topic`: algebra, quadratics, progressions, coordinate, stats, logarithms, mensuration, geometry, sets, logic (and trig, binomial, calculus, matrices, vectors, inequalities for Class 11-12).
    - Budget: about 4-8 math-workspace items per lesson that teaches a procedure; not every question.
-9. Sources and ethics. Original numbers in lesson prose; the textbook's own exercises belong in questions, reworded (docs/copyright-and-sourcing.md). Indian everyday settings: a joker's cap, a water tank, a cricket score, a bank deposit.
+9. Sources and ethics. Original numbers in lesson prose; the textbook's own exercises belong in questions, reworded (docs/copyright-and-sourcing.md). Indian everyday settings: a joker's cap, a water tank, a cricket score, a bank deposit, a factory diet/transport LPP problem.
 === FILE: docs/question-bank-generation.md (part) ===
 # Playbook: Chapter Source -> Published Question Bank
 
@@ -408,10 +411,10 @@ the key.
   including units: `$\text{cm}^2$`, not `cm^2`.
 
 === BUNDLE INFO ===
-bundle bank1-maths, sha256 5f68d1a64fa5f936. GENERATED by tools/staged-generation/build-bundles.mjs from:
+bundle bank1-maths, sha256 93226c7cecfc99fb. GENERATED by tools/staged-generation/build-bundles.mjs from:
 - START-HERE.md (part: -"0. Multi-part" -"1. Open your brief" -"4. Tools" -"Quota keys") (6499 chars)
 - briefs/bank1-plan.md (8018 chars)
 - AGENTS.md (part: -"Before you write anything" -"What you don" -"Hard rules" items 1,2,3,5,6,7,8,10,11,12,14,15,16,17,18) (2158 chars)
-- packs/subject/mathematics/CARD.md (part: -"Mathematics" items 1,2,3,5,6,7,10,11) (3403 chars)
+- packs/subject/mathematics/CARD.md (part: -"Mathematics" items 1,2,3,5,6,7,10,11) (4803 chars)
 - docs/question-bank-generation.md (part: -"Run a bank" -"3. Write" -"4. Explanation" -"5. Assemble" -"6. Validate" -"7. Export" -"8.1 Table" -"9. English" +"5.1 Practice") (15609 chars)
 Do not edit: change the sources and rebuild. Everything above is the full text of those sources ("part": the sections and items listed here are cut, as your stage does not need them; a step that names one says how to fetch it); do not open them again.

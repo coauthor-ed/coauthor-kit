@@ -10,7 +10,10 @@
 const lookLog = (note) => ((String(note).split(/^## Look log[^\n]*\n/m)[1] || '').split(/^## /m)[0] || '');
 
 export function lookPasses(note) {
-  return lookLog(note).split('\n').filter((l) => /^-\s*pass\s+\d+\b/i.test(l.trim()));
+  const lines = lookLog(note).split('\n');
+  let start = 0;
+  for (let i = 0; i < lines.length; i++) if (/^-\s*reopened\b/i.test(lines[i].trim())) start = i + 1;
+  return lines.slice(start).filter((l) => /^-\s*pass\s+\d+\b/i.test(l.trim()));
 }
 
 // The "changed - ..." text of one pass line ('' when the line has none).

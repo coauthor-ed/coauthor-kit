@@ -28,6 +28,7 @@ const refsOf = (j) => {
   if (x?.blockRef) out.push(x.blockRef);
   if (Array.isArray(x?.blocks)) out.push(...x.blocks.map((b) => b?.blockRef));
   if (typeof j?.challenge === 'string') out.push(j.challenge);
+  if (typeof j?.episodeRef === 'string') out.push(j.episodeRef);
   if (/^detour@/.test(String(j?.type || '')) && Array.isArray(j.blocks)) out.push(...j.blocks.map((b) => b?.blockRef));
   return out.filter((r) => typeof r === 'string' && r.endsWith('.json'));
 };

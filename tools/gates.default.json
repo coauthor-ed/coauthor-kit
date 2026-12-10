@@ -7,6 +7,7 @@
     { "name": "prose-lint", "cmd": ["node", "tools/prose-lint.mjs", "--bundle", "{bundleDir}", "--lesson", "{lesson}"] },
     { "name": "worlds-audit", "cmd": ["node", "tools/sim-test/worlds-audit.mjs", "--bundle", "{bundleDir}", "--lesson", "{lesson}"] },
     { "name": "check-pool", "cmd": ["node", "tools/check-pool.mjs", "--bundle", "{bundleDir}"], "timeout": 120 },
-    { "name": "dp-dump", "cmd": ["node", "tools/dp-dump.mjs", "--bundle", "{bundleDir}", "--lesson", "{lessonPath}"], "timeout": 300 }
+    { "name": "dp-dump", "cmd": ["node", "tools/dp-dump.mjs", "--bundle", "{bundleDir}", "--lesson", "{lessonPath}"], "timeout": 300 },
+    { "name": "episode-dump", "cmd": ["node", "tools/episode-dump.mjs", "--bundle", "{bundleDir}", "--lesson", "{lesson}", "--out", "{work}/dumps"], "timeout": 300 }
   ]
 }

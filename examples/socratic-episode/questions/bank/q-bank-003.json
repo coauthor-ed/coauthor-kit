@@ -1,0 +1,72 @@
+{
+  "id": "q-bank-003",
+  "type": "mcq-single@2",
+  "subject": "science",
+  "grade": 9,
+  "chapterId": "iesc1-ch1",
+  "topicId": "matter-particles",
+  "difficulty": "medium",
+  "bloomLevel": "analyze",
+  "estimatedTimeSec": 60,
+  "skills": [
+    "science.dissolving-particle-model"
+  ],
+  "stem": {
+    "en": "Clear salt water looks completely uniform from top to bottom. Why is it still a mixture rather than one pure substance?"
+  },
+  "options": [
+    {
+      "id": "a",
+      "text": {
+        "en": "It is actually one pure substance because it looks uniform."
+      },
+      "isCorrect": false,
+      "misconception": "looks-one-so-pure",
+      "feedback": {
+        "en": "Uniform appearance does not mean one substance - boiling leaves solid salt behind."
+      }
+    },
+    {
+      "id": "b",
+      "text": {
+        "en": "Water and salt keep their own particles and can be separated by boiling off the water."
+      },
+      "isCorrect": true
+    },
+    {
+      "id": "c",
+      "text": {
+        "en": "Only cloudy liquids can be mixtures."
+      },
+      "isCorrect": false,
+      "misconception": "looks-one-so-pure",
+      "feedback": {
+        "en": "True solutions like salt water are clear mixtures."
+      }
+    },
+    {
+      "id": "d",
+      "text": {
+        "en": "The salt sank out of the beaker during stirring."
+      },
+      "isCorrect": false,
+      "feedback": {
+        "en": "Dissolved salt stays evenly mixed throughout the liquid."
+      }
+    }
+  ],
+  "correctOptionId": "b",
+  "explanation": {
+    "en": "Salt water holds two kinds of particles that keep their properties and separate when water boils away."
+  },
+  "hints": [
+    {
+      "en": "What stays in the dish if you boil away the water?"
+    }
+  ],
+  "authoring": {
+    "status": "ai-draft",
+    "flags": [],
+    "reviewedAt": null
+  }
+}

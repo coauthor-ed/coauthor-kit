@@ -1,0 +1,71 @@
+{
+  "id": "q-l01-s02",
+  "type": "mcq-single@2",
+  "subject": "science",
+  "grade": 9,
+  "chapterId": "iesc1-ch1",
+  "topicId": "matter-particles",
+  "difficulty": "easy",
+  "bloomLevel": "apply",
+  "estimatedTimeSec": 45,
+  "skills": [
+    "science.dissolving-mass-conservation",
+    "science.dissolving-particle-model"
+  ],
+  "stem": {
+    "en": "A student stirs 15 g of glucose powder into 150 g of water until the liquid is completely clear. What is the mass of the solution?"
+  },
+  "options": [
+    {
+      "id": "a",
+      "text": {
+        "en": "165 g, because all the glucose particles remain inside the water."
+      },
+      "isCorrect": true
+    },
+    {
+      "id": "b",
+      "text": {
+        "en": "150 g, because the glucose crystals disappeared."
+      },
+      "isCorrect": false,
+      "feedback": {
+        "en": "Disappearing from sight does not destroy mass - the glucose particles are still in the beaker."
+      }
+    },
+    {
+      "id": "c",
+      "text": {
+        "en": "135 g, because dissolving uses up some of the water."
+      },
+      "isCorrect": false,
+      "feedback": {
+        "en": "Neither the water nor the glucose leaves the beaker during stirring."
+      }
+    },
+    {
+      "id": "d",
+      "text": {
+        "en": "15 g, because only the glucose weighs anything."
+      },
+      "isCorrect": false,
+      "feedback": {
+        "en": "Count both the 150 g of water and the 15 g of glucose together."
+      }
+    }
+  ],
+  "correctOptionId": "a",
+  "explanation": {
+    "en": "Total mass is conserved when a solid dissolves: 150 g of water plus 15 g of glucose equals 165 g."
+  },
+  "hints": [
+    {
+      "en": "Add the mass of the water and the mass of the glucose."
+    }
+  ],
+  "authoring": {
+    "status": "ai-draft",
+    "flags": [],
+    "reviewedAt": null
+  }
+}

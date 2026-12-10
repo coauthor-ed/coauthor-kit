@@ -6,7 +6,7 @@
 //        [--out dir] [--export-dir dir] [--engine-dir dir] [--no-heavy] [--wait 3000] [--blocks 0,4,7] [--max-beats 8]
 //
 // Export: with --export-dir it uses <dir>/*-<lesson>.html as it is. Without it, it runs the engine's
-// tools/export-standalone.mjs (engine: --engine-dir, $COAUTHOR_ENGINE_DIR, ./coauthor, ../coauthor, ../../coauthor, ..)
+// tools/export-standalone.mjs (engine: --engine-dir, $COAUTHOR_ENGINE, ./coauthor, ../coauthor, ../../coauthor, ..)
 // into <out>/export (--with-heavy unless --no-heavy).
 // Output: <out>/<lesson>-b<block>.<beat>-<vp>-<theme>.png, <out>/index.html (contact sheet), <out>/report.txt.
 // Default out: build/slide-shots/<bundle>/<lesson>/.
@@ -56,9 +56,9 @@ fs.mkdirSync(out, { recursive: true });
 let exportDir = A.val('export-dir') ? path.resolve(A.val('export-dir')) : null;
 if (!exportDir) {
   const root = KIT_ROOT;
-  const cands = [A.val('engine-dir'), process.env.COAUTHOR_ENGINE_DIR, path.join(root, 'coauthor'), path.join(root, '..', 'coauthor'), path.join(root, '..', '..', 'coauthor'), path.join(root, '..')].filter(Boolean).map((d) => path.resolve(d));
+  const cands = [A.val('engine-dir'), process.env.COAUTHOR_ENGINE, path.join(root, 'coauthor'), path.join(root, '..', 'coauthor'), path.join(root, '..', '..', 'coauthor'), path.join(root, '..')].filter(Boolean).map((d) => path.resolve(d));
   const engine = cands.find((d) => fs.existsSync(path.join(d, 'tools', 'export-standalone.mjs')));
-  if (!engine) die(`no engine checkout found (tried ${cands.join(', ')}): pass --engine-dir, set COAUTHOR_ENGINE_DIR, or pass --export-dir of a ready export`);
+  if (!engine) die(`no engine checkout with tools/export-standalone.mjs found (tried ${cands.join(', ')}): pass --engine-dir, set COAUTHOR_ENGINE to a full engine checkout, or pass --export-dir of a ready export`);
   exportDir = path.join(out, 'export');
   const args = [path.join(engine, 'tools', 'export-standalone.mjs'), '--course', B, '--lesson', lesName, '--out', exportDir];
   if (!A.has('no-heavy')) args.push('--with-heavy');

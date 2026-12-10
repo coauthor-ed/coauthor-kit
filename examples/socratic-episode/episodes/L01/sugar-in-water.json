@@ -1,0 +1,664 @@
+{
+  "id": "ep-l01-sugar-in-water",
+  "type": "socratic-episode-graph@1",
+  "title": {
+    "en": "Where Does Dissolved Sugar Go?"
+  },
+  "skills": [
+    "science.dissolving-mass-conservation",
+    "science.dissolving-particle-model"
+  ],
+  "limits": {
+    "maxAttemptsPerProbe": 6,
+    "maxCoachingLoops": 16,
+    "onLimit": "fallback-summary",
+    "onSkip": "exit-skipped"
+  },
+  "authoring": {
+    "status": "ai-draft",
+    "flags": [],
+    "reviewedAt": null,
+    "rationale": "Reference showcase covering choice, confidence, observe, order, multi, numeric, and mastery-gated coaching labs."
+  },
+  "nodes": {
+    "predict-scale": {
+      "kind": "choice",
+      "storeAs": "pred-scale",
+      "promptRef": "episodes/L01/predict-scale.md",
+      "simulationState": "setup-unmixed",
+      "options": [
+        {
+          "id": "still-220",
+          "text": {
+            "en": "Exactly 220 g - the same as before stirring."
+          }
+        },
+        {
+          "id": "drops-200",
+          "text": {
+            "en": "200 g - the sugar disappears once it dissolves."
+          }
+        },
+        {
+          "id": "around-210",
+          "text": {
+            "en": "About 210 g - dissolved sugar weighs less than solid sugar."
+          }
+        },
+        {
+          "id": "not-sure",
+          "text": {
+            "en": "I am not sure yet."
+          }
+        }
+      ],
+      "next": "route-after-predict"
+    },
+    "reason-scale": {
+      "kind": "choice",
+      "storeAs": "reason-scale",
+      "promptRef": "episodes/L01/reason-scale.md",
+      "simulationState": "setup-unmixed",
+      "options": [
+        {
+          "id": "same-particles",
+          "text": {
+            "en": "Every sugar particle stays inside the water, so none of its mass leaves."
+          }
+        },
+        {
+          "id": "sugar-vanishes",
+          "text": {
+            "en": "Once sugar melts into clear water, the solid is gone and loses its weight."
+          },
+          "misconception": "mass-lost-when-dissolving"
+        },
+        {
+          "id": "no-gaps-push",
+          "text": {
+            "en": "Water particles touch with no gaps, so sugar cannot fit without escaping."
+          },
+          "misconception": "particles-of-matter-touch-no-gaps"
+        },
+        {
+          "id": "dont-know",
+          "text": {
+            "en": "I don't know yet - I want to test it first."
+          }
+        }
+      ],
+      "next": "route-after-reason"
+    },
+    "stake-confidence": {
+      "kind": "confidence",
+      "storeAs": "conf-scale",
+      "promptRef": "episodes/L01/stake-confidence.md",
+      "simulationState": "setup-unmixed",
+      "next": "route-entry",
+      "appliesTo": [
+        "pred-scale",
+        "reason-scale"
+      ],
+      "scale": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "route-entry": {
+      "kind": "route",
+      "routes": [
+        {
+          "when": {
+            "reason-scale": "sugar-vanishes",
+            "conf-scale": "high"
+          },
+          "next": "refute-vanished"
+        },
+        {
+          "when": {
+            "reason-scale": {
+              "in": [
+                "sugar-vanishes",
+                "no-gaps-push"
+              ]
+            }
+          },
+          "next": "narrow-probe"
+        }
+      ],
+      "default": "observe-stir"
+    },
+    "refute-vanished": {
+      "kind": "explain",
+      "promptRef": "episodes/L01/refute-vanished.md",
+      "simulationState": "setup-unmixed",
+      "scaffold": "refutation",
+      "next": "observe-stir"
+    },
+    "narrow-probe": {
+      "kind": "explain",
+      "promptRef": "episodes/L01/narrow-probe.md",
+      "simulationState": "setup-unmixed",
+      "scaffold": "narrowing",
+      "next": "observe-stir"
+    },
+    "setup-minimal": {
+      "kind": "explain",
+      "promptRef": "episodes/L01/setup-minimal.md",
+      "simulationState": "setup-unmixed",
+      "scaffold": "direct-explanation",
+      "next": "observe-stir"
+    },
+    "observe-stir": {
+      "kind": "observe",
+      "promptRef": "episodes/L01/observe-stir.md",
+      "simulationState": "observe-stir-lab",
+      "requiredObservation": {
+        "control": "action",
+        "value": "Stir sugar in"
+      },
+      "next": "route-after-observe"
+    },
+    "route-after-observe": {
+      "kind": "route",
+      "routes": [
+        {
+          "when": {
+            "@first.reason-scale": "same-particles",
+            "@first.pred-scale": "still-220",
+            "@scaffoldCount": 0
+          },
+          "next": "order-dissolving-chain"
+        }
+      ],
+      "default": "revise-mass"
+    },
+    "revise-mass": {
+      "kind": "choice",
+      "storeAs": "revise-mass",
+      "promptRef": "episodes/L01/revise-mass.md",
+      "simulationState": "summary-clear",
+      "correctOptionId": "still-in-water",
+      "retryMode": "route",
+      "maxAttempts": 6,
+      "onExhausted": "fallback-summary",
+      "resolvesMisconceptions": [
+        "mass-lost-when-dissolving"
+      ],
+      "confirmFeedback": {
+        "en": "Right - the steady 220 g reading shows all 20 g of sugar is still inside the beaker."
+      },
+      "incorrectFeedback": {
+        "en": "Check the scale reading again before and after stirring - did any mass disappear?"
+      },
+      "exhaustedFeedback": {
+        "en": "Let us review the scale result together before moving on."
+      },
+      "options": [
+        {
+          "id": "still-in-water",
+          "text": {
+            "en": "All 20 g of sugar is still inside the water as tiny invisible particles."
+          }
+        },
+        {
+          "id": "turned-into-water",
+          "text": {
+            "en": "The sugar vanished, and the water grew heavier on its own."
+          },
+          "misconception": "mass-lost-when-dissolving",
+          "feedback": {
+            "en": "Water cannot gain 20 g from nothing - the extra 20 g is the dissolved sugar still in the beaker."
+          }
+        },
+        {
+          "id": "lost-mass",
+          "text": {
+            "en": "The sugar lost its mass when the crystals broke apart."
+          },
+          "feedback": {
+            "en": "If the sugar had lost its mass, the scale would read 200 g instead of 220 g."
+          }
+        }
+      ],
+      "next": "route-revise"
+    },
+    "route-revise": {
+      "kind": "route",
+      "routes": [
+        {
+          "when": {
+            "@outcome.revise-mass": "correct"
+          },
+          "next": "order-dissolving-chain"
+        },
+        {
+          "when": {
+            "revise-mass": "turned-into-water"
+          },
+          "next": "coach-weigh-zoom"
+        },
+        {
+          "when": {
+            "revise-mass": "lost-mass"
+          },
+          "next": "coach-break-mass"
+        }
+      ],
+      "default": "coach-weigh-zoom"
+    },
+    "coach-weigh-zoom": {
+      "kind": "observe",
+      "promptRef": "episodes/L01/coach-weigh-zoom.md",
+      "simulationState": "coach-scale-lab",
+      "requiredObservation": {
+        "control": "action",
+        "value": "Stir sugar in"
+      },
+      "scaffold": "simulation-observation",
+      "next": "revise-mass"
+    },
+    "order-dissolving-chain": {
+      "kind": "order",
+      "storeAs": "order-dissolving",
+      "promptRef": "episodes/L01/order-dissolving-chain.md",
+      "simulationState": "summary-clear",
+      "items": [
+        {
+          "id": "pour",
+          "text": {
+            "en": "Solid sugar crystals are added to water on the scale."
+          }
+        },
+        {
+          "id": "break",
+          "text": {
+            "en": "Stirring separates the crystals into tiny sugar particles."
+          }
+        },
+        {
+          "id": "gaps",
+          "text": {
+            "en": "Sugar particles spread into the spaces between water particles."
+          }
+        },
+        {
+          "id": "clear-220",
+          "text": {
+            "en": "The liquid looks clear while the total mass stays 220 g."
+          }
+        }
+      ],
+      "correctOrder": [
+        "pour",
+        "break",
+        "gaps",
+        "clear-220"
+      ],
+      "retryMode": "route",
+      "maxAttempts": 6,
+      "onExhausted": "fallback-summary",
+      "resolvesMisconceptions": [
+        "particles-of-matter-touch-no-gaps"
+      ],
+      "confirmFeedback": {
+        "en": "Exactly - crystals break into tiny particles that spread into the spaces between water particles, keeping the mass at 220 g."
+      },
+      "incorrectFeedback": {
+        "en": "Not quite in order yet. Let us zoom into the clear liquid to see how the particles spread step by step."
+      },
+      "exhaustedFeedback": {
+        "en": "Let us walk through the full dissolving sequence together."
+      },
+      "next": "route-order"
+    },
+    "route-order": {
+      "kind": "route",
+      "routes": [
+        {
+          "when": {
+            "@outcome.order-dissolving-chain": "correct"
+          },
+          "next": "multi-clear-solution"
+        }
+      ],
+      "default": "coach-particle-gaps"
+    },
+    "coach-particle-gaps": {
+      "kind": "observe",
+      "promptRef": "episodes/L01/coach-particle-gaps.md",
+      "simulationState": "coach-gaps-lab",
+      "requiredObservation": {
+        "control": "action",
+        "value": "Zoom on gaps"
+      },
+      "scaffold": "simulation-observation",
+      "next": "order-dissolving-chain"
+    },
+    "multi-clear-solution": {
+      "kind": "multi",
+      "storeAs": "multi-solution",
+      "promptRef": "episodes/L01/multi-clear-solution.md",
+      "simulationState": "summary-clear",
+      "correctOptionIds": [
+        "both-present",
+        "recover-by-boiling"
+      ],
+      "retryMode": "route",
+      "maxAttempts": 6,
+      "onExhausted": "fallback-summary",
+      "resolvesMisconceptions": [
+        "mass-lost-when-dissolving"
+      ],
+      "confirmFeedback": {
+        "en": "Spot on - both water and sugar particles stay in the mixture, and boiling off the water leaves the sugar behind."
+      },
+      "incorrectFeedback": {
+        "en": "Check each statement against the scale and the boiling test."
+      },
+      "exhaustedFeedback": {
+        "en": "Let us summarize what makes a clear sugar solution a mixture."
+      },
+      "options": [
+        {
+          "id": "both-present",
+          "component": "both-present",
+          "text": {
+            "en": "Both water particles and sugar particles are still inside the beaker."
+          }
+        },
+        {
+          "id": "recover-by-boiling",
+          "component": "recover-by-boiling",
+          "text": {
+            "en": "Boiling away the water leaves solid white sugar behind."
+          }
+        },
+        {
+          "id": "one-pure-substance",
+          "component": "one-pure-substance",
+          "text": {
+            "en": "Because the liquid looks clear and uniform, it is now one pure substance."
+          },
+          "misconception": "looks-one-so-pure",
+          "feedback": {
+            "en": "Looking clear does not make a liquid pure - let us boil off the water and check what remains."
+          }
+        },
+        {
+          "id": "sugar-weighs-zero",
+          "component": "sugar-weighs-zero",
+          "text": {
+            "en": "Once dissolved, sugar no longer adds to the total mass."
+          },
+          "misconception": "mass-lost-when-dissolving",
+          "feedback": {
+            "en": "The scale stayed at 220 g, so the dissolved sugar still contributes its full 20 g."
+          }
+        }
+      ],
+      "next": "route-multi"
+    },
+    "route-multi": {
+      "kind": "route",
+      "routes": [
+        {
+          "when": {
+            "@outcome.multi-clear-solution": "correct"
+          },
+          "next": "numeric-salt-transfer"
+        },
+        {
+          "when": {
+            "@component.multi-solution.one-pure-substance": "extra"
+          },
+          "next": "coach-boil-off"
+        },
+        {
+          "when": {
+            "@component.multi-solution.sugar-weighs-zero": "extra"
+          },
+          "next": "coach-multi-mass-lab"
+        }
+      ],
+      "default": "coach-multi-hint"
+    },
+    "coach-boil-off": {
+      "kind": "observe",
+      "promptRef": "episodes/L01/coach-boil-off.md",
+      "simulationState": "coach-boil-lab",
+      "requiredObservation": {
+        "control": "action",
+        "value": "Boil water off"
+      },
+      "scaffold": "simulation-observation",
+      "next": "multi-clear-solution"
+    },
+    "coach-multi-hint": {
+      "kind": "explain",
+      "promptRef": "episodes/L01/coach-multi-hint.md",
+      "simulationState": "summary-clear",
+      "scaffold": "direct-explanation",
+      "next": "multi-clear-solution"
+    },
+    "numeric-salt-transfer": {
+      "kind": "numeric",
+      "storeAs": "num-salt-mass",
+      "promptRef": "episodes/L01/numeric-salt-transfer.md",
+      "simulationState": "summary-clear",
+      "answer": 0.25,
+      "tolerance": 0.005,
+      "units": [
+        "kg",
+        "g"
+      ],
+      "retryMode": "route",
+      "maxAttempts": 6,
+      "onExhausted": "fallback-summary",
+      "resolvesMisconceptions": [
+        "mass-lost-when-dissolving",
+        "looks-one-so-pure"
+      ],
+      "confirmFeedback": {
+        "en": "Correct! 200 g of water + 50 g of salt = 250 g (0.25 kg)."
+      },
+      "incorrectFeedback": {
+        "en": "Add both masses together: 200 g of water plus 50 g of salt."
+      },
+      "exhaustedFeedback": {
+        "en": "200 g water + 50 g salt gives 250 g (0.25 kg). Let us review the takeaway."
+      },
+      "wrongValues": [
+        {
+          "value": 0.2,
+          "tolerance": 0.005,
+          "misconception": "mass-lost-when-dissolving",
+          "feedback": {
+            "en": "200 g (0.2 kg) counts only the water - dissolved salt keeps its 50 g mass inside the solution."
+          }
+        },
+        {
+          "value": 0.05,
+          "tolerance": 0.005,
+          "feedback": {
+            "en": "50 g (0.05 kg) is only the salt. Add the 200 g of water too."
+          }
+        }
+      ],
+      "next": "route-numeric"
+    },
+    "route-numeric": {
+      "kind": "route",
+      "routes": [
+        {
+          "when": {
+            "@outcome.numeric-salt-transfer": "correct"
+          },
+          "next": "route-finish"
+        },
+        {
+          "when": {
+            "num-salt-mass": {
+              "gte": 0.195,
+              "lte": 0.205
+            }
+          },
+          "next": "coach-numeric-vanish"
+        },
+        {
+          "when": {
+            "num-salt-mass": {
+              "gte": 0.045,
+              "lte": 0.055
+            }
+          },
+          "next": "coach-numeric-only-salt"
+        }
+      ],
+      "default": "coach-numeric-add"
+    },
+    "coach-numeric-add": {
+      "kind": "explain",
+      "promptRef": "episodes/L01/coach-numeric-add.md",
+      "simulationState": "summary-clear",
+      "scaffold": "direct-explanation",
+      "next": "numeric-salt-transfer"
+    },
+    "route-finish": {
+      "kind": "route",
+      "routes": [
+        {
+          "when": {
+            "@scaffoldCount": 0
+          },
+          "next": "exit-complete"
+        }
+      ],
+      "default": "exit-supported"
+    },
+    "fallback-summary": {
+      "kind": "explain",
+      "promptRef": "episodes/L01/fallback-summary.md",
+      "simulationState": "summary-clear",
+      "scaffold": "direct-explanation",
+      "next": "exit-unresolved"
+    },
+    "exit-complete": {
+      "kind": "exit",
+      "summaryRef": "episodes/L01/exit-complete.md",
+      "simulationState": "summary-clear",
+      "outcome": "complete",
+      "evidence": [
+        {
+          "from": "order-dissolving-chain",
+          "skillId": "science.dissolving-particle-model"
+        },
+        {
+          "from": "numeric-salt-transfer",
+          "skillId": "science.dissolving-mass-conservation"
+        }
+      ]
+    },
+    "exit-supported": {
+      "kind": "exit",
+      "summaryRef": "episodes/L01/exit-supported.md",
+      "simulationState": "summary-clear",
+      "outcome": "supported",
+      "evidence": [
+        {
+          "from": "order-dissolving-chain",
+          "skillId": "science.dissolving-particle-model"
+        },
+        {
+          "from": "numeric-salt-transfer",
+          "skillId": "science.dissolving-mass-conservation"
+        }
+      ]
+    },
+    "exit-unresolved": {
+      "kind": "exit",
+      "summaryRef": "episodes/L01/exit-unresolved.md",
+      "simulationState": "summary-clear",
+      "outcome": "unresolved",
+      "evidence": [
+        {
+          "from": "order-dissolving-chain",
+          "skillId": "science.dissolving-particle-model"
+        },
+        {
+          "from": "numeric-salt-transfer",
+          "skillId": "science.dissolving-mass-conservation"
+        }
+      ]
+    },
+    "exit-skipped": {
+      "kind": "exit",
+      "summaryRef": "episodes/L01/exit-skipped.md",
+      "simulationState": "setup-unmixed",
+      "outcome": "skipped",
+      "evidence": []
+    },
+    "route-after-predict": {
+      "kind": "route",
+      "routes": [
+        {
+          "when": {
+            "pred-scale": "not-sure"
+          },
+          "next": "setup-minimal"
+        }
+      ],
+      "default": "reason-scale"
+    },
+    "route-after-reason": {
+      "kind": "route",
+      "routes": [
+        {
+          "when": {
+            "reason-scale": "dont-know"
+          },
+          "next": "setup-minimal"
+        }
+      ],
+      "default": "stake-confidence"
+    },
+    "coach-break-mass": {
+      "kind": "explain",
+      "promptRef": "episodes/L01/coach-break-mass.md",
+      "simulationState": "summary-clear",
+      "scaffold": "direct-explanation",
+      "next": "revise-mass"
+    },
+    "coach-multi-mass-lab": {
+      "kind": "observe",
+      "promptRef": "episodes/L01/coach-weigh-zoom.md",
+      "simulationState": "coach-scale-lab",
+      "requiredObservation": {
+        "control": "action",
+        "value": "Stir sugar in"
+      },
+      "scaffold": "simulation-observation",
+      "next": "multi-clear-solution"
+    },
+    "coach-numeric-vanish": {
+      "kind": "explain",
+      "promptRef": "episodes/L01/coach-numeric-vanish.md",
+      "simulationState": "summary-clear",
+      "scaffold": "direct-explanation",
+      "next": "numeric-salt-transfer"
+    },
+    "coach-numeric-only-salt": {
+      "kind": "explain",
+      "promptRef": "episodes/L01/coach-numeric-only-salt.md",
+      "simulationState": "summary-clear",
+      "scaffold": "direct-explanation",
+      "next": "numeric-salt-transfer"
+    }
+  },
+  "description": {
+    "en": "Reference showcase episode covering prediction, reason-priority routing, live beaker observation, mastery-gated coaching, causal ordering, multi-select, and unit-aware numeric transfer."
+  },
+  "estimatedMinutes": 6,
+  "start": "predict-scale"
+}

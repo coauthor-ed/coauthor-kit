@@ -1,0 +1,1 @@
+You predicted the scale reading and explained the particle model cleanly: dissolving spreads solute particles into the spaces between water particles, keeping the total mass equal to water plus solute.

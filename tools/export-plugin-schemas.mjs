@@ -5,7 +5,7 @@
 //   node tools/export-plugin-schemas.mjs [--engine <coauthor checkout>]          write the snapshot
 //   node tools/export-plugin-schemas.mjs --check [--engine <dir>]                compare only; exit 1 when stale
 //
-// Engine: --engine, $COAUTHOR_ENGINE, $COAUTHOR_ENGINE_DIR, or a coauthor checkout next to or above the kit (as mw-lint).
+// Engine: --engine, $COAUTHOR_ENGINE, or a coauthor checkout next to or above the kit (as mw-lint).
 // Not found: --check prints a note and exits 0 (a course repo cannot tell; the snapshot ships with the kit).
 // How: the plugin is never imported (it imports lit and needs a DOM). The `static schema = { ... }` literal is cut out
 // by brace matching (strings and comments skipped) and evaluated alone in an empty node:vm context. Also recorded per
@@ -25,7 +25,7 @@ const ei = argv.indexOf('--engine');
 const engineArg = ei >= 0 ? argv[ei + 1] : null;
 
 function findEngine() {
-  const c = [engineArg, process.env.COAUTHOR_ENGINE, process.env.COAUTHOR_ENGINE_DIR];
+  const c = [engineArg, process.env.COAUTHOR_ENGINE];
   for (const base of [KIT, process.cwd()]) for (let d = path.resolve(base), k = 0; k < 4; k++, d = path.dirname(d)) c.push(d, path.join(d, 'coauthor'));
   return [...new Set(c.filter(Boolean).map((d) => path.resolve(d)))].find((d) => fs.existsSync(path.join(d, 'src', 'plugins', 'questions')));
 }

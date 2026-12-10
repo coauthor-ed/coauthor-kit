@@ -14,7 +14,7 @@
 //     (not a draft, reachable, selectable, questionCount == bank index entries), a test is built, started from home, item 1 renders.
 // Writes <bundle>/build/app-check/app-check.json + at most 6 small jpeg shots (old shots deleted first). Last stdout line:
 //   APP-CHECK: PASS <n> items x <v> viewports, shelf ok   |   APP-CHECK: FAIL <reasons>      Exit 0 PASS, 1 FAIL, 2 setup error.
-// Engine checkout: --engine-dir, $COAUTHOR_ENGINE_DIR, ./coauthor, ../coauthor (or the kit's parent when it is the engine).
+// Engine checkout: --engine-dir, $COAUTHOR_ENGINE, ./coauthor, ../coauthor (or the kit's parent when it is the engine).
 // Also exported: runAppCheck(opts) -> summary (opts mirror the flags in camelCase; ports as "a-b"). No LLM, no child processes.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -33,9 +33,9 @@ const MIME = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'ap
 const readJ = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 
 function findEngine(dir) {
-  const cands = [dir, process.env.COAUTHOR_ENGINE_DIR, path.resolve('coauthor'), path.resolve('../coauthor'), path.dirname(KIT_ROOT)].filter(Boolean).map((d) => path.resolve(d));
+  const cands = [dir, process.env.COAUTHOR_ENGINE, path.resolve('coauthor'), path.resolve('../coauthor'), path.dirname(KIT_ROOT)].filter(Boolean).map((d) => path.resolve(d));
   const hit = cands.find((d) => fs.existsSync(path.join(d, 'index.html')) && fs.existsSync(path.join(d, 'src')) && fs.existsSync(path.join(d, 'registry')));
-  if (!hit) throw new SetupError('no engine checkout (--engine-dir <dir> or $COAUTHOR_ENGINE_DIR)');
+  if (!hit) throw new SetupError('no engine checkout (--engine-dir <dir> or $COAUTHOR_ENGINE)');
   return hit;
 }
 

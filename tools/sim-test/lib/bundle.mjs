@@ -251,7 +251,7 @@ const jsonCache = new Map();
 export function contentFiles(bundleDir) {
   if (jsonCache.has(bundleDir)) return jsonCache.get(bundleDir);
   const out = [];
-  for (const sub of ['blocks', 'questions', 'explanations']) {
+  for (const sub of ['blocks', 'questions', 'explanations', 'episodes']) {
     for (const p of walkJson(path.join(bundleDir, sub), [])) {
       try { out.push({ path: p, json: JSON.parse(fs.readFileSync(p, 'utf8')) }); } catch { /* validator's job */ }
     }

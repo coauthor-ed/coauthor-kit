@@ -42,7 +42,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { LESSON_ID_SRC, LESSON_ID_RE, lessonSlug, partsOf, workDir, resolveHelper } from '../sim-test/lib/bundle.mjs';
-import { familyForStubText } from './lib/families.mjs';
+import { familyForStubText, componentGuideForStub } from './lib/families.mjs';
 import { lookCap } from './lib/lookCap.mjs';
 import { directionsFor, loadNotes } from '../operator/lib/notes.mjs';
 import { bundleNotes } from './lib/bundleProfile.mjs';
@@ -488,9 +488,10 @@ function sceneStates(bundleDir, lessons) {
       }
       const stubText = readFileSync(stub, 'utf8');
       const family = familyForStubText(stubText);
+      const guide = componentGuideForStub(path.resolve(bundleDir, '..', '..'), stubText);
       const hm = stubText.match(/^Shared helper:\s*(.+)$/mi);
       const helper = hm && hm[1].trim().toLowerCase() !== 'none' ? hm[1].trim() : null;
-      out.push({ lesson: lesson.id, stub, scene, design, status, helper, writesHelper, noHelperLine: !hm, resume, stale, alternative, family, parkedReason: PARKED[`${lesson.id}/${path.basename(scene, '.js')}`] || null });
+      out.push({ lesson: lesson.id, stub, scene, design, status, helper, writesHelper, noHelperLine: !hm, resume, stale, alternative, family, guide, parkedReason: PARKED[`${lesson.id}/${path.basename(scene, '.js')}`] || null });
     }
   }
   return out;
@@ -561,8 +562,16 @@ function stage3Plan(bundleDir, lessons) {
 let ACTIVE_PART = null;
 function setActivePart(p) { ACTIVE_PART = p ? String(p).replace(/^P/i, '').padStart(2, '0') : null; }
 
+function missingBundleReason(repoDir, bundleId) {
+  const have = listBundles(repoDir);
+  return `courses/${bundleId}/ does not exist (${have.length ? `available bundles: ${have.join(', ')}` : 'no bundles under courses/ yet'}). Scaffold one first with tools/operator/start.mjs or fix --bundle.`;
+}
+
 function detectState(repoDir, bundleId, order = 'breadth') {
   const bundleDir = path.join(repoDir, 'courses', bundleId);
+  if (!existsSync(bundleDir)) {
+    return { stage: 'error', bundleDir, reason: missingBundleReason(repoDir, bundleId) };
+  }
   const parts = partsOf(bundleDir);
   if (!parts.length) return detectPartState(repoDir, bundleId, order, null);
   if (ACTIVE_PART && !parts.includes(ACTIVE_PART)) {
@@ -635,10 +644,15 @@ function detectPartState(repoDir, bundleId, order, part) {
     return { stage: 'error', bundleDir, part, reason: 'OUTLINE.md exists but FIGURES.md is missing - Stage 1a must write it (even if just "no load-bearing figures") before Stage 2 starts. Re-run Stage 1a\'s prompt, or add FIGURES.md by hand if you know it was genuinely skipped for a chapter with no figures worth noting.' };
   }
 
-  const lessons = parseLessonList(readFileSync(outlinePath, 'utf8'));
-  if (lessons.length === 0) {
+  const allLessons = parseLessonList(readFileSync(outlinePath, 'utf8'));
+  if (allLessons.length === 0) {
     return { stage: 'error', bundleDir, part, reason: 'OUTLINE.md exists but no "## Lesson list" entries could be parsed - check the format against briefs/stage1b-outline.md (tools/staged-generation/outline-lint.mjs shows what is wrong).' };
   }
+  const lessons = UNIT_FILTER.lessons ? allLessons.filter((l) => UNIT_FILTER.lessons.has(l.id)) : allLessons;
+  if (UNIT_FILTER.lessons && lessons.length === 0) {
+    return { stage: 'error', bundleDir, part, reason: `--lessons matched none of the lessons in OUTLINE.md (have: ${allLessons.map((l) => l.id).join(', ')})` };
+  }
+  const scoped = UNIT_FILTER.lessons && lessons.length < allLessons.length;
 
   const lessonsDir = path.join(bundleDir, 'lessons');
   const hasLesson = (l) => existsSync(path.join(lessonsDir, `les-${lessonSlug(l.id)}.json`));
@@ -656,6 +670,17 @@ function detectPartState(repoDir, bundleId, order, part) {
     ? arcadeIds(l).filter((id) => !existsSync(path.join(bundleDir, 'blocks', l.id, `blk-${l.id.toLowerCase()}-${id}.json`)))
     : []);
   const needsStage2 = (l) => { const t = topupOf(l); l.topup = t; return !hasLesson(l) || t.length > 0; };
+  const finishOrStage4 = () => {
+    if (scoped) {
+      const rest = allLessons.filter((l) => !UNIT_FILTER.lessons.has(l.id));
+      const restPending = rest.some((l) => needsStage2(l)) || (() => {
+        const rp = stage3Plan(bundleDir, rest);
+        return hasStage3Work(rp) || rp.building.length || rp.waiting.length || rp.parked.length;
+      })();
+      if (restPending) return { stage: 'done', bundleDir, part, filteredLessons: lessons.map((l) => l.id) };
+    }
+    return stage4(allLessons);
+  };
 
   if (order === 'depth') {
     // Finish a lesson's Stage 2 AND Stage 3 before touching the next lesson -
@@ -670,7 +695,7 @@ function detectPartState(repoDir, bundleId, order, part) {
       if (hasStage3Work(plan)) return { stage: 3, bundleDir, part, plan };
       if (plan.building.length || plan.waiting.length || plan.parked.length) return { stage: 'in-progress', bundleDir, part, plan };
     }
-    return stage4(lessons);
+    return finishOrStage4();
   }
 
   // breadth (default): every lesson finishes Stage 2 before Stage 3 starts for
@@ -687,7 +712,7 @@ function detectPartState(repoDir, bundleId, order, part) {
   if (hasStage3Work(plan)) return { stage: 3, bundleDir, part, plan };
   if (plan.building.length || plan.waiting.length || plan.parked.length) return { stage: 'in-progress', bundleDir, part, plan };
 
-  return stage4(lessons);
+  return finishOrStage4();
 }
 
 // ---------------------------------------------------------------------------
@@ -698,6 +723,9 @@ function detectPartState(repoDir, bundleId, order, part) {
 
 function detectBankState(repoDir, bundleId, batchSize = 15) {
   const bundleDir = path.join(repoDir, 'courses', bundleId);
+  if (!existsSync(bundleDir)) {
+    return { stage: 'error', bundleDir, reason: missingBundleReason(repoDir, bundleId) };
+  }
   const banksDir = path.join(bundleDir, 'banks');
   const planPath = path.join(bundleDir, 'BANK-PLAN.md');
 
@@ -1085,11 +1113,7 @@ function mostRecentlyActiveBundle(repoDir, bundles) {
 
 function resolveBundleId(repoDir, requested, { autoLatest = false } = {}) {
   const bundles = listBundles(repoDir);
-  if (requested) {
-    // A new bundle is legitimate (Stage 1a starts one), a typo is not: say so, on stderr, once.
-    if (bundles.length && !bundles.includes(requested) && !existsSync(path.join(repoDir, 'courses', requested))) console.error(`note: courses/${requested} does not exist (bundles here: ${bundles.join(', ')}). If "${requested}" is a typo, fix --bundle; a new bundle starts at Stage 1a.`);
-    return requested;
-  }
+  if (requested) return requested;
   if (bundles.length === 1) return bundles[0];
   if (bundles.length > 1 && autoLatest) return mostRecentlyActiveBundle(repoDir, bundles);
   return null; // ambiguous or none yet - caller decides what to do
@@ -1339,11 +1363,13 @@ function stage3PromptForBatch(repoPath, bundleId, units) {
       : 'exists: import it, do not edit it' });
   }
   const names = units.map((u) => path.basename(u.stub, '.stub.md'));
+  const guides = [...new Set(units.map((u) => u.guide).filter(Boolean))];
   return {
     label: `Stage 3 - Simulations (${bundleId}): ${names.join(' + ')}`,
     text: invocation('3', bundleId, {
       Targets: units.map(rel).join(', '),
       Helper: helpers.length ? helpers.map((h) => `${h.name} (${h.how})`).join('; ') : null,
+      Guide: guides.length ? `${guides.join(', ')} (read before designing; follow its Start from showcase and exports)` : null,
       Pass: oneRun(units[0]) ? null : 'build',
       Resume: units.some((u) => u.resume) ? resumeText(units) : null,
       Skip: NO_CALIB ? SKIP_CALIB : null,
@@ -1393,9 +1419,10 @@ function stage3PromptForScene(repoPath, bundleId, unit) {
   const helper = unit.helper
     ? `${unit.helper} at ${path.relative(bundleDir, helperPath(unit.stub, unit.helper)).split(path.sep).join('/')} (${unit.writesHelper ? 'not written yet: you write it, other scenes will import it' : 'exists: import it, do not edit it'})`
     : null;
+  const guide = unit.guide ? `${unit.guide} (read before designing; follow its Start from showcase and exports)` : null;
   return {
     label: `Stage 3 - Simulation (${bundleId}): ${path.basename(unit.stub, '.stub.md')}${unit.writesHelper ? ` + ${unit.helper}` : ''}`,
-    text: invocation('3', bundleId, { Target: target, Helper: helper, Pass: oneRun(unit) ? null : 'build', Alternative: unit.alternative ? unit.alternative.join(',') : null, Resume: unit.resume ? resumeText([unit]) : null, Skip: NO_CALIB ? SKIP_CALIB : null, Look: oneRun(unit) && SPLIT_LOOK ? LOOK_LATER : null }, oneRun(unit) ? (unit.family === 'arcade' ? docsNameFor('3', { family: 'arcade' }) : docsNameFor('3', { pass: 'one', family: unit.family })) : docsNameFor('3', { pass: 'build', family: unit.family }), bundleDir),
+    text: invocation('3', bundleId, { Target: target, Helper: helper, Guide: guide, Pass: oneRun(unit) ? null : 'build', Alternative: unit.alternative ? unit.alternative.join(',') : null, Resume: unit.resume ? resumeText([unit]) : null, Skip: NO_CALIB ? SKIP_CALIB : null, Look: oneRun(unit) && SPLIT_LOOK ? LOOK_LATER : null }, oneRun(unit) ? (unit.family === 'arcade' ? docsNameFor('3', { family: 'arcade' }) : docsNameFor('3', { pass: 'one', family: unit.family })) : docsNameFor('3', { pass: 'build', family: unit.family }), bundleDir),
   };
 }
 
@@ -1505,7 +1532,7 @@ function unitsForStateRaw(repoDir, bundleId, order) {
     ...state.plan.parked.map((u) => ({ scene: repoRel(u.scene), lesson: u.lesson, name: nameOf(u), status: 'parked', reason: `parked: ${u.parkedReason}` })),
   ] : [];
 
-  if (state.stage === 'done') return { stage: 'done', units: [] };
+  if (state.stage === 'done') return { stage: 'done', ...(state.filteredLessons ? { filteredLessons: state.filteredLessons } : {}), units: [] };
   if (state.stage === 'error') return { stage: 'error', reason: state.reason, units: [] };
   if (state.stage === 'slides-fix') return { stage: 'slides-fix', failing: state.failing, reason: slidesFixEntry(bundleId, state).text, units: [] };
 
@@ -1607,7 +1634,7 @@ function unitsForBankStateRaw(repoDir, bundleId, batchSize) {
   const state = detectBankState(repoDir, bundleId, batchSize);
   const repoPath = path.resolve(repoDir);
 
-  if (state.stage === 'done') return { stage: 'done', units: [] };
+  if (state.stage === 'done') return { stage: 'done', ...(state.filteredLessons ? { filteredLessons: state.filteredLessons } : {}), units: [] };
   if (state.stage === 'error') return { stage: 'error', reason: state.reason, units: [] };
 
   let units = [];
@@ -2078,6 +2105,11 @@ function main() {
       process.exitCode = 1;
       return;
     }
+    if (!existsSync(path.join(repoDir, 'courses', bundleId))) {
+      console.error(`${bundleId}: ${missingBundleReason(repoDir, bundleId)}`);
+      process.exitCode = 1;
+      return;
+    }
     runExport(repoDir, bundleId, args.runExport);
     return;
   }
@@ -2110,6 +2142,7 @@ function main() {
     const bundleId = resolveBundleId(repoDir, args.bundle);
     if (!bundleId) { console.error('pass --bundle <id>'); process.exitCode = 1; return; }
     const r = args.bank ? unitsForBankState(repoDir, bundleId, args.bankBatchSize) : unitsForState(repoDir, bundleId, args.order);
+    if (r.stage === 'error') { console.error(`${bundleId}: ${r.reason}`); process.exitCode = 1; return; }
     if (!r.units.length) { console.log(`${bundleId}: no unit left for this --lessons/--shard slice (stage ${r.stage}).`); return; }
     const sp = splitWaiting(repoDir, bundleId, r.units.map((u) => ({ label: u.label, text: u.prompt })), true);
     for (const l of sp.lines) console.log(l);

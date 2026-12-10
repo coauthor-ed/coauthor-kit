@@ -81,6 +81,7 @@ Each rule came from a real incident in an earlier course (93+ scenes, plus a ful
 - A live number redrawn every frame reads as overlapping text: hold the shown value and refresh it about once a second.
 - Text on an `alpha()` fill has low contrast; use an opaque `mix()` colour. Pop a number by font size, not by scaling the context.
 - Plain digits for formulas: `CO2`, `H2O` (the font has no subscript glyphs). Pluralise built labels (`1 rung`, `2 rungs`).
+- Phone readability floor: at 390 px viewport, text on a 680 px canvas frame needs >= 26 design px to land >= 11-12 px on screen; check both themes and dark-mode mini-game/arcade buttons before closing.
 
 ## Files
 

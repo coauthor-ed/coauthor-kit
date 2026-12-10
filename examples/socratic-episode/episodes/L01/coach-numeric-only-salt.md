@@ -1,0 +1,1 @@
+50 g (0.05 kg) is only the mass of the salt you poured in, without counting the 200 g of water already in the beaker. A solution's total mass includes both the water and the dissolved salt. Add 200 g + 50 g and try again.

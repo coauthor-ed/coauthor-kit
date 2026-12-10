@@ -22,12 +22,12 @@ fs.mkdirSync(dir, { recursive: true });
 const bundle = A.val('bundle'), lesson = A.val('lesson');
 const bundleDir = bundle ? (path.isAbsolute(bundle) ? bundle : bundleFromArg(bundle)) : '';
 const num = lesson ? String(lesson).replace(/\D/g, '').padStart(2, '0') : '';
-const sub = { bundle: bundle || '', bundleDir, lesson: lesson || '', lessonFile: num ? `les-${num}.json` : '', lessonPath: num ? path.join(bundleDir, 'lessons', `les-${num}.json`) : '' };
+const sub = { bundle: bundle || '', bundleDir, lesson: lesson || '', lessonFile: num ? `les-${num}.json` : '', lessonPath: num ? path.join(bundleDir, 'lessons', `les-${num}.json`) : '', work: path.resolve(dir) };
 const cfgPath = A.val('config') || (fs.existsSync(path.join(dir, 'gates.json')) ? path.join(dir, 'gates.json') : path.join(KIT, 'tools', 'gates.default.json'));
 let gates = JSON.parse(fs.readFileSync(cfgPath, 'utf8')).gates || [];
 if (A.val('only')) gates = gates.filter((g) => g.name === A.val('only'));
-// only the five known placeholders are filled; any other {word} (a JS object in a node -e argument) is left alone
-const fill = (s) => s.replace(/\{(bundle|bundleDir|lesson|lessonFile|lessonPath)\}/g, (m, k) => sub[k]);
+// only the known placeholders are filled; any other {word} (a JS object in a node -e argument) is left alone
+const fill = (s) => s.replace(/\{(bundle|bundleDir|lesson|lessonFile|lessonPath|work)\}/g, (m, k) => sub[k]);
 fs.mkdirSync(path.join(dir, 'gates-last'), { recursive: true });
 const basePath = path.join(dir, 'baseline.json');
 const base = fs.existsSync(basePath) && !A.has('baseline') ? JSON.parse(fs.readFileSync(basePath, 'utf8')) : {};
@@ -35,7 +35,7 @@ const res = {}; let newFail = 0, newWarn = 0;
 const rows = [];
 for (const g of gates) {
   const cmd = g.cmd.map(fill);
-  const uses = [...new Set((g.cmd.join(' ').match(/\{(bundle|bundleDir|lesson|lessonFile|lessonPath)\}/g) || []))];
+  const uses = [...new Set((g.cmd.join(' ').match(/\{(bundle|bundleDir|lesson|lessonFile|lessonPath|work)\}/g) || []))];
   const missing = uses.filter((u) => !sub[u.slice(1, -1)]);
   if (missing.length) { rows.push(`SKIP ${g.name}: needs ${missing.join(' ')} (pass --bundle / --lesson)`); continue; }
   const r = spawnSync(cmd[0], cmd.slice(1), { cwd: KIT, encoding: 'utf8', timeout: (g.timeout || 300) * 1000, maxBuffer: 64 * 1024 * 1024 });

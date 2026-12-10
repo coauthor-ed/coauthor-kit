@@ -1,0 +1,34 @@
+{
+  "id": "socratic-showcase",
+  "moduleId": "socratic-showcase",
+  "type": "module",
+  "subject": "science",
+  "grade": 9,
+  "title": {
+    "en": "Dissolving and Conservation of Mass"
+  },
+  "description": {
+    "en": "Reference module showcasing socratic-episode@1 patterns."
+  },
+  "lessons": [
+    "lessons/les-01.json"
+  ],
+  "curriculumAlignment": {
+    "board": "CBSE",
+    "grade": 9,
+    "subject": "science",
+    "chapterId": "iesc1-ch1"
+  },
+  "pedagogicalProfile": {
+    "themeTags": [
+      "matter",
+      "dissolving",
+      "conservation-of-mass"
+    ]
+  },
+  "authoring": {
+    "status": "ai-draft",
+    "flags": [],
+    "reviewedAt": null
+  }
+}

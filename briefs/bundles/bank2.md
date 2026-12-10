@@ -47,7 +47,7 @@ Target: the question ids in the invocation's `Target:` (one batch from BANK-PLAN
 
 1. `AGENTS.md`, `docs/question-bank-generation.md`, `docs/voice-and-tone.md`, `docs/pedagogy.md` and `docs/copyright-and-sourcing.md`, in full; `.agents/skills/content-authoring/SKILL.md` sections Core conventions, Valid content types, Question banks, Prose in a sibling, Question explanations, Self-check. School audience: also `docs/descriptive-questions-and-cbse-marks.md` in full. Other audiences: only its rubric-mechanics sections (the bundle carries them; the audience card item on descriptive questions replaces its CBSE mark bands).
 2. Not `docs/simulation-authoring.md` (SKILL.md's "Question explanations backed by real slides" covers explanation slides), unless one worked solution truly needs a new scene.
-3. BANK-PLAN.md's header and scope, `## Bank notes`, `## Source notes` (take formulas from there, never from broken source text) and `## Writer targets` (your ids' key spread, the fresh numbers); for a `comprehension-set@1` in your batch, its `## Comprehension sets` entry (the committed sub-item types and weights are binding).
+3. BANK-PLAN.md's header and scope, `## Bank notes` (if present), `## Source notes` (take formulas from there, never from broken source text) and `## Writer targets` (your ids' key spread, the fresh numbers); for a `comprehension-set@1` in your batch, its `## Comprehension sets` entry (the committed sub-item types and weights are binding).
 4. Only the FIGURES.md entries your topics use: `node tools/doc-section.mjs courses/<Bundle>/FIGURES.md "<label>"`.
 
 ## Write-scope
@@ -90,7 +90,7 @@ Read `docs/orchestration.md` first (lead only). One unattended session, never se
 
 0. Never use web search or page-fetch tools unless the invocation has `Web: on`. Everything you need is in the source and this kit; a fact you cannot verify from the source goes in the log as a flag. Never run anything in `tools/operator/`.
 1. Leaf block/question types are versioned (`content-block@1`, `mcq-single@2`); structural types (`lesson`, `module`, `exam`, `course`) are the bare word - `"type": "module"`, never `"module@1"`. `validators/validate.mjs` and the app key off an exact string match; a wrong suffix makes the file invisible, not an error. Only use types listed in SKILL.md.
-2. Every learner-facing string is `{ "en": "..." }` (except `poe-predict@1.prompt`, a bare string - see SKILL.md; a `"_comment"` note for agents is a plain string too, never shown). Never embed an image via markdown (`![alt](url)`) inside one - the engine renders markdown, but doesn't resolve a bundle-relative path inside it, so the image silently never appears. Attach it through the block/question's own `image` field instead (see SKILL.md).
+2. Every learner-facing string is `{ "en": "..." }` (except `poe-predict@1.prompt` and `poe-predict@1.options[].text`, which are bare strings - see SKILL.md; a `"_comment"` note for agents is a plain string too, never shown). Never embed an image via markdown (`![alt](url)`) inside one - the engine renders markdown, but doesn't resolve a bundle-relative path inside it, so the image silently never appears. Attach it through the block/question's own `image` field instead (see SKILL.md).
    - **Default: write prose in a sibling `.md` file, not inline.** `content-block@1.markdown`, `poe-predict@1.prompt`, `poe-explain@1.prompt`, and `poe-observe-sim@1.prompt` all take a `markdownRef`/`promptRef` alternative - a path to a sibling `.md` file next to the block's own JSON, same basename (see SKILL.md's "Prose in a sibling .md file" section). Write that file first, then point the JSON at it. Reach for inline `markdown`/`prompt` only for a genuinely trivial one-liner not worth a separate file - inline still works and stays valid, it just isn't the thing to reach for by default. This is also what keeps a JSON edit from breaking on a stray newline, quote, or LaTeX backslash inside an embedded markdown string.
 3. One concept per file: one question = one JSON file; a lesson references its blocks via `blockRef`, never inline.
 4. Never copy textbook text verbatim - synthesize (see `docs/copyright-and-sourcing.md`; a source marked `"sourceOwned": true` in `bundle.json` is the author's own and may be closely paraphrased, as that doc says). Diagrams must be original or CC-licensed.
@@ -627,8 +627,9 @@ description: Use when writing or editing any lesson, block, question, module, or
 2. Enums over free text for any closed-set field (`difficulty`: `easy|medium|hard|olympiad`, `bloomLevel`).
 3. One concept per file - one question = one JSON file; one lesson references its blocks via `blockRef` paths, never inline.
 4. Self-describing `"type"` on every content unit - leaf block/question types are versioned (`"name@version"`, e.g. `content-block@1`); structural container types (`lesson`, `module`, `exam`, `course`) are not (`"type": "module"`, never `"module@1"`).
-5. Every learner-facing string is `{ "en": "..." }`.
+5. Every learner-facing string is `{ "en": "..." }` (except `poe-predict@1.prompt` and `poe-predict@1.options[].text`, which are bare strings).
 6. Default to a sibling `.md` file for `markdown`/`prompt` text (`markdownRef`/`promptRef`), not inline - see "Prose in a sibling .md file" below. Write the `.md` file first, then the JSON that points at it.
+7. **Chemical formulas & math in prose/questions:** Wrap every subscripted chemical formula or reaction equation in LaTeX math with upright `\mathrm{...}` and `\rightarrow` (e.g. `$\mathrm{H_2O}$`, `$\mathrm{3Fe + 4H_2O \rightarrow Fe_3O_4 + 4H_2}$`) - never write plain ASCII `H2O`, `Fe3O4`, or `->`, which print full-size digits. Note: bundle-level `misconceptions.json` strings sit outside the markdown math pipeline, so keep them plain words or Unicode subscripts (e.g. `\u2082`), not `$...$`.
 
 Before writing that `.md` file (or an inline `markdown`/`prompt` field), read `docs/voice-and-tone.md` (not validator-checked) - `examples/blocks/*.json` model it.
 
@@ -639,6 +640,10 @@ Before writing that `.md` file (or an inline `markdown`/`prompt` field), read `d
 See `examples/example-question-mcq.json` / `example-question-numeric.json` for the two most common shapes, and `examples/example-question-match-categorize.json` for `match-categorize@1` (`stem`, `categories`, `chips`) - classification exercises. For any other type, match existing engine-repo content - ask rather than guess at an unfamiliar one's fields.
 
 The CBSE formats below (assertion-reason, the 2/3/5-mark and writing-skill uses of semantic-descriptive, cloze, error-correction) are school-board shapes; a non-school audience card may set them aside (`packs/audience/`).
+
+#### `sequence-order@1`
+
+`sequence-order@1`: ordering/chain questions - `{ id, type: "sequence-order@1", stem: {en}, items: [{id, text: {en}}], correctOrder: ["id1", "id2", ...] }`, plus optional `decoys: [{id, text: {en}}]` (extra steps that do not belong in `correctOrder`), `rateBefore`/`rateAfter`, `cardBeat`, `explanation: {en}`, `hints`. See `examples/example-question-sequence-order.json`.
 
 #### `assertion-reason@1`
 
@@ -830,14 +835,14 @@ Real places and events (geography, disasters): a real, licence-recorded photo (s
 Maps: India's border only from the Survey of India layer (`simulations-kit/vendor/geo/SOURCES.md`); an image of a map of India must match Survey of India maps too - do not use a third-party map image unless its source says so.
 
 === BUNDLE INFO ===
-bundle bank2, sha256 0e2e21906170ff04. GENERATED by tools/staged-generation/build-bundles.mjs from:
+bundle bank2, sha256 a0658f1d53a669e2. GENERATED by tools/staged-generation/build-bundles.mjs from:
 - START-HERE.md (part: -"0. Multi-part" -"1. Open your brief" -"4. Tools" -"Quota keys") (6499 chars)
-- briefs/bank2-questions.md (8397 chars)
-- AGENTS.md (part: -"Before you write anything" -"What you don" -"Hard rules" items 6,7,8,10,11,12,13,14,15,16,17,18) (3493 chars)
+- briefs/bank2-questions.md (8410 chars)
+- AGENTS.md (part: -"Before you write anything" -"What you don" -"Hard rules" items 6,7,8,10,11,12,13,14,15,16,17,18) (3537 chars)
 - docs/question-bank-generation.md (part: -"Run a bank" -"1. Source" -"2. Plan" -"5. Assemble" -"6. Validate" -"7. Export" -"9. English" -"10. Maths" +"2.1 Stay" +"2.5 Olympiad" +"5.1 Practice") (23002 chars)
 - docs/voice-and-tone.md (part: -"Terse (avoid)" -"Warm (aim for)" -"Character speech" -"Audio narration" -"Rules" items 6,7) (6772 chars)
 - docs/pedagogy.md :: "Make hard words" "Questions test understanding" (948 chars)
-- .agents/skills/content-authoring/SKILL.md (part: -"Directory layout" -"Valid content types" -"Attaching a static image" -"Simulations that advance" -"When you need something" -"Self-check" -"Question banks (`question-bank@1`)" +"Question types" -"`semantic-descriptive@2`" -"`fill-blank@2`" -"`error-correction@1`") (11359 chars)
+- .agents/skills/content-authoring/SKILL.md (part: -"Directory layout" -"Valid content types" -"Attaching a static image" -"Simulations that advance" -"When you need something" -"Self-check" -"Question banks (`question-bank@1`)" +"Question types" -"`semantic-descriptive@2`" -"`fill-blank@2`" -"`error-correction@1`") (12347 chars)
 - docs/descriptive-questions-and-cbse-marks.md (11664 chars)
 - docs/copyright-and-sourcing.md (part: -"Verification pipeline") (3113 chars)
 Do not edit: change the sources and rebuild. Everything above is the full text of those sources ("part": the sections and items listed here are cut, as your stage does not need them; a step that names one says how to fetch it); do not open them again.

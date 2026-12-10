@@ -1,0 +1,1 @@
+Breaking a solid into tiny pieces never destroys its mass. Imagine crushing a 20 g sugar cube into fine dust on a scale — the reading stays 20 g. Stirring simply separates the sugar into particles too small to see, while every gram stays in the beaker. Try the question again.

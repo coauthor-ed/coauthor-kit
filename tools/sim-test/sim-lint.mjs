@@ -12,6 +12,7 @@
 //   WARN   grid-fr       grid track like 1fr without minmax(0, 1fr): a wide child
 //                        stretches the track and the scene overflows
 //   WARN   small-font    CSS font-size under 14px (use --sim-text-sm and up)
+//   WARN   dom-width     DomSimulation static WIDTH > 680 (downscales 14px text on the 620px stage; use 620 or 560)
 //   NOTE   abs-position  left/top in px (flex/grid keeps text robust; a decorative dot or badge is fine; never counted)
 //   WARN   token         --sim-* token that no palette declares (falls to an alias)
 //   WARN   aria-label    no static ARIA_LABEL on the scene
@@ -109,6 +110,11 @@ for (const file of files) {
   const small = [...src.matchAll(/font(?:-size)?\s*:\s*(?:[a-z0-9 ]*\s)?(\d+(?:\.\d+)?)px/g)].filter((m) => Number(m[1]) < 14 && !/\bfill\s*:/.test(ruleBody(m.index)));
   if (small.length) add('WARN', 'small-font', `${small.length} declaration(s) under 14px (smallest ${Math.min(...small.map((m) => Number(m[1])))}px)`, small[0].index);
 
+  const dw = /static\s+WIDTH\s*=\s*(\d+)/.exec(src);
+  if (dw && Number(dw[1]) > 680 && /extends\s+(?:with(?:Challenge|Beats|Clock)\(\s*)*DomSimulation\b/.test(src)) {
+    add('WARN', 'dom-width', `static WIDTH = ${dw[1]} (> 680 downscales 14px text below 12px on the 620px stage; use 620 or 560)`, dw.index);
+  }
+
   const abs = [...src.matchAll(/(?:^|[;{\s])(?:left|top)\s*:\s*-?\d+px/gm)];
   if (abs.length && !/<canvas|createElement\(['"]canvas/.test(src)) add('NOTE', 'abs-position', `${abs.length} left/top px position(s): flex or grid keeps text robust; a decorative dot or badge inside a positioned card is fine (sim-layout reports what really overflows)`, abs[0].index);
 
@@ -122,8 +128,15 @@ for (const file of files) {
   if (/BEAT_STEP_MAP\.length\s*-\s*1/.test(src) && !/static\s+BEAT_STEP_MAP/.test(src) && !/extends\s+(SlotBoardScene|KeyBuilderScene)/.test(src)) add('WARN', 'beat-clamp', 'hand-written beat clamp; declare static BEAT_STEP_MAP and use onStep()');
 
   // The host strip is for canvas/WebGL; DOM and SVG elements can sit beside what they change.
+  // Exception: socratic-episode@1 companions (static EPISODE_STATES) MUST declare CONTROLS for requiredObservation.control.
   const ctl = /static\s+(?:get\s+)?CONTROLS\b(?!\s*=\s*\[\s*\])/.exec(src);
-  if (ctl) add('WARN', 'host-controls', 'non-empty CONTROLS: build the buttons/dials/tabs into the scene (SimFlowDom; dom-scene-kit.md "Controls live in the scene") and keep CONTROLS = []', ctl.index);
+  if (ctl) {
+    if (/static\s+EPISODE_STATES\b/.test(src)) {
+      add('NOTE', 'host-controls', 'non-empty CONTROLS retained for socratic-episode@1 EPISODE_STATES requiredObservation parity', ctl.index);
+    } else {
+      add('WARN', 'host-controls', 'non-empty CONTROLS: build the buttons/dials/tabs into the scene (SimFlowDom; dom-scene-kit.md "Controls live in the scene") and keep CONTROLS = []', ctl.index);
+    }
+  }
 
   // (canvas-size retired Q-86: the lesson hosts now leave a DOM/SVG scene's canvas with its own
   // inline width/height alone, as the kit harness does, so there is nothing to warn about.)

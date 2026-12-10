@@ -1,0 +1,1 @@
+200 g (0.2 kg) is the mass of the plain water alone — that leaves out the 50 g of salt! Remember what the scale showed when sugar dissolved: every particle of salt stays inside the beaker and keeps its mass. Add 200 g water + 50 g salt and try again.

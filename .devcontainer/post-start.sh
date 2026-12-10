@@ -3,7 +3,7 @@
 set -u
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
-ENGINE_DIR="${COAUTHOR_ENGINE_DIR:-$(dirname "$ROOT")/coauthor}"
+ENGINE_DIR="${COAUTHOR_ENGINE:-$(dirname "$ROOT")/coauthor}"
 LOG=/tmp/coauthor-logs; mkdir -p "$LOG"
 up() { curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$1/"; }
 

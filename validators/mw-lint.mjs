@@ -7,7 +7,7 @@
 // Exit 1 on any FAIL, else 0. The last line is the summary: MW-LINT: <PASS|FAIL> fail=<flagged items> warn=<rules hit>
 // (<rule> <flagged items>, ...), the same shape as bank-lint.
 // The rules marked (core) run the engine's math core (src/core/math), found via --engine, $COAUTHOR_ENGINE,
-// $COAUTHOR_ENGINE_DIR or a coauthor checkout next to or above the kit. Not found (or --no-engine): a note: line and
+// or a coauthor checkout next to or above the kit. Not found (or --no-engine): a note: line and
 // only the structural rules run. validate.mjs runs the same rules on each math-workspace question file.
 //
 // FAIL (fix the question file):
@@ -136,7 +136,7 @@ async function loadScorer(dir) {
 export async function loadMathCore(dirs = []) {
   // COAUTHOR_ENGINE=none turns the lookup off (tests: the engine is "absent")
   if (process.env.COAUTHOR_ENGINE === 'none') return { M: null, note: 'engine math core not found (COAUTHOR_ENGINE=none): core rules skipped' };
-  const c = [...dirs, process.env.COAUTHOR_ENGINE, process.env.COAUTHOR_ENGINE_DIR];
+  const c = [...dirs, process.env.COAUTHOR_ENGINE];
   for (const base of [KIT_ROOT, process.cwd()]) for (let d = path.resolve(base), k = 0; k < 4; k++, d = path.dirname(d)) c.push(d, path.join(d, 'coauthor'));
   const dir = [...new Set(c.filter(Boolean).map((d) => path.resolve(d)))].find((d) => fs.existsSync(path.join(d, 'src', 'core', 'math', 'index.js')) && fs.existsSync(path.join(d, 'vendor', 'compute-engine.js')));
   if (!dir) return { M: null, note: 'engine math core not found (pass --engine <coauthor checkout> or set COAUTHOR_ENGINE): core rules skipped' };
@@ -561,6 +561,26 @@ function lintPart(item, p, M, add, P = null, sober = false) {
   const shape = p.shape;
   const model = Array.isArray(p.modelSolution) ? p.modelSolution.map(str) : [];
   const modelR = Array.isArray(p.modelSolutionRhs) ? p.modelSolutionRhs.map(str) : [];
+
+  // expression / slots key & label guards (catch silent runtime rejections and "[object Object]" labels)
+  if (shape === 'expression') {
+    if (p.expected !== undefined && p.answer == null) {
+      add('FAIL', 'expression-answer', at('expression part uses "expected" — rename to "answer" (LaTeX string), otherwise learner input is never accepted'));
+    } else if (typeof p.answer !== 'string' || !p.answer.trim()) {
+      add('FAIL', 'expression-answer', at('expression part requires a non-empty LaTeX string "answer"'));
+    }
+  }
+  if (shape === 'slots') {
+    for (const s of Array.isArray(p.slots) ? p.slots : []) {
+      if (!s || typeof s !== 'object') continue;
+      if (s.label !== undefined && typeof s.label !== 'string') {
+        add('FAIL', 'slot-label-string', at(`slot "${s.id || '?'}" label must be a plain LaTeX string, not an { en } object (objects render literally as "[object Object]")`));
+      }
+      if (s.expected !== undefined && s.answer == null) {
+        add('FAIL', 'slot-answer', at(`slot "${s.id || '?'}" uses "expected" — rename to "answer"`));
+      }
+    }
+  }
 
   // model-scores-full: the plugin's own scorer must give the modelSolution full marks (an unparsable line such as \ldots scores 0)
   if (SCORER && shape === 'step-chain' && model.length && !p.given) {

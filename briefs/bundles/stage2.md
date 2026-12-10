@@ -108,7 +108,8 @@ If the invocation has `Only: arcade slide(s) aNN` the lesson already exists: thi
 6. Only the FIGURES.md entries your slides reference: `node tools/doc-section.mjs courses/<Bundle>/FIGURES.md "<label>"`. Open a page image only when an entry lacks a detail you need; then add that detail to FIGURES.md and log it.
 7. `docs/numericals.md` in full (worked calculations, emphasis, affordance; required under plain or college).
 8. A chapter with hard names or terms: `docs/glossary.md` (AGENTS.md rule 15). Descriptive questions: `docs/descriptive-questions-and-cbse-marks.md`.
-9. Maths (subject `mathematics`): `docs/math-workspace.md` in full, the subject pack's items 3-6 and 8, and the examples it names (`examples/example-question-math-workspace-*.json`).
+9. Maths (subject `mathematics`): use the compact `math-workspace@1` quick shape below + `packs/subject/mathematics/CARD.md` (items 3-6, 8); open `docs/math-workspace.md` or one `examples/example-question-math-workspace-*.json` ONLY for a shape not shown below.
+10. **Hard read-scope fence:** NEVER open `validators/*.mjs`, `validators/plugin-schemas.json`, `tools/*.mjs`, or other bundles under `courses/` (`math-workspace-showcase`, etc.). Rely on your bundle doc, the Subject Pack (`packs/subject/<subject>/CARD.md` -- always read it first so you tag `Component:` accurately), `OUTLINE.md`, `FIGURES.md`, and validator CLI output.
 
 ## Write-scope
 
@@ -120,9 +121,26 @@ This lesson's blocks, questions, explanations, lesson file, `simulations/L0N/*.s
 1. Blocks, in slide order, as OUTLINE.md says (roles, predict/verdict pairs, the one mini-game). The game slide is a `mini-game@1` block - top-level `src`, optional `objective`/`xp`, no prose (SKILL.md) - never a content-block holding a game scene; its setup text goes on the slide before. Prose in sibling `.md` files (`markdownRef`/`promptRef`). Every block `"authoring": { "status": "ai-draft" }`. A deferred predict hands its verdict to the very next block (SKILL.md).
 2. Questions, then the lesson file last (so no question is left unreferenced). A lesson mount does not shuffle options, so vary where the correct `mcq-single@2` option sits (1st to 4th, roughly evenly; never mostly 1st or 2nd) and make the wrong options equally plausible and similar in length; `node tools/staged-generation/question-mix.mjs <Bundle>` shows the spread.
 2a. Maths: write each outline `Solve:` item as a `math-workspace@1` question placed after the slide it names (worked slide, then the faded item with `prefill`, then the same kind with nothing given). Check every key by hand first. Each item: `mistakes` for the skill's top 2 slips (subject card 4), each `why` one kind sentence naming the slip; hints at every step a learner can stall on, 3 levels on multi-step items (strategy, then a template, then the next line); `hints[].step` k leads to `modelSolution[k]`. The worked slide before it and the item's own stem say what working is expected ("The first two lines are worked for you"): add no extra block for that, it would break the outline's slide count. Quick checks stay `numeric-value@1` (with `wrongValues`) or `mcq-single@2` (each distractor one slip, with its option `feedback`). Then `node validators/mw-lint.mjs --bundle <Bundle>` (0 FAIL) and `node tools/blind-solve.mjs show|grade --bundle <Bundle> --lesson L0N` (math-workspace parts are graded by the engine math core). Thinking fields (`docs/thinking-layer.md` Maths section): every `mistakes[]` entry gets a `mistakeId` from `docs/math-mistakes.json`; use `confidence`, `estimate`, `plan`, `findError` on about 1 item in 3, at most two features per item (reasons and moves are light); every step-chain / two-sided item gets `moves[k]` (2-3 choices, one correct, a `why` on each wrong one) at every step the student writes, and `reasons` at every key step; a frequency/tally table is a `table` part.
+
+   Compact `math-workspace@1` quick shape (write directly from this; do NOT open `validators/mw-lint.mjs` or `plugin-schemas.json`):
+   ```json
+   { "id": "q-l03-faded", "type": "math-workspace@1", "authoring": { "status": "ai-draft" },
+     "stem": { "en": "Find the shortest distance $d$. The first two lines are worked for you." },
+     "parts": [{ "id": "p1", "shape": "step-chain", "marks": 3,
+       "prompt": { "en": "Finish the calculation and write the exact value of $d$." },
+       "given": "d = \\frac{|(b_1 \\times b_2) \\cdot (a_2 - a_1)|}{|b_1 \\times b_2|}",
+       "answer": "\\frac{1}{\\sqrt{2}}", "prefill": 2,
+       "modelSolution": ["(a_2 - a_1) = (0, 2, 1)", "b_1 \\times b_2 = (0, -1, 1)", "d = \\frac{|0 - 2 + 1|}{\\sqrt{2}} = \\frac{1}{\\sqrt{2}}"],
+       "moves": { "2": [{ "text": { "en": "Take dot product and divide by |b1 x b2|" }, "correct": true },
+                        { "text": { "en": "Divide by |a2 - a1|" }, "why": { "en": "Project onto the normal b1 x b2, not a2 - a1." } }] },
+       "reasons": { "2": { "kind": "formula", "prompt": { "en": "Why divide by |b1 x b2|?" }, "correct": { "en": "To make a unit normal n-hat." } } },
+       "mistakes": [{ "expr": "-\\frac{1}{\\sqrt{2}}", "mistakeId": "sign-drop", "why": { "en": "Distance is always non-negative: take the absolute value." } }],
+       "hints": [{ "step": 2, "levels": [{ "en": "Dot (b1 x b2) with (a2 - a1)." }, { "en": "Use |(0,-1,1).(0,2,1)| / sqrt(2)." }, { "en": "d = 1 / sqrt(2)." }] }] }] }
+   ```
+   Rules that prevent `mw-lint` loops: (1) the final line of `modelSolution` MUST evaluate equal to `answer` (an expression or `x = <answer>` matching `answer`, pure LaTeX math with no prose words or `\ldots`); (2) for `expression` / `slots` parts the key is `"answer"` (never `"expected"`) and slot `label` is a plain LaTeX string (never `{ "en": ... }`); (3) write `simulations/L0N/*.stub.md` BEFORE spending extra iterations polishing questions.
 3. Every block that shows a scene gets its real `"simulation": { "src": "simulations/L0N/<Scene>.js", "position": ... }` now (a `mini-game@1` block: `"src"`), even though the scene is not written yet.
 3a. A slide whose outline line names a `figure` field: write it per docs/figures.md (layout, caption, 2-6 items, `step` per item matching the beats, at most 3 notes). Never draw a flow or panels with `diagram`; lesson-check warns. A `figure.renderer` slide follows docs/renderers.md; run `renderer-lint`. Check the library first (`add-renderer.mjs --list`); add a fit with `add-renderer.mjs`, write a new renderer only when none fits.
-4. One stub per scene (briefs/reference/stub-format.md). Write the slide prose FIRST, then the stub with its header lines (Save path, Attached by, Base class) and Beats left to fill; then run `node tools/sim-test/scene-info.mjs L0N --bundle <Bundle>` (it lists scenes by stub, so the stub must exist) for the real beat counts, and complete the stub's Beats and Per beat from them. For a count before any stub exists, count the STEP markers in the slide's markdown. Decide the base class (and `Component:`) from the content with the table in `briefs/reference/stub-format.md` ("Choosing the base class"), not by habit. A scene reused from an earlier lesson needs no new stub. A scene on two or more slides: follow stub-format.md's multi-slide rule (per-slide Per beat lists, `Beat maps:` or `Same beats on all slides: yes`, or variant files) - lesson-check fails it otherwise. Reusing a scene an EARLIER lesson owns: the moment your block points at it, that owner's stub must declare your mount; lesson-check runs the gate on it and names the fix. You may amend that one stub for this (never its design or prose). If the counts cannot be told apart, or the two mounts play by different rules, add a variant file in YOUR lesson's folder (`<Scene>-<context>`) instead and leave the owner alone. Do not change a slide's prose to make beat counts differ; that is a workaround - use variants. For a generic mechanism (particles, a number line, a lever, a graph of a standard law; not a story- or cast-bound scene) run `node tools/find-scene.mjs "<what it shows>"` once: if a hit fits, add the header line `Copy-from: <id>` (`Reuse:` keeps its meaning: something in THIS bundle); no fit: no line.
+4. One stub per scene (briefs/reference/stub-format.md). Write the slide prose FIRST, then the stub with its header lines (`Save path`, `Attached by`, `Base class`, and **`Component: <Name | none>`** -- always check your Subject Pack's live domain components and copy any component named on the scene's `OUTLINE.md` line, because `next.mjs` uses `Component:` to route Stage 3 to the domain guide; `lesson-check` fails a stub that drops an outline-named component) and `Beats` left to fill; then run `node tools/sim-test/scene-info.mjs L0N --bundle <Bundle>` (it lists scenes by stub, so the stub must exist) for the real beat counts, and complete the stub's Beats and Per beat from them. For a count before any stub exists, count the STEP markers in the slide's markdown. Decide the base class (and `Component:`) from the content with the Subject Pack + table in `briefs/reference/stub-format.md` ("Choosing the base class"), not by habit. A scene reused from an earlier lesson needs no new stub. A scene on two or more slides: follow stub-format.md's multi-slide rule (per-slide Per beat lists, `Beat maps:` or `Same beats on all slides: yes`, or variant files) - lesson-check fails it otherwise. Reusing a scene an EARLIER lesson owns: the moment your block points at it, that owner's stub must declare your mount; lesson-check runs the gate on it and names the fix. You may amend that one stub for this (never its design or prose). If the counts cannot be told apart, or the two mounts play by different rules, add a variant file in YOUR lesson's folder (`<Scene>-<context>`) instead and leave the owner alone. Do not change a slide's prose to make beat counts differ; that is a workaround - use variants. For a generic mechanism (particles, a number line, a lever, a graph of a standard law; not a story- or cast-bound scene) run `node tools/find-scene.mjs "<what it shows>"` once: if a hit fits, add the header line `Copy-from: <id>` (`Reuse:` keeps its meaning: something in THIS bundle); no fit: no line.
 4a. **Stub self-check**, for each stub, before step 5 (stubs that contradict their slide cost the Stage 3 agent long deliberation, and it then builds one reading silently). Good shape: `briefs/showcase/EXAMPLE-stub.md`. Check, and fix the stub:
    - Counts: every number of things the stub names ("five names", "three chips", "four rows") equals the count in the stub's verbatim slide text and in `Per beat`. Count them; do not trust memory.
    - Arithmetic: every ratio or reading the stub says will appear ("four times as large", "exactly 27 m") is recomputed from the stub's own inputs (a 3-line `node -e`).
@@ -131,7 +149,7 @@ This lesson's blocks, questions, explanations, lesson file, `simulations/L0N/*.s
    - Necessity: the stub's Hero, Dials and Run shows deliver the outline line's `Shows:`. A plain or college stub whose only move is tap-to-open and whose `Run shows:` is none is decoration (lesson-check WARNs): give the learner a move that changes a quantity, or make the slide Text only and log it.
    - Affordance: the `Dials:` line names how each control looks (button with a pressed state, slider with its value, chip in the sentence) and the prompt that says the move (`docs/numericals.md` 4).
    - Last, one line before `## Per beat`: `Self-check: counts ok, arithmetic ok, no contradictions` (or what you fixed). Something you cannot settle: `Open question: ...` in the stub, so the Stage 3 agent sees it first.
-5. `node tools/staged-generation/lesson-check.mjs <Bundle> L0N` until PASS. The stub's `## Verbatim slide markdown` copies must equal the prose files: do not write a generator script for them, run the check with `--fix-verbatim` after any prose edit (it re-copies them). Slide count: the outline's plan, plus one briefing block per game (a `mini-game@1` block carries no prose), plus any slide you log a reason for.
+5. `node tools/staged-generation/lesson-check.mjs <Bundle> L0N --all` until PASS (runs `validate`, stubs, scene paths, `prose-lint`, `flow-lint`, `glossary-lint`, and `question-mix` in one batched pass). The stub's `## Verbatim slide markdown` copies must equal the prose files: do not write a generator script for them, run the check with `--fix-verbatim` after any prose edit (it re-copies them). Slide count: the outline's plan, plus one briefing block per game (a `mini-game@1` block carries no prose), plus any slide you log a reason for.
 6. Log with `node tools/log.mjs add --bundle <Bundle> --stage "2" --lesson L0N --model "<name>" "<text>"` (heading `## Stage 2 - L0N` and `Model:` line): deviations from OUTLINE.md and why, any slide with neither scene nor image and why, details added to FIGURES.md.
 
 ## Forks, asks, detours (docs/thinking-layer.md)
@@ -141,6 +159,27 @@ Write what Stage 1b marked: `asks` in the slide's block, `fork` / `compressible`
 Science and SST fields (docs/thinking-layer.md Q-135c sections, as marked in OUTLINE.md): `misconception` ids from the kit lists (`docs/misconceptions-*.json`, `math-mistakes.json`) first, and copy each used id with its card into the bundle's `misconceptions.json`; none fits: a bundle id with id, topic, en, example, card; probe/whatIf/reasons/teach/evidence-board/predict-grid text seeded from the distractor `feedback` and the slide prose. Run `node validators/thinking-lint.mjs courses/<Bundle> --engine <engine>` (validate.mjs runs it too): 0 FAIL.
 
 Leaks the reviewer finds every time (docs/thinking-layer.md): fork feedback promising a detour; a probe, ask reply, POE reason or lever label that states the answer; a right option that is the longest. A what-if grid (`simulation.whatIf`) goes on the block the outline names; its scene needs `static outcome` (Stage 3).
+
+Quick JSON shapes (do not grep examples/validators for these; fetch `docs/thinking-layer.md` only for extra fields):
+```json
+// 1) Spine fork entry (in lessons/les-NN.json blocks[]):
+{ "blockRef": "questions/L06/q-l06-s02.json",
+  "fork": { "on": "misconception", "unless": "retired", "rejoin": "retry",
+            "paths": { "half-covered-lens-half-image": "detours/L06-d-half-lens.json", "default": null } } }
+
+// 2) Detour file (detours/L06-d-half-lens.json): 1-4 blocks, no nested fork, never awards XP
+{ "id": "L06-d-half-lens", "type": "detour@1", "kind": "refute", "authoring": { "status": "ai-draft" },
+  "blocks": [ { "blockRef": "blocks/L06/blk-l06-d01.json" }, { "blockRef": "questions/L06/q-l06-d01.json" } ] }
+
+// 3) What-if grid on a content-block@1's simulation object (shown on the last beat; scene defines static outcome(params)).
+//    Note: simulation.whatIf supports categorical string params & outputs (only non-sim whatIf `derive` requires numeric params):
+"whatIf": { "prompt": { "en": "What changes if you switch the lens or move the candle?" },
+  "params": { "lensType": "convex", "objectZone": "between" },
+  "levers": [ { "id": "toConcave", "label": { "en": "Switch to a concave lens" }, "set": { "lensType": "concave" },
+                "why": { "en": "A concave lens always diverges rays." } } ],
+  "outputs": [ { "id": "imageNature", "label": { "en": "Image nature" },
+                 "pick": [ { "id": "real", "label": { "en": "Real" } }, { "id": "virtual", "label": { "en": "Virtual" } } ] } ] }
+```
 
 An OUTLINE `Decision problem:` line is not yours (own run, `briefs/decision-problem.md`).
 
@@ -156,6 +195,9 @@ An OUTLINE `Decision problem:` line is not yours (own run, `briefs/decision-prob
 - Never copy textbook sentences; the source's numbers belong in questions, not prose (AGENTS.md rule 4; `bundle.json` `sourceOwned`: see `docs/copyright-and-sourcing.md`).
 - Narrated course (OUTLINE `Narration: narrated`): define each new term in the prose where it is first used, with this slide's numbers (the glossary alone is not enough); show where every number on screen comes from; every button label says its effect; check each invented name for a misleading everyday meaning (a plastics plant "reactor" was heard as nuclear). Each stub gets its `Narration:` line (stub-format.md). `docs/narration.md` 2a, 13.
 - Focus cues (every course): a scene slide whose prose points at a part ("look at", "here", "the red ball") gets `<!-- CUE:focus.<id> -->` just before the word that names it; the stub's `Focus:` line lists the ids so Stage 3 tags them. `docs/narration.md` 8c.
+- Chemical formulas & equations (science/chemistry): always wrap subscripted formulas and equations in LaTeX math with upright `\mathrm{...}` and `\rightarrow` (e.g. `$\mathrm{H_2O}$`, `$\mathrm{Zn + H_2SO_4 \rightarrow ZnSO_4 + H_2}$`) in slide prose, questions, options, hints, and explanations - never plain `H2O` or `->`. Keep `misconceptions.json` strings plain words or Unicode subscripts, not `$...$`.
+- Start every block `.md` on line 1 with `# ` (H1, never `## ` - avoids stacked `<h2>` on Beat 0; `lesson-check` fails `## `).
+- Verify every experimental or scientific outcome (e.g. acid vs base colour/odour tests, gas tests, formulas) directly against the source chapter text/table before writing the stub - never assume symmetric behaviour across acid and base.
 - Nothing from a later lesson (rule 7): re-read your slides in order once before finishing.
 
 ## Done means
@@ -167,7 +209,7 @@ An OUTLINE `Decision problem:` line is not yours (own run, `briefs/decision-prob
 
 Report (START-HERE.md section 3) plus: slides, questions and stubs written (from lesson-check), deviations from the outline, and judgment calls the outline left to you.
 
-=== FILE: AGENTS.md ===
+=== FILE: AGENTS.md (part) ===
 # Agent Instructions - CoAuthor Content Repo
 
 Content-only repo: JSON lesson/question data (plus, occasionally, a course-exclusive simulation scene) for the CoAuthor e-learning platform. No application code here - the rendering engine lives elsewhere and isn't needed for this work. Work only inside this directory tree.
@@ -176,77 +218,23 @@ Content-only repo: JSON lesson/question data (plus, occasionally, a course-exclu
 
 Author lesson slides and question banks for CBSE classes 9-12 as JSON, following the conventions below. A separate app renders whatever you commit here - match its data contract exactly. A repo whose `profile.json` sets an `audience` other than `school` follows `packs/audience/<id>/CARD.md`, which overrides this file.
 
-## Before you write anything
-
-Staged run (your task begins `Read START-HERE.md and follow it` or `Read briefs/bundles/<name>.md`): skip this list. START-HERE.md and your brief name what to read, by section; the Hard rules below still apply.
-
-1. Read `.agents/skills/content-authoring/SKILL.md` - schema, valid types, directory layout, numbering rule.
-2. Read `docs/generation-playbook.md` - the chapter -> content procedure.
-   - Simulation on essentially every slide (rule 10 below); static image only when a real photo/map genuinely fits better.
-   - Graphing/coordinate-plane exercises use `plot-function@1` or `graph`, not a simulation - `docs/graphing-and-plotting.md`, including a plain Coordinate Geometry question with no function at all (quadrant/reflection/midpoint/distance/collinearity) via `graph.points[].label` (section 2.2).
-   - A geometry question with a labeled synthetic figure (a triangle, angle-chase, circle/sector, quadrilateral) attaches the `diagram` companion field, not a simulation or static image - `docs/geometry-diagrams.md`; applies to a question bank too (rule 8).
-   - A static non-geometry figure (flow, panels, timeline, comparison) is the `figure` field - `docs/figures.md`; a kind no layout draws, with nothing to operate, is a course-local renderer - `docs/renderers.md` (When: read -> renderer, operated -> scene); check the ready-made library first (`add-renderer.mjs --list`).
-   - PDF sources: rasterize to catch figures lost in text conversion - playbook step 1. Write what you see to `FIGURES.md`, not just that you looked - rule 8 below. Staged generation splits this into its own pass (Stage 1a) specifically so it can run on a different, vision-capable model from the one that designs the outline (Stage 1b) - `docs/staged-generation.md`.
-3. Match `examples/` shapes exactly - don't invent top-level fields.
-4. Read `docs/voice-and-tone.md` before writing any `markdown`/`prompt` field.
-5. Read `docs/pedagogy.md` before drafting a lesson outline.
-6. Social-studies chapter, or any 2/3/5-mark descriptive question: read `docs/descriptive-questions-and-cbse-marks.md` first - `semantic-descriptive@1` is primary there, not a fallback.
-7. Given a line like `Read START-HERE.md and follow it. Stage: ...`: that file and the brief it routes you to replace this list - follow them. Working across several separate agent runs instead of one continuous session (to keep context small, or to route different passes to different models): `docs/staged-generation.md` splits this playbook into source-scan / outline / lesson / simulation / module passes with hard stop points; `tools/staged-generation/next.mjs` detects which pass is next and prints its one-line invocation.
-8. Generating a **question bank**: read `docs/question-bank-generation.md`, not the playbook above - sourced from the chapter directly, never a lesson. Every other rule below still applies; only source and `questions/bank/`/`banks/`/`explanations/bank/` differ. Staged-generation: `node tools/staged-generation/next.mjs --bank` - independent of, and interleavable with, the lesson track above.
-
-## Big jobs (several parts, fix rounds, an audit)
-Read `docs/orchestration.md` first (lead only). One unattended session, never several. Thin lead, workers on briefs, `tools/gates.mjs` with a baseline, `tools/scope-guard.mjs` around every build, a reviewer before fixes, one independent audit (pass: no S1, at most 2 S2). Templates: `briefs/orchestration/`.
-
 ## Hard rules
 
-0. Never use web search or page-fetch tools unless the invocation has `Web: on`. Everything you need is in the source and this kit; a fact you cannot verify from the source goes in the log as a flag. Never run anything in `tools/operator/`.
 1. Leaf block/question types are versioned (`content-block@1`, `mcq-single@2`); structural types (`lesson`, `module`, `exam`, `course`) are the bare word - `"type": "module"`, never `"module@1"`. `validators/validate.mjs` and the app key off an exact string match; a wrong suffix makes the file invisible, not an error. Only use types listed in SKILL.md.
-2. Every learner-facing string is `{ "en": "..." }` (except `poe-predict@1.prompt`, a bare string - see SKILL.md; a `"_comment"` note for agents is a plain string too, never shown). Never embed an image via markdown (`![alt](url)`) inside one - the engine renders markdown, but doesn't resolve a bundle-relative path inside it, so the image silently never appears. Attach it through the block/question's own `image` field instead (see SKILL.md).
+2. Every learner-facing string is `{ "en": "..." }` (except `poe-predict@1.prompt` and `poe-predict@1.options[].text`, which are bare strings - see SKILL.md; a `"_comment"` note for agents is a plain string too, never shown). Never embed an image via markdown (`![alt](url)`) inside one - the engine renders markdown, but doesn't resolve a bundle-relative path inside it, so the image silently never appears. Attach it through the block/question's own `image` field instead (see SKILL.md).
    - **Default: write prose in a sibling `.md` file, not inline.** `content-block@1.markdown`, `poe-predict@1.prompt`, `poe-explain@1.prompt`, and `poe-observe-sim@1.prompt` all take a `markdownRef`/`promptRef` alternative - a path to a sibling `.md` file next to the block's own JSON, same basename (see SKILL.md's "Prose in a sibling .md file" section). Write that file first, then point the JSON at it. Reach for inline `markdown`/`prompt` only for a genuinely trivial one-liner not worth a separate file - inline still works and stays valid, it just isn't the thing to reach for by default. This is also what keeps a JSON edit from breaking on a stray newline, quote, or LaTeX backslash inside an embedded markdown string.
 3. One concept per file: one question = one JSON file; a lesson references its blocks via `blockRef`, never inline.
 4. Never copy textbook text verbatim - synthesize (see `docs/copyright-and-sourcing.md`; a source marked `"sourceOwned": true` in `bundle.json` is the author's own and may be closely paraphrased, as that doc says). Diagrams must be original or CC-licensed.
 5. Everything starts as `"authoring": { "status": "ai-draft" }`. Never write `"human-approved"` - only a human reviewer sets that.
-6. Validate every file you write, including the lesson file itself, with `node validators/validate.mjs <file>`. Lesson-level validation is the only thing that resolves `blockRef`s (catches the `deferVerdict` handoff and orphaned questions); module-level is the only thing that checks `moduleId`/`lessons`. Fix every error.
 7. Never write a slide that depends on a concept from a later lesson. The validator can't catch this - re-read your own sequence deliberately.
-8. Keep two running working files under `courses/<bundle>/` as you go - not `build/`, which is ephemeral tool output; these persist for the bundle's whole lifetime. Neither has a `blockRef`, neither is subject to the `ai-draft`/`human-approved` rule. **They are not interchangeable - a note in one does not satisfy the other, even when both mention the same figure.**
-
-   **`GENERATION-LOG.md`** (see `examples/GENERATION-LOG.md`) is your decision trail: source pages actually inspected vs. text-converted, slides that skipped a simulation and why, a figure you flagged as unclear. It's for a human reviewer or a later agent trying to reconstruct *why* you did something. Write-only for a generation run: add your own section, never read or grep it to decide what to do (the files and design notes are the state; Stage 3 writes it only through `log-stage3.mjs`).
-
-   **`FIGURES.md`** (see `examples/FIGURES.md`) is REQUIRED every time you visually inspect the source - write it even if it ends up saying "no load-bearing figures in this chapter," don't just skip the file because nothing seemed to warrant an entry. For every figure/diagram/table you judge load-bearing (a slide's content depends on it), write what you saw - not just that you looked, and not just that it was a problem - one section per figure:
-   ```
-   ## <source's own figure label, e.g. "Fig 3.1"> (p.<page>) - <short description>
-   - Used by: L0N s0M[, L0P s0Q, ...]
-   - Inspected: rasterized + viewed directly | caption/text only
-   - Description: concrete layout/geometry/labeled parts/data shown - enough that a
-     later pass never needs to view the image itself. Your own words, not the
-     caption copied verbatim.
-   - Numbers/values (if a worked example): the source's own figures, for question
-     design only - never for lesson prose (rule 4 above).
-   ```
-   If you flag a figure as unclear/uninterpretable in `GENERATION-LOG.md`, it still gets a `FIGURES.md` entry (the entry can just say what's unclear) - the log records the decision, `FIGURES.md` is the durable record a later stage/pass reads from instead of reopening the image. If no text-extraction tool is available (no `pdftotext`, no PDF-reading library) and you're reading pages purely by viewing rasterized images, `FIGURES.md`'s scope broadens: capture load-bearing facts/numbers/definitions from those pages too, not just diagrams - anything a later pass would otherwise need to re-view the image for, text or figure alike.
-
-   `FIGURES.md` records what a figure shows, not your own working: don't restate the chapter's body-text derivations, solve exercises, fill blank table cells, or add formulas the source doesn't print - anything you computed or inferred yourself is tagged `[derived]`. A claimed textbook error is written as `- Flag (unverified - needs human check): ...` and only after re-viewing the region enlarged; later stages must not treat it as fact.
-
-Under staged generation (`docs/staged-generation.md`), `FIGURES.md` is written in Stage 1a, before any slide exists to name in `Used by:` - write `TBD` there instead of guessing, and leave backfilling that line to Stage 1b once slides are assigned. Also: when Stage 1a and Stage 1b run as genuinely separate passes (possibly different models), each stage's own heading in `GENERATION-LOG.md` opens with a `Model: <name>` line - a bundle worked this way has two models' output to tell apart later, and nothing else records which pass was whose.
 9. Every numeric segment in a filename/id is zero-padded to 2 digits: `L01`, `s01`, `les-01`, `L02S03` - never `L1`, `s1`, `les-1`, `L2S3`. Prevents sort/lookup breakage past 9.
 10. One mini-game per lesson (the course's look card may relax this; `plain` does), in the Challenge slot - `docs/mini-games.md`. It must clear tie level L2 (the win condition IS the concept's rule); below that, ship a question instead. No timers. A new game defaults to `DomSimulation`.
 11. A simulation belongs on essentially every slide - the platform's core differentiator, not optional (a look or audience card may relax this; `plain` does). Agents keep under-delivering here; don't. A chart or figure the learner only reads is NOT a simulation and never counts here: `figure` field or a renderer (`docs/renderers.md`, When). Static image only for content that's genuinely a picture (photo, map, original/CC diagram) - this now explicitly includes a *relationship between several real photos* with no real control to operate (a food web, a "one name hides several species" comparison): use `photoDiagram` (`docs/photo-diagrams.md`) - real photos, an engine-drawn connector layer, no custom scene - don't code a beat-driven reveal in DOM. See `docs/simulation-authoring.md`'s "The `CONTROLS: []` smell" section before writing a scene with no `CONTROLS`/`onControlChange`/live process. Justify any slide with neither in `GENERATION-LOG.md`. Social-studies subjects: see `docs/simulation-authoring.md`'s "For non-science subjects" section - a simulation is a visual aid, not only a physical-mechanism animation. Geography: a real sourced photo answers "what does this landform look like"; spend scenes on processes. India's border only ever from the Survey of India layer (`docs/simulation-authoring.md` #3.1; it is the law). A block can also swap images per beat and hand off to a simulation later (`reveal.images`/`simulationStep`) - see `docs/simulation-authoring.md` before defaulting to one simulation per slide. Pick the base class by content shape (`docs/simulation-authoring.md` #3's table) - `DomSimulation` for labelled panels/timelines/comparison layouts, not `CanvasSimulation` out of habit. A canvas scene extends `SimScene` (`simulations/base/kit/SimScene.js`, with `SimLook.js` for chips/cards/backdrop/faces) unless a base class's own features are needed - `docs/simulation-authoring.md` #4.6; use `busy()` and `this.after()` for runs and timers, `chipRow` for any row of chips, `ZONES` for layout. **Scenes come to rest by default: `static CONTINUOUS = false` is the base-class default** (the frame loop parks once nothing animates, conserving battery and CPU); declare `true` only for motion that genuinely never ends, with a one-line reason. A default scene implements `onBeatChange`, calls `this.animateFor(ms)` for pointer handlers, timers and any run over 8 s, ends every run, and avoids the base classes' reserved field names - `docs/simulation-authoring.md` #3.4.
 12. A simulation only labels (axis/part tags, short callouts) - never explains. Explanatory prose goes in the slide's `markdown`, not the scene. When a *question* needs a real worked explanation, that's `explanationSlide` (SKILL.md), not the simulation - author an explanation block with its own `markdownRef` and (optionally) `simulation`, referenced from the question, never part of the lesson's own flow.
 13. `difficulty` is `easy|medium|hard|olympiad`. A `hard`/`olympiad` question **requires** a real step-by-step `explanationSlide` - `explanation` alone fails validation (`docs/question-bank-generation.md` #4). With `Web: on` in the invocation, `olympiad` questions may use web search to calibrate against real competition problems - never to copy from (rule 4 applies to web sources too); without it, calibrate from the source and `docs/`.
-14. A `DomSimulation` scene is built from the DOM scene kit, not from scratch - `docs/dom-scene-kit.md`: `this.render({ html, css })`, `static BEAT_STEP_MAP` + `onStep()` (no hand-written beat clamp), `static FIT = true` for content-sized frames, `sim-card`/`sim-tag`/`sim-field`/... classes, `--sim-text-*`/`--sim-space-*` tokens (14px text floor). Before calling a scene done run `node tools/sim-test/check-scene.mjs <scene> --bundle <bundle>` (every gate in one command, sim-lint and sim-layout included for DOM scenes) and fix every FAIL; set `HEIGHT`/`PORTRAIT_HEIGHT` from the layout numbers. Never call `injectStyle` and then overwrite `this.root.innerHTML` by hand without `render` - and never copy another scene's card/tag CSS.
-
 15. A chapter with hard names or technical terms ships `glossary.json` (tap-to-gloss), pairs the first use of each name with its plain name, and practises names with `NameDecoderScene` - `docs/glossary.md`. Run `node tools/glossary-lint.mjs courses/<bundle>` before calling it done.
 
-16. Games over the field guide (`field-guide.json`, `simulations/base/kit/*Scene.js`) follow `docs/games.md`: one data file, thin subclasses, evidence decides and lures never do. Run `node tools/field-guide-lint.mjs courses/<bundle>` after any edit to the guide or a game scene.
-
-17. A narrated course (OUTLINE header `Narration: narrated`) follows `docs/narration.md` from Stage 1b on (sec 13: prologue, narration-ready stubs and scenes), and gets one Stage N run per lesson (`briefs/stageN-narration.md`). Run `node tools/narration-lint.mjs --bundle <bundle> <L0N>` before any audio.
-18. `guides/` is for human readers (also shown in the live app); agents do not read it.
-
-## What you don't have here
-
-No engine source, no live preview - the validator checks structure only. Question-type plugin schema checks are best-effort; full validation happens in the real engine repo's CI.
-
-=== FILE: .agents/skills/content-authoring/SKILL.md ===
+=== FILE: .agents/skills/content-authoring/SKILL.md (part) ===
 ---
 name: content-authoring
 description: Use when writing or editing any lesson, block, question, module, or question-bank JSON file in this content repo. Provides the JSON conventions, the current valid content-type list, directory layout, and the self-check step - condensed from the source engine repo's own authoring guide so this repo needs no other context to author correct content.
@@ -260,8 +248,9 @@ description: Use when writing or editing any lesson, block, question, module, or
 2. Enums over free text for any closed-set field (`difficulty`: `easy|medium|hard|olympiad`, `bloomLevel`).
 3. One concept per file - one question = one JSON file; one lesson references its blocks via `blockRef` paths, never inline.
 4. Self-describing `"type"` on every content unit - leaf block/question types are versioned (`"name@version"`, e.g. `content-block@1`); structural container types (`lesson`, `module`, `exam`, `course`) are not (`"type": "module"`, never `"module@1"`).
-5. Every learner-facing string is `{ "en": "..." }`.
+5. Every learner-facing string is `{ "en": "..." }` (except `poe-predict@1.prompt` and `poe-predict@1.options[].text`, which are bare strings).
 6. Default to a sibling `.md` file for `markdown`/`prompt` text (`markdownRef`/`promptRef`), not inline - see "Prose in a sibling .md file" below. Write the `.md` file first, then the JSON that points at it.
+7. **Chemical formulas & math in prose/questions:** Wrap every subscripted chemical formula or reaction equation in LaTeX math with upright `\mathrm{...}` and `\rightarrow` (e.g. `$\mathrm{H_2O}$`, `$\mathrm{3Fe + 4H_2O \rightarrow Fe_3O_4 + 4H_2}$`) - never write plain ASCII `H2O`, `Fe3O4`, or `->`, which print full-size digits. Note: bundle-level `misconceptions.json` strings sit outside the markdown math pipeline, so keep them plain words or Unicode subscripts (e.g. `\u2082`), not `$...$`.
 
 Before writing that `.md` file (or an inline `markdown`/`prompt` field), read `docs/voice-and-tone.md` (not validator-checked) - `examples/blocks/*.json` model it.
 
@@ -274,6 +263,8 @@ courses/<bundle-name>/
   blocks/L0N/blk-lNN-sMM.json    # one file per lesson slide/beat
   blocks/L0N/blk-lNN-sMM.md      # sibling prose file for that block - the default home for markdown/prompt
                                   #   text (markdownRef/promptRef), see "Prose in a sibling .md file" below
+  episodes/L0N/<slug>.json       # socratic-episode-graph@1 + sibling .md prompts (see docs/socratic-episode.md)
+  skills.json                    # skill-catalog@1 for socratic-episode@1 & delayed practice lifts
   questions/L0N/q-lNN-sMM.json   # question files, same per-lesson folder convention - q- prefix, not blk-
   explanations/L0N/exp-*.json    # optional worked-solution blocks for a question's explanationSlide - never
                                   #   part of the lesson's own flow, see "Question explanations" below
@@ -299,14 +290,15 @@ Numbers are always zero-padded to 2 digits: `L01`/`s01`/`les-01`, combined `L02S
 
 `module.json` needs `id`, `moduleId` (usually = `id`), `type: "module"`, `curriculumAlignment`, `pedagogicalProfile.themeTags` - see `examples/example-module.json`.
 
-**Blocks** (`registry/blocks.json` in the engine repo): `text-block@1`, `content-block@1`, `poe-predict@1`, `poe-observe-sim@1`, `poe-explain@1`, `diagram-explore@1`, `mini-game@1`
+**Blocks** (`registry/blocks.json` in the engine repo): `text-block@1`, `content-block@1`, `poe-predict@1`, `poe-observe-sim@1`, `poe-explain@1`, `diagram-explore@1`, `mini-game@1`, `socratic-episode@1`
 
 - `content-block@1`: `{ id, type, markdownRef: "blocks/L0N/blk-lNN-sMM.md" }` - default form; the older inline `{ markdown: { en: "..." } }` still works but isn't what to reach for (mutually exclusive with `markdownRef` - see "Prose in a sibling .md file" below). Optional `simulation: { src, position }` attaches a beat-synced scene (`src` bundle-relative, same convention as `image.src`; `position`: `"right"|"left"|"above"|"below"`, default `"right"`); optional `mediaStep`/`simulationStep` (0-indexed beat) delays first appearance. See `docs/simulation-authoring.md`. Optional `photoDiagram` (mutually exclusive with `image`/`simulation`) attaches a static real-photo relationship diagram instead - see `docs/photo-diagrams.md`. Optional `graph` or `diagram` (also one medium per block) attaches a static graph or geometry figure revealed beat by beat (`revealAt` per item) - see `docs/graphing-and-plotting.md` section 3, `docs/geometry-diagrams.md`.
-- `poe-predict@1`: `{ id, type, promptRef: "blocks/L0N/blk-lNN-sMM.md", options: [{id, text}], correctOptionId }` - default form; inline `prompt: "..."` is a plain string here, not `{en:...}` (the string-vs-`{en}` split is a mount-time detail, not an authoring one - its ref is still a `.md` file either way). Optional `deferVerdict: true` - see below before using.
+- `poe-predict@1`: `{ id, type, promptRef: "blocks/L0N/blk-lNN-sMM.md", options: [{id, text}], correctOptionId }` - default form; both inline `prompt: "..."` and each `options[].text: "..."` are plain strings here, not `{en:...}` (see `examples/blocks/blk-example-s02.json`). Optional `deferVerdict: true` - see below before using.
 - `poe-explain@1`: `{ id, type, promptRef: "..." }` (or inline `prompt: { en: "..." }`) - explanation card with progressive beat disclosure. Auto-recalls a preceding `deferVerdict: true` predict block.
 - `poe-observe-sim@1`: requires top-level `src` (a real simulation scene file). `promptRef`/`prompt` optional. Also implements the `deferVerdict` recall.
 - `diagram-explore@1`: requires `diagramRef` pointing at a hotspot-diagram manifest.
 - `mini-game@1`: `{ id, type, src: "simulations/L0N/<Game>.js", objective?: { en }, xp? }` - the lesson's challenge-slot game (`docs/mini-games.md`). Top-level `src` (not `simulation`), a challenge scene (`withChallenge(...)`); it mounts once with no beats and shows no prose, so the setup text goes on the slide before it. Never a `content-block@1` holding a game scene: that loses the objective, the verdict, Quill and the XP.
+- `socratic-episode@1`: `{ id, type, episodeRef: "episodes/L0N/<slug>.json", simulation: { src, position: "right" } }` - precomputed offline Socratic teaching episode (v0.3) with reason-priority routing, live `observe` experiments (`static EPISODE_STATES`), and strict mastery-gated route-first interactive coaching (`docs/socratic-episode.md`, `briefs/socratic-episode.md`, `examples/socratic-episode/`).
 
 ### Predict -> Observe -> Explain: the `deferVerdict` handoff
 
@@ -325,6 +317,10 @@ Numbers are always zero-padded to 2 digits: `L01`/`s01`/`les-01`, combined `L02S
 See `examples/example-question-mcq.json` / `example-question-numeric.json` for the two most common shapes, and `examples/example-question-match-categorize.json` for `match-categorize@1` (`stem`, `categories`, `chips`) - classification exercises. For any other type, match existing engine-repo content - ask rather than guess at an unfamiliar one's fields.
 
 The CBSE formats below (assertion-reason, the 2/3/5-mark and writing-skill uses of semantic-descriptive, cloze, error-correction) are school-board shapes; a non-school audience card may set them aside (`packs/audience/`).
+
+#### `sequence-order@1`
+
+`sequence-order@1`: ordering/chain questions - `{ id, type: "sequence-order@1", stem: {en}, items: [{id, text: {en}}], correctOrder: ["id1", "id2", ...] }`, plus optional `decoys: [{id, text: {en}}]` (extra steps that do not belong in `correctOrder`), `rateBefore`/`rateAfter`, `cardBeat`, `explanation: {en}`, `hints`. See `examples/example-question-sequence-order.json`.
 
 #### `assertion-reason@1`
 
@@ -347,60 +343,13 @@ The CBSE formats below (assertion-reason, the 2/3/5-mark and writing-skill uses 
 `fill-blank@2` adds an optional `options[]` per blank (renders as a fixed multiple-choice select instead of a free-text input) - use for a CBSE cloze passage ("choose the most appropriate option"), never `fill-blank@1`, for that shape. Matching/scoring is otherwise identical to `@1`. See `examples/example-question-fill-blank-cloze-mcq.json`.
 #### `error-correction@1`
 
-
 `error-correction@1` is the CBSE "the passage has not been edited, one error per line" editing task - `lines[]`, each `{ text, incorrectWord, correction }`; the student identifies the wrong word and supplies its fix, scored per line (half credit each for identification vs. correction). See `examples/example-question-error-correction.json`.
 #### Graphs: `plot-function@1`, `graph`
-
 
 Graphing/coordinate-plane exercises: use `plot-function@1` or the read-only `graph` companion field, not a simulation - see `docs/graphing-and-plotting.md` and `examples/example-question-plot-function.json`/`example-question-graph-field.json`. Includes a plain Coordinate Geometry question with no function at all (quadrant/reflection/midpoint/distance/collinearity) via `graph.points[].label` - see `examples/example-question-graph-labeled-points.json`. A piecewise line or a shaded area under a curve (work, displacement) is `graph` too (`functions[].points`, `fill`) - `examples/example-question-graph-area.json`.
 #### Geometry figures: `diagram`
 
-
 A geometry question with a labeled synthetic figure (a triangle, angle-chase, circle/sector, quadrilateral) uses the `diagram` companion field, not a simulation or static image - the engine draws an original SVG from plain `points`/`segments`/`circles`/`angles` JSON. See `docs/geometry-diagrams.md` and `examples/example-question-semantic-descriptive-geometry.json`. Supported on `mcq-single@2`, `numeric-value@1`, `semantic-descriptive@1`/`@2`, `statement-judgment@1`, and most other question types - mutually exclusive with `image`/`simulation`/`graph`.
-
-## Question banks (`question-bank@1`)
-
-Not a question type - an **index** of questions sourced from the chapter
-directly, never from an authored lesson. Full procedure:
-`docs/question-bank-generation.md`. Validated by `validateBankLocal()` in
-`validators/validate.mjs`, not a plugin schema.
-
-```json
-{
-  "id": "bank-<bundle>",
-  "type": "question-bank@1",
-  "subject": "biology",
-  "grade": 9,
-  "chapterId": "cells",
-  "title": { "en": "Cells - Practice Question Bank" },
-  "questions": [
-    {
-      "ref": "questions/bank/q-bank-014.json",
-      "type": "mcq-single@2",
-      "topicId": "photosynthesis-inputs",
-      "difficulty": "medium",
-      "weight": 1,
-      "estimatedTimeSec": 75
-    }
-  ],
-  "authoring": { "status": "ai-draft" }
-}
-```
-
-`grade` is optional: a school bank uses the class number, a non-school bank omits it or uses a short level (`"UG"`).
-
-`questions[].ref` points at an ordinary question file under `questions/
-bank/` (never `questions/L0N/` - a bank question isn't tied to any one
-lesson). `weight` is the question's mark value (lives on the bank entry,
-not the question file); `estimatedTimeSec` and `difficulty` live on the
-question file itself and are just denormalized here. See `examples/
-example-bank.json`.
-
-**A `hard`/`olympiad` question requires a real `explanationSlide` - a short
-`explanation` one-liner alone fails validation at those two difficulties.**
-See "Question explanations backed by real slides" below for the mechanism;
-`docs/question-bank-generation.md` states the step-by-step/simulation
-criteria in full.
 
 ## Prose in a sibling `.md` file (default - do this, not inline)
 
@@ -924,6 +873,7 @@ One medium per block: never with `image`, `simulation`, `photoDiagram`, `graph` 
 - Write content, not layout. No sizes, colours or positions.
 - Short words in titles: a title wider than its card stacks the whole flow into a column.
 - Text never shrinks below 13 px; long text makes a taller card, so keep it short.
+- No LaTeX (`$...$`): figure cards render plain text without KaTeX. Write plain words or Unicode symbols/subscripts (never `$F_2$`, `$\alpha$`, or `$v = c/n$`); `validate.mjs` fails on raw `$...$` math inside `figure` text.
 - The prose beats and the figure steps tell the same story: beat N reveals what step N adds, and the focus lights what beat N talks about. When a beat talks about an older part (a recap), set `focus` for that step.
 - Plain, in a side column: steps and panels draw as a ruled ledger, one row per item with a serif numeral; keep `title` short, put the detail in `text`, the case in `entry` / `case`.
 - Example: `examples/blocks/blk-example-figure.json`. All six layouts in the app: the engine's `tests/fixtures/courses/figure-showcase/`.
@@ -1005,6 +955,7 @@ Save path: simulations/L0N/<SceneName>.js
 Attached by: blk-l0n-s0m (<role>)[, blk-... (<role>)]
 Beats: <N> (the attaching slide's real count: tools/sim-test/scene-info.mjs)
 Base class: SimScene | DomSimulation | GeoScene | CanvasSimulation | WebGLSimulation (<one-line reason>)
+Component: <Name from your Subject Pack / briefs/stage3/INDEX.md, or none>
 Hero: <the ONE big object in the middle: what it is, what it looks like>
 Dials: <id: what the learner changes (options, or range + step + default) -> what visibly changes>; or none: <what the learner does instead (tap, drag, Run)>
 Run shows: <what moves when the learner acts, and how the run ends> | none
@@ -1035,7 +986,7 @@ Shared helper: <File>.js | none
 Rules:
 
 - An arcade practice slide (outline role `practice`): a much shorter stub. Header lines `Save path`, `Attached by: blk-l0N-aNN (arcade)`, `Beats: 1` (the slide's one line of prose), `Base class: Arcade<Sort|Route|Match|Order|Judge>Scene`, `Skin: <skin>`, `Deck: <what it drills, and which deck file/export>`, `Taught by: L02, L03 s04`, `Rounds: 12`, `Reuse: <deck or scene it extends, or none>`; then `## Play` (which items, which mix-ups and myths the deck must hold and why, the answer key or the evidence line for each, anything the boss round should feature) and the verbatim slide markdown; last line `Shared helper: <Chapter>Deck.js` (the deck file) or `none`. Archetype and skin choices: `docs/arcade-games.md`; never art or colour that gives the answer away.
-- A game (`mini-game@1`, role `game`; under plain or college an exercise, `docs/mini-games.md` "Exercise, not game", no game words in its strings): `Beats: none (mini-game@1 mounts once)`, and replace `## Per beat` with `## Play`: the objective in one line, what the learner changes, what `checkObjective()` returns (`{ value, target }` or `{ ok }`), when it is solved, and why the win condition IS the concept's rule (tie level L2, docs/mini-games.md). `Base class: DomSimulation` via `withChallenge` unless the play needs continuous motion.
+- A game (`mini-game@1`, role `game`; under plain or college an exercise, `docs/mini-games.md` "Exercise, not game", no game words in its strings): `Beats: none (mini-game@1 mounts once)`, and replace `## Per beat` with `## Play`: the objective in one line, what the learner changes, what `checkObjective()` returns (`{ value, target }` or `{ ok }`), when it is solved, and why the win condition IS the concept's rule (tie level L2, docs/mini-games.md). `Base class: SimScene` via `withChallenge` whenever the play operates a canvas/kit apparatus (optical bench, circuit, ramp, field, lab bench); use `DomSimulation` (`GameBoard`/`SortBoard`) for card, chip, table, or sorting challenges.
 - `<role>` is the slide's job for this scene: `hook`, `predict-setup` (mounts beside the question, no beats), `predict-reveal` (mounts after the answer), `explain`, `example`, `game`.
 - `Beats` and the `Per beat` bullets use the REAL count (`scene-info.mjs` prints it).
 - `Run shows`, `Per beat` and `Must get right` must not contradict each other (what moves, in what order, what is visible at which beat). Re-read the three together before saving; a stub that contradicts itself costs the Stage 3 agent 4-15% of its run.
@@ -1044,9 +995,10 @@ Rules:
   - Counts differ: `Beats: 4 (blk-a), 3 (blk-b)` and `Beat maps: 4 -> blk-a, 3 -> blk-b` (Stage 3 declares `static BEAT_MAPS = { 4: ..., 3: ... }`).
   - Counts equal: only if the slides progress beat for beat the same way, add `Same beats on all slides: yes`. Otherwise - or when some counts repeat and others differ - make one scene file per slide (thin variants, e.g. `PushStopWorkScene-save.js`, sharing a helper named on the `Shared helper:` line). Variants are the safer default.
 - `Hero:` is an object or apparatus; a person is added with the kit figure (`drawFigure`) when the pose is the point (push, pull, lift, climb), never hand-drawn. A portrait of a real person is an image.
-- Optional `Component: Timeline | FlowBoard | AllocBoard | SlotBoard | NumberLine | Chart | Geom | Chance | Venn | none` and `Data:` (the events, nodes, items or rows it needs, with sources). A named component means the scene is mostly its config.
+- `Component: <Name>` (**REQUIRED** on every non-arcade stub: pick from your Subject Pack's live domain components or `briefs/stage3/INDEX.md`, e.g. `Optics`, `Circuit`, `Field`, `WaveOptics`, `FluidThermo`, `Vector`, `Space3D`, `Mol3D`, `Solids3D`, `ChemLab`, `ChemStruct`, `EnergyDiagram`, `ParticleBox`, `ElectroCell`, `PeriodicTable`, `ChromSpec`, `CellDiv`, `Pathway`, `Biotech`, `MolBio`, `Membrane`, `Genetics`, `Bioreactor`, `CodeTrace`, `DataStruct`, `DataTable`, `Network`, `AtmoOcean`, `Topo`, `RemoteSensing`, `MappingMatrix`, `Timeline`, `FlowBoard`, `AllocBoard`, `SlotBoard`, `NumberLine`, `Chart`, `Geom`, `Chance`, `Venn`, or `none`) and optional `Data:` (the events, nodes, items or rows it needs, with sources). Tagging `Component:` tells `next.mjs` to route Stage 3 straight to that component's guide and showcase.
 - `Recipes:` (optional, one line after the beats): per beat, the motion the beat is about, in kit names from `briefs/reference/kit-parts.md`, e.g. `Recipes: b0 lagged fly-in (flyMany); b1 countUp ring counts; b3 transformTerms "6 + 4" -> "10 - 8"`. Write it for a beat whose idea is "this becomes that", "these fly in", "look here" or "a count grows"; omit it otherwise. Stage 3 builds those beats with the named recipe; check-scene warns (never fails) if the scene does not use a name listed.
 - A beat where the learner must act (the slide says "try", "run", "turn") says what to do and that nothing happens until they do.
+- No pixel-identical "ask-hold" beats: if a slide ends with an Ask beat that keeps the same apparatus, specify a small visible visual cue on that beat (e.g., highlight/pulse the ray, point, or region the question asks about, or show a subtle callout ring) so the frame differs from the previous beat and passes `slide-shots.mjs`.
 - The scene delivers its outline slide's `Shows:` line (`docs/pedagogy.md` "Earn every scene"). Under plain or college a stub whose only move is tap-to-open and whose `Run shows` is none is decoration: lesson-check WARNs.
 - `Dials:` names how each control looks and its picked state (a column head is a button with a pressed state; a word is a chip), not just the gesture (`docs/numericals.md` 4).
 - `Dials: none` is fine only with an answer to "what does the learner do here?" A scene where nothing can be touched and nothing runs is a slideshow: make it an image or `reveal.images` instead (docs/simulation-authoring.md, "The CONTROLS: [] smell"). In a DOM or SVG scene the dials are built into the scene, not the host strip (docs/dom-scene-kit.md "Controls live in the scene").
@@ -1062,6 +1014,8 @@ Rules:
 Decide from the content's shape, and write one reason on the `Base class:` line. Stage 3 picks its guide from this line.
 
 Nothing operated and nothing moves (a plot, an area under a curve, a fixed labelled figure, even revealed per beat): no scene and no stub; put `graph` or `diagram` on the slide or question (docs/graphing-and-plotting.md).
+
+No click-to-fill spreadsheet grids: never specify a blank `DomSimulation` table (`N*M >= 16` cells or `>= 10` chip controls over an empty grid) for the learner to populate cell-by-cell. Specify a live physical apparatus (`SimScene` or focal `<svg>`) plus a compact summary (`<= 3` rows at rest); `DomSimulation` is only for boards with a focal `<svg>`/`<canvas>` visual unless explicitly justified for a pure-text language/code board.
 
 | The scene is | Base class | Component |
 |---|---|---|
@@ -1081,7 +1035,8 @@ Nothing operated and nothing moves (a plot, an area under a curve, a fixed label
 | the earth in 3D (cutaway, valleys) | `GeoScene` | none |
 | a map or a cross-section | `SimScene` | none (a `Projection:` line) |
 | a practice game of fast rounds | `Arcade*Scene` (Sort, Route, Match, Order or Judge) | none |
-| a challenge game (`mini-game@1`) | `DomSimulation` with `withChallenge` | none |
+| a challenge game (`mini-game@1`) on cards/chips/tables | `DomSimulation` with `withChallenge` | none |
+| a challenge game (`mini-game@1`) operating a canvas/kit apparatus (optics, circuit, ramp, field, lab) | `SimScene` with `withChallenge` | matching `Component:` |
 
 If two rows fit, take the one whose Component names the learner's actual action. A person or an animal in the scene is added by Stage 3 with the kit figure; say so under `Hero:`, not in the base class.
 
@@ -1113,17 +1068,17 @@ Self-check: counts ok (3 beats = 3 Per beat entries; 4 ledger rows; 2 bills); ar
 (omitted in this example)
 
 === BUNDLE INFO ===
-bundle stage2, sha256 d84fa5b4739e712c. GENERATED by tools/staged-generation/build-bundles.mjs from:
+bundle stage2, sha256 cea4c9d5b25cf058. GENERATED by tools/staged-generation/build-bundles.mjs from:
 - START-HERE.md (12805 chars)
-- briefs/stage2-lesson.md (15058 chars)
-- AGENTS.md (16076 chars)
-- .agents/skills/content-authoring/SKILL.md (30221 chars)
+- briefs/stage2-lesson.md (20228 chars)
+- AGENTS.md (part: -"Before you write anything" -"Big jobs" -"What you don" -"Hard rules" items 0,6,8,14,16,17,18) (7002 chars)
+- .agents/skills/content-authoring/SKILL.md (part: -"Question banks (`question-bank@1`)") (30250 chars)
 - docs/voice-and-tone.md (10244 chars)
 - docs/pedagogy.md (7002 chars)
 - docs/generation-playbook.md :: "3. Write the block" "4. Write the question" "5. Write the lesson" (2844 chars)
 - docs/simulation-authoring.md :: "Static images per beat" "smell" "4. Attaching" (7242 chars)
-- docs/figures.md (5889 chars)
+- docs/figures.md (6113 chars)
 - docs/numericals.md (5995 chars)
-- briefs/reference/stub-format.md (10520 chars)
+- briefs/reference/stub-format.md (12280 chars)
 - briefs/showcase/EXAMPLE-stub.md (3245 chars)
 Do not edit: change the sources and rebuild. Everything above is the full text of those sources ("part": the sections and items listed here are cut, as your stage does not need them; a step that names one says how to fetch it); do not open them again.

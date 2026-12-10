@@ -1,0 +1,14 @@
+{
+  "id": "blk-l01-s01-socratic",
+  "type": "socratic-episode@1",
+  "episodeRef": "episodes/L01/sugar-in-water.json",
+  "simulation": {
+    "src": "simulations/L01/ShowcaseSimScene.js",
+    "position": "right"
+  },
+  "authoring": {
+    "status": "ai-draft",
+    "flags": [],
+    "reviewedAt": null
+  }
+}

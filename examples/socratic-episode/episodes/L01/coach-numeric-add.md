@@ -1,0 +1,1 @@
+Remember what the scale showed: dissolving never destroys mass. Add the mass of the water (**200 g**) and the mass of the salt (**50 g**) to get **250 g** (which is **0.25 kg**). Try entering the total mass again.

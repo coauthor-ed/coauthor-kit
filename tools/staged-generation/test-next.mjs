@@ -413,6 +413,39 @@ try {
       fs.rmSync(steer, { recursive: true });
       o = n3('--bank');
       t('v2: no steer folder and no flags - B1 prompt is plain', /Stage: B1/.test(o.stdout) && !/Interactive|waiting/.test(o.stdout), o.stdout);
+
+      // --lessons scoping across stages (orchestrate + next in default breadth order)
+      // Remove L02 lesson file so L01 is at Stage 3 while L02 is still at Stage 2.
+      fs.rmSync(path.join(B3, 'lessons', 'les-02.json'));
+      o = spawnSync(process.execPath, [path.join(HERE, 'orchestrate.mjs'), '--harness', 'opencode', '--bundle', 'b3', '--repo', r3, '--lessons', 'L01', '--no-bundled-docs'], { encoding: 'utf8' });
+      t('--lessons L01 advances L01 to Stage 3 in default breadth order (no state-not-settled)', /^ORCH-STATUS: CONTINUE\b/.test(o.stdout) && /L01\/Beta\.stub\.md/.test(o.stdout) && !/L02/.test(o.stdout), (o.stdout + o.stderr).slice(0, 400));
+      o = n3('--lessons', 'L01');
+      t('next.mjs --lessons L01 offers L01 Stage 3 even while L02 needs Stage 2', /L01\/Beta\.stub\.md/.test(o.stdout) && !/Target: L02/.test(o.stdout), o.stdout);
+      o = spawnSync(process.execPath, [path.join(HERE, 'orchestrate.mjs'), '--harness', 'opencode', '--bundle', 'b3', '--repo', r3, '--lessons', 'L02', '--no-bundled-docs'], { encoding: 'utf8' });
+      t('--lessons L02 offers L02 Stage 2 even while L01 has Stage 3 pending', /^ORCH-STATUS: CONTINUE\b/.test(o.stdout) && /Target: L02\./.test(o.stdout) && !/L01/.test(o.stdout), (o.stdout + o.stderr).slice(0, 400));
+      // Mark L01's remaining scene done while L02 is still missing: --lessons L01 must finish cleanly without offering Stage 4.
+      fs.writeFileSync(path.join(B3, 'simulations', 'L01', 'Beta.js'), '// ok\n');
+      fs.writeFileSync(path.join(B3, 'simulations', 'L01', 'Beta.design.md'), '# d\nStatus: done\n');
+      o = spawnSync(process.execPath, [path.join(HERE, 'orchestrate.mjs'), '--harness', 'opencode', '--bundle', 'b3', '--repo', r3, '--lessons', 'L01', '--no-bundled-docs'], { encoding: 'utf8' });
+      t('--lessons L01 reports COMPLETE (not Stage 4 or STOPPED) when L01 is done and L02 remains', /^ORCH-STATUS: COMPLETE\b/.test(o.stdout) && /selected lessons \(L01\) done/.test(o.stdout) && !/Stage: 4/.test(o.stdout), (o.stdout + o.stderr).slice(0, 400));
+      o = spawnSync(process.execPath, [path.join(HERE, 'orchestrate.mjs'), '--harness', 'opencode', '--bundle', 'b3', '--repo', r3, '--lessons', 'L99', '--no-bundled-docs'], { encoding: 'utf8' });
+      t('--lessons with unknown lesson reports clear error', /^ORCH-STATUS: STOPPED\b/.test(o.stdout) && /matched none of the lessons/.test(o.stdout), (o.stdout + o.stderr).slice(0, 400));
+
+      // Non-existing bundle must fail fast in both next.mjs and orchestrate.mjs without creating build/scratch/<missing>
+      o = spawnSync(process.execPath, [path.join(HERE, 'next.mjs'), '--bundle', 'does-not-exist', '--repo', r3, '--no-bundled-docs'], { encoding: 'utf8' });
+      t('next.mjs fails fast on non-existing bundle', o.status !== 0 && /courses\/does-not-exist\/ does not exist/.test(o.stderr) && /available bundles: b3/.test(o.stderr) && !/Stage: 1a/.test(o.stdout), (o.stdout + o.stderr).slice(0, 400));
+      o = spawnSync(process.execPath, [path.join(HERE, 'next.mjs'), '--bank', '--bundle', 'does-not-exist', '--repo', r3, '--no-bundled-docs'], { encoding: 'utf8' });
+      t('next.mjs --bank fails fast on non-existing bundle', o.status !== 0 && /courses\/does-not-exist\/ does not exist/.test(o.stderr) && !/Stage: B1/.test(o.stdout), (o.stdout + o.stderr).slice(0, 400));
+      o = spawnSync(process.execPath, [path.join(HERE, 'orchestrate.mjs'), '--harness', 'opencode', '--bundle', 'does-not-exist', '--repo', r3, '--no-bundled-docs'], { encoding: 'utf8' });
+      t('orchestrate.mjs dispatch fails fast with ORCH-STATUS: STOPPED on non-existing bundle', o.status !== 0 && /^ORCH-STATUS: STOPPED\b/.test(o.stdout) && /courses\/does-not-exist\/ does not exist/.test(o.stdout) && !fs.existsSync(path.join(r3, 'build', 'scratch', 'does-not-exist')), (o.stdout + o.stderr).slice(0, 400));
+      o = spawnSync(process.execPath, [path.join(HERE, 'orchestrate.mjs'), '--status', '--bundle', 'does-not-exist', '--repo', r3], { encoding: 'utf8' });
+      t('orchestrate.mjs --status fails fast on non-existing bundle', o.status !== 0 && /courses\/does-not-exist\/ does not exist/.test(o.stderr) && !fs.existsSync(path.join(r3, 'build', 'scratch', 'does-not-exist')), (o.stdout + o.stderr).slice(0, 400));
+
+      // Component: Space3D / Mol3D / Solids3D routes to geo (WebGL) family + Guide: briefs/stage3/3d.md even when stub says Base class: SimScene
+      const famMod = await import('./lib/families.mjs');
+      const stub3d = '# SkewSDScene - simulation stub\nBase class: SimScene\nComponent: Space3D\n';
+      t('Space3D stub routes to geo family', famMod.familyForStubText(stub3d) === 'geo', famMod.familyForStubText(stub3d));
+      t('Space3D stub injects Guide: briefs/stage3/3d.md', famMod.componentGuideForStub(path.resolve(HERE, '..', '..'), stub3d) === 'briefs/stage3/3d.md', String(famMod.componentGuideForStub(path.resolve(HERE, '..', '..'), stub3d)));
     } finally {
       fs.rmSync(r3, { recursive: true, force: true });
     }

@@ -385,6 +385,18 @@
    "topic": "mensuration",
    "en": "Used the distance round a circle, 2 pi r, as its area",
    "example": "lawn = 384 - 44"
+  },
+  {
+   "id": "unequal-as-equal",
+   "topic": "probability",
+   "en": "Treated outcomes as equally likely when they do not have the same chance",
+   "example": "11 sums from 2 to 12 -> P(sum 7) = 1/11"
+  },
+  {
+   "id": "pair-order-merged",
+   "topic": "probability",
+   "en": "Counted swapped pairs like (1, 6) and (6, 1) as one outcome instead of two",
+   "example": "two dice -> 21 outcomes instead of 36"
   }
  ]
 }

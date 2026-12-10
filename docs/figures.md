@@ -51,6 +51,7 @@ One medium per block: never with `image`, `simulation`, `photoDiagram`, `graph` 
 - Write content, not layout. No sizes, colours or positions.
 - Short words in titles: a title wider than its card stacks the whole flow into a column.
 - Text never shrinks below 13 px; long text makes a taller card, so keep it short.
+- No LaTeX (`$...$`): figure cards render plain text without KaTeX. Write plain words or Unicode symbols/subscripts (never `$F_2$`, `$\alpha$`, or `$v = c/n$`); `validate.mjs` fails on raw `$...$` math inside `figure` text.
 - The prose beats and the figure steps tell the same story: beat N reveals what step N adds, and the focus lights what beat N talks about. When a beat talks about an older part (a recap), set `focus` for that step.
 - Plain, in a side column: steps and panels draw as a ruled ledger, one row per item with a serif numeral; keep `title` short, put the detail in `text`, the case in `entry` / `case`.
 - Example: `examples/blocks/blk-example-figure.json`. All six layouts in the app: the engine's `tests/fixtures/courses/figure-showcase/`.

@@ -44,9 +44,11 @@ const beats0 = (/(\d+) beat/i.exec(info) || /beats?:?\s*(\d+)/i.exec(info) || []
 const stubP = js.replace(/\.js$/, '.stub.md');
 const stubBeats = fs.existsSync(stubP) ? (/^Beats:\s*(\d+)/mi.exec(fs.readFileSync(stubP, 'utf8')) || [])[1] : null;
 const base = ((/^Base class:\s*(.+)$/m.exec(design) || [])[1] || '?').replace(/`/g, '').replace(/\s+[-(:].*$/, '').trim();
-const looked = ((design.split(/^## Look log.*$/m)[1] || '').split(/^## /m)[0] || '').split('\n').filter((l) => l.trim()).length > 0;
-// A Look log line that leaves something needing eyes ("left - <item>") is not done.
-const leftOpen = /\bleft\s*-\s*(?!none\b|nothing\b|-|\s*$)\S/i.test((design.split(/^## Look log.*$/m)[1] || '').split(/^## /m)[0] || '');
+const lookLines = ((design.split(/^## Look log.*$/m)[1] || '').split(/^## /m)[0] || '').split('\n').map((l) => l.trim()).filter(Boolean);
+const looked = lookLines.length > 0;
+// A Look log line that leaves something needing eyes ("left - <item>") is not done (check the latest pass only).
+const lastLook = lookLines[lookLines.length - 1] || '';
+const leftOpen = /\bleft\s*-\s*(?!none\b|nothing\b|-|\s*$)\S/i.test(lastLook);
 let status = A.val('status') || (looked && !leftOpen ? 'done' : 'look-pending');
 // Look cap (lib/lookCap.mjs): a 3-look pass that changed nothing, or a 3rd pass, closes done; no further pass is scheduled.
 const cap = A.has('look') && status === 'look-pending' ? lookCap(design) : null;

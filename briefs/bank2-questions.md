@@ -6,7 +6,7 @@ Target: the question ids in the invocation's `Target:` (one batch from BANK-PLAN
 
 1. `AGENTS.md`, `docs/question-bank-generation.md`, `docs/voice-and-tone.md`, `docs/pedagogy.md` and `docs/copyright-and-sourcing.md`, in full; `.agents/skills/content-authoring/SKILL.md` sections Core conventions, Valid content types, Question banks, Prose in a sibling, Question explanations, Self-check. School audience: also `docs/descriptive-questions-and-cbse-marks.md` in full. Other audiences: only its rubric-mechanics sections (the bundle carries them; the audience card item on descriptive questions replaces its CBSE mark bands).
 2. Not `docs/simulation-authoring.md` (SKILL.md's "Question explanations backed by real slides" covers explanation slides), unless one worked solution truly needs a new scene.
-3. BANK-PLAN.md's header and scope, `## Bank notes`, `## Source notes` (take formulas from there, never from broken source text) and `## Writer targets` (your ids' key spread, the fresh numbers); for a `comprehension-set@1` in your batch, its `## Comprehension sets` entry (the committed sub-item types and weights are binding).
+3. BANK-PLAN.md's header and scope, `## Bank notes` (if present), `## Source notes` (take formulas from there, never from broken source text) and `## Writer targets` (your ids' key spread, the fresh numbers); for a `comprehension-set@1` in your batch, its `## Comprehension sets` entry (the committed sub-item types and weights are binding).
 4. Only the FIGURES.md entries your topics use: `node tools/doc-section.mjs courses/<Bundle>/FIGURES.md "<label>"`.
 
 ## Write-scope

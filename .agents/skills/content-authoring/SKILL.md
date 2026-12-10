@@ -11,8 +11,9 @@ description: Use when writing or editing any lesson, block, question, module, or
 2. Enums over free text for any closed-set field (`difficulty`: `easy|medium|hard|olympiad`, `bloomLevel`).
 3. One concept per file - one question = one JSON file; one lesson references its blocks via `blockRef` paths, never inline.
 4. Self-describing `"type"` on every content unit - leaf block/question types are versioned (`"name@version"`, e.g. `content-block@1`); structural container types (`lesson`, `module`, `exam`, `course`) are not (`"type": "module"`, never `"module@1"`).
-5. Every learner-facing string is `{ "en": "..." }`.
+5. Every learner-facing string is `{ "en": "..." }` (except `poe-predict@1.prompt` and `poe-predict@1.options[].text`, which are bare strings).
 6. Default to a sibling `.md` file for `markdown`/`prompt` text (`markdownRef`/`promptRef`), not inline - see "Prose in a sibling .md file" below. Write the `.md` file first, then the JSON that points at it.
+7. **Chemical formulas & math in prose/questions:** Wrap every subscripted chemical formula or reaction equation in LaTeX math with upright `\mathrm{...}` and `\rightarrow` (e.g. `$\mathrm{H_2O}$`, `$\mathrm{3Fe + 4H_2O \rightarrow Fe_3O_4 + 4H_2}$`) - never write plain ASCII `H2O`, `Fe3O4`, or `->`, which print full-size digits. Note: bundle-level `misconceptions.json` strings sit outside the markdown math pipeline, so keep them plain words or Unicode subscripts (e.g. `\u2082`), not `$...$`.
 
 Before writing that `.md` file (or an inline `markdown`/`prompt` field), read `docs/voice-and-tone.md` (not validator-checked) - `examples/blocks/*.json` model it.
 
@@ -25,6 +26,8 @@ courses/<bundle-name>/
   blocks/L0N/blk-lNN-sMM.json    # one file per lesson slide/beat
   blocks/L0N/blk-lNN-sMM.md      # sibling prose file for that block - the default home for markdown/prompt
                                   #   text (markdownRef/promptRef), see "Prose in a sibling .md file" below
+  episodes/L0N/<slug>.json       # socratic-episode-graph@1 + sibling .md prompts (see docs/socratic-episode.md)
+  skills.json                    # skill-catalog@1 for socratic-episode@1 & delayed practice lifts
   questions/L0N/q-lNN-sMM.json   # question files, same per-lesson folder convention - q- prefix, not blk-
   explanations/L0N/exp-*.json    # optional worked-solution blocks for a question's explanationSlide - never
                                   #   part of the lesson's own flow, see "Question explanations" below
@@ -50,14 +53,15 @@ Numbers are always zero-padded to 2 digits: `L01`/`s01`/`les-01`, combined `L02S
 
 `module.json` needs `id`, `moduleId` (usually = `id`), `type: "module"`, `curriculumAlignment`, `pedagogicalProfile.themeTags` - see `examples/example-module.json`.
 
-**Blocks** (`registry/blocks.json` in the engine repo): `text-block@1`, `content-block@1`, `poe-predict@1`, `poe-observe-sim@1`, `poe-explain@1`, `diagram-explore@1`, `mini-game@1`
+**Blocks** (`registry/blocks.json` in the engine repo): `text-block@1`, `content-block@1`, `poe-predict@1`, `poe-observe-sim@1`, `poe-explain@1`, `diagram-explore@1`, `mini-game@1`, `socratic-episode@1`
 
 - `content-block@1`: `{ id, type, markdownRef: "blocks/L0N/blk-lNN-sMM.md" }` - default form; the older inline `{ markdown: { en: "..." } }` still works but isn't what to reach for (mutually exclusive with `markdownRef` - see "Prose in a sibling .md file" below). Optional `simulation: { src, position }` attaches a beat-synced scene (`src` bundle-relative, same convention as `image.src`; `position`: `"right"|"left"|"above"|"below"`, default `"right"`); optional `mediaStep`/`simulationStep` (0-indexed beat) delays first appearance. See `docs/simulation-authoring.md`. Optional `photoDiagram` (mutually exclusive with `image`/`simulation`) attaches a static real-photo relationship diagram instead - see `docs/photo-diagrams.md`. Optional `graph` or `diagram` (also one medium per block) attaches a static graph or geometry figure revealed beat by beat (`revealAt` per item) - see `docs/graphing-and-plotting.md` section 3, `docs/geometry-diagrams.md`.
-- `poe-predict@1`: `{ id, type, promptRef: "blocks/L0N/blk-lNN-sMM.md", options: [{id, text}], correctOptionId }` - default form; inline `prompt: "..."` is a plain string here, not `{en:...}` (the string-vs-`{en}` split is a mount-time detail, not an authoring one - its ref is still a `.md` file either way). Optional `deferVerdict: true` - see below before using.
+- `poe-predict@1`: `{ id, type, promptRef: "blocks/L0N/blk-lNN-sMM.md", options: [{id, text}], correctOptionId }` - default form; both inline `prompt: "..."` and each `options[].text: "..."` are plain strings here, not `{en:...}` (see `examples/blocks/blk-example-s02.json`). Optional `deferVerdict: true` - see below before using.
 - `poe-explain@1`: `{ id, type, promptRef: "..." }` (or inline `prompt: { en: "..." }`) - explanation card with progressive beat disclosure. Auto-recalls a preceding `deferVerdict: true` predict block.
 - `poe-observe-sim@1`: requires top-level `src` (a real simulation scene file). `promptRef`/`prompt` optional. Also implements the `deferVerdict` recall.
 - `diagram-explore@1`: requires `diagramRef` pointing at a hotspot-diagram manifest.
 - `mini-game@1`: `{ id, type, src: "simulations/L0N/<Game>.js", objective?: { en }, xp? }` - the lesson's challenge-slot game (`docs/mini-games.md`). Top-level `src` (not `simulation`), a challenge scene (`withChallenge(...)`); it mounts once with no beats and shows no prose, so the setup text goes on the slide before it. Never a `content-block@1` holding a game scene: that loses the objective, the verdict, Quill and the XP.
+- `socratic-episode@1`: `{ id, type, episodeRef: "episodes/L0N/<slug>.json", simulation: { src, position: "right" } }` - precomputed offline Socratic teaching episode (v0.3) with reason-priority routing, live `observe` experiments (`static EPISODE_STATES`), and strict mastery-gated route-first interactive coaching (`docs/socratic-episode.md`, `briefs/socratic-episode.md`, `examples/socratic-episode/`).
 
 ### Predict -> Observe -> Explain: the `deferVerdict` handoff
 
@@ -76,6 +80,10 @@ Numbers are always zero-padded to 2 digits: `L01`/`s01`/`les-01`, combined `L02S
 See `examples/example-question-mcq.json` / `example-question-numeric.json` for the two most common shapes, and `examples/example-question-match-categorize.json` for `match-categorize@1` (`stem`, `categories`, `chips`) - classification exercises. For any other type, match existing engine-repo content - ask rather than guess at an unfamiliar one's fields.
 
 The CBSE formats below (assertion-reason, the 2/3/5-mark and writing-skill uses of semantic-descriptive, cloze, error-correction) are school-board shapes; a non-school audience card may set them aside (`packs/audience/`).
+
+#### `sequence-order@1`
+
+`sequence-order@1`: ordering/chain questions - `{ id, type: "sequence-order@1", stem: {en}, items: [{id, text: {en}}], correctOrder: ["id1", "id2", ...] }`, plus optional `decoys: [{id, text: {en}}]` (extra steps that do not belong in `correctOrder`), `rateBefore`/`rateAfter`, `cardBeat`, `explanation: {en}`, `hints`. See `examples/example-question-sequence-order.json`.
 
 #### `assertion-reason@1`
 

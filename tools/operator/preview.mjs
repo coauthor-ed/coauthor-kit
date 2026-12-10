@@ -4,7 +4,7 @@
 //   node tools/operator/preview.mjs [--port 9050] [--lan] [--serve-engine <dir>] [--engine <url>] [--engine-dir <dir>] [--no-discovery] [--advertise-host <ip>]
 // Serves courses/<bundle>/** (never source/, _work/, PDFs) with CORS and Cache-Control: no-store; manifest.json and
 // /bundle-manifest.json are generated on the fly. Finds the engine by discovery or --engine, else starts its tools/serve-local.py
-// (needs the engine checkout: --engine-dir or $COAUTHOR_ENGINE_DIR; ./coauthor and ../coauthor are tried). Run it on the HOST,
+// (needs the engine checkout: --engine-dir or $COAUTHOR_ENGINE; ./coauthor and ../coauthor are tried). Run it on the HOST,
 // not in a container (multicast does not cross a Docker bridge). Binds 127.0.0.1 unless --lan (needed for phones and other PCs).
 // Writes (approve, unapprove, notes) need the pairing code printed here, typed once per kit in the review bar or dashboard.
 // --serve-engine <engine checkout>: serves it read-only under /engine/ on this same port (one origin, for browser workspaces such as Codespaces);
@@ -49,7 +49,9 @@ const freePort = (start) => new Promise((resolve) => { const t = (p) => { const 
 const isUp = (url) => fetch(url, { signal: AbortSignal.timeout(1200) }).then((r) => r.ok || r.status < 500).catch(() => false);
 
 let kitUrl = '', engineUrl = A.val('engine') || null, engineProc = null;
-const advertise = A.val('advertise-host') || (A.has('lan') ? lanAddress() : '127.0.0.1');
+const inContainer = fs.existsSync('/.dockerenv') || fs.existsSync('/run/.containerenv');
+const advertise = A.val('advertise-host') || (A.has('lan') ? (inContainer ? 'localhost' : lanAddress()) : '127.0.0.1');
+const isLoopback = /^(localhost|127\.0\.0\.1|::1)$/i.test(advertise);
 const SERVE_ENGINE = A.val('serve-engine') ? path.resolve(A.val('serve-engine')) : null;
 if (SERVE_ENGINE && !fs.existsSync(path.join(SERVE_ENGINE, 'index.html'))) { console.error(`--serve-engine: no index.html in ${SERVE_ENGINE}`); process.exit(1); }
 // Per-request base (only with --serve-engine): the URL the browser used to reach us, e.g. https://<codespace>-9050.app.github.dev
@@ -299,7 +301,7 @@ async function findEngine() {
   if (disc) { for (let i = 0; i < 6 && !engineUrl; i++) { const e = disc.peers().find((x) => x.role === 'engine'); if (e) { engineUrl = e.url; break; } await new Promise((r) => setTimeout(r, 300)); } }
   if (engineUrl) return engineUrl;
   if (await isUp('http://127.0.0.1:9040/')) return (engineUrl = `http://${advertise}:9040`);
-  const cands = [A.val('engine-dir'), process.env.COAUTHOR_ENGINE_DIR, path.join(root, 'coauthor'), path.join(root, '..', 'coauthor'), path.join(root, '..', '..', 'coauthor'), path.join(root, '..')].filter(Boolean).map((d) => path.resolve(d));
+  const cands = [A.val('engine-dir'), process.env.COAUTHOR_ENGINE, path.join(root, 'coauthor'), path.join(root, '..', 'coauthor'), path.join(root, '..', '..', 'coauthor'), path.join(root, '..')].filter(Boolean).map((d) => path.resolve(d));
   const dir = cands.find((d) => fs.existsSync(path.join(d, 'tools', 'serve-local.py')));
   if (!dir) return null;
   engineProc = spawn('python3', [path.join(dir, 'tools', 'serve-local.py'), '--host', A.has('lan') ? '0.0.0.0' : '127.0.0.1', '--port', '9040', '--allow-http-sources'], { cwd: dir, stdio: 'ignore' });
@@ -311,7 +313,7 @@ if (SERVE_ENGINE) engineUrl = `${kitUrl}/engine`; else await findEngine();
 const bs = bundlesIn(root);
 console.log(`kit server   ${kitUrl}${A.has('lan') ? '' : '   (this computer only; add --lan for phones and other PCs)'}\nengine       ${engineUrl || 'NOT FOUND: pass --engine <url> or --engine-dir <coauthor checkout>, or start tools/serve-local.py with --allow-http-sources'}\npairing code ${code}   (type it once in the review bar or dashboard to approve and take notes)\ndashboard    ${kitUrl}/dashboard.html`);
 for (const b of bs) { const name = path.basename(b); const lf = lessonFiles(b).sort()[0]; const l = lf && deepLink(b, path.relative(b, lf), 0); if (l) console.log(`  ${name}: ${l}`); }
-if (A.has('lan')) { try { const qr = createRequire(import.meta.url)('./vendor/qrcode-terminal/lib/main.js'); qr.generate(`${kitUrl}/dashboard.html`, { small: true }, (s) => console.log(s)); } catch { /* no qr */ } }
+if (A.has('lan') && !isLoopback) { try { const qr = createRequire(import.meta.url)('./vendor/qrcode-terminal/lib/main.js'); qr.generate(`${kitUrl}/dashboard.html`, { small: true }, (s) => console.log(s)); } catch { /* no qr */ } }
 const quit = () => { disc?.stop(); engineProc?.kill(); setTimeout(() => process.exit(0), 150); };
 process.on('SIGINT', quit); process.on('SIGTERM', quit);
 void resolveScope;

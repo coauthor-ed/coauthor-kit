@@ -1,0 +1,1 @@
+Nice work testing the bench evidence: even when dissolved sugar cannot be seen, its particles sit between the water particles, so total mass stays **water + solute** and boiling brings the sugar back.

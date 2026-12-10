@@ -28,7 +28,7 @@ export function parseFigures(text) {
     if (cur) cur.body.push({ text: line, line: i + 1 });
   });
   for (const e of entries) {
-    const m = e.heading.match(/^(.+?)\s*\((?:p\.|[Ss]ection|[Ss]lide)\s*(\d[\w.]*)[^)]*\)\s*(?:-\s*(.*))?$/);
+    const m = e.heading.match(/^(.+?)\s*\((?:pp?\.|[Ss]ection|[Ss]lide)\s*(\d[\w.]*)[^)]*\)\s*(?:-\s*(.*))?$/);
     e.label = (m ? m[1] : e.heading.split(' - ')[0]).trim();
     e.page = m ? m[2] : null;
     e.desc = m ? m[3] : null;

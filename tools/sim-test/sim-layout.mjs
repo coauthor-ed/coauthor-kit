@@ -358,7 +358,7 @@ for (const file of toRun) {
         if (k === 0 && m.ownChars === 0) found.push(['ERROR', 'unstyled', 'no scene CSS is mounted (SIM_UI_CSS inside your render css? drop it: DomSimulation injects it)']);
         if (m.natural > m.declared + 8 && !m.clip) found.push(['WARN', 'tight', `beat ${k}: content ${Math.round(m.natural)}px > declared ${Math.round(m.declared)}px (eats the bottom padding)`]);
         if (m.boxOver) found.push(['ERROR', 'box-overflow', `beat ${k}: content of .${m.boxOver.cls} is ${m.boxOver.over}px wider than its box`]);
-        if (m.clip) found.push(['ERROR', 'clipped', `beat ${k}: .${m.clip.cls}${m.clip.txt ? ` "${m.clip.txt}"` : ''} leaves the frame by ${m.clip.out}px (content ${Math.round(m.natural)}px, frame ${Math.round(m.declared)}px)${m.natural > m.declared + 8 ? `; set static ${portrait ? 'PORTRAIT_HEIGHT' : 'HEIGHT'} to about ${Math.round(m.natural + 12)}` : ''}`]);
+        if (m.clip) { const need = Math.max(m.natural, m.worst || 0); found.push(['ERROR', 'clipped', `beat ${k}: .${m.clip.cls}${m.clip.txt ? ` "${m.clip.txt}"` : ''} leaves the frame by ${m.clip.out}px (content ${Math.round(m.natural)}px, frame ${Math.round(m.declared)}px)${need > m.declared + 8 ? `; set static ${portrait ? 'PORTRAIT_HEIGHT' : 'HEIGHT'} to about ${Math.round(need + 12)}` : ''}`]); }
         if (m.overflowW > 4) found.push(['WARN', 'h-overflow', `beat ${k}: content reaches ${Math.round(m.overflowW)}px into the right padding (an element wider than its column)`]);
         if (m.minFont && (m.minFont < 14 || m.minFont * m.scale < 11)) found.push(['WARN', 'small-text', `beat ${k}: ${m.minFont}px (${Math.round(m.minFont * m.scale * 10) / 10}px on screen) in .${m.minCls}`]);
       }

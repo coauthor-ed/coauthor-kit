@@ -68,6 +68,20 @@ if (files.length) {
       warn++; const id = idOf(cur || ''); if (id) bad.add(id); out.push(`WARN validate ${path.basename(cur || '')}: ${w[1]}`);
     }
   }
+  if (v.status !== 0 && fail === 0) {
+    let parseFails = 0;
+    for (const f of files) {
+      try { JSON.parse(fs.readFileSync(f, 'utf8')); } catch (err) {
+        parseFails++; fail++;
+        const id = idOf(f); if (id) bad.add(id);
+        out.push(`FAIL validate ${rel(f)}: invalid JSON (${err.message})`);
+      }
+    }
+    if (!parseFails) {
+      fail++;
+      out.push(`FAIL validate crashed (exit ${v.status}): ${text.trim().split('\n').slice(-2).join(' ')}`);
+    }
+  }
   // P-084: a batch with math-workspace items needs the engine math core; its rules (model-not-full, mistakes) are FAIL rules
   const hasMw = qfiles.some((f) => { try { return JSON.stringify(JSON.parse(fs.readFileSync(f, 'utf8'))).includes('math-workspace'); } catch { return false; } });
   for (const n of notes) {

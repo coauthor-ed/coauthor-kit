@@ -1,0 +1,1 @@
+Many people think disappearing from sight means disappearing from the beaker. If the sugar truly vanished, the scale would drop from 220 g back toward 200 g. Let us stir it in and check the digital readout right now.

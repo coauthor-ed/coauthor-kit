@@ -125,6 +125,11 @@ export class SpotGame extends GameBoard {
 - Round state lives in the scene: `this._round`, `this._won = []`. Do not use reserved names (`_running`, `_hasStarted`, `_rafId` ...).
 - `resetChallenge()` clears `solved` only; also reset your own round state there.
 
+### Single-screen round discipline
+
+- Show 1 active puzzle or round per screen with progress pips (`HEIGHT <= 540` landscape, `PORTRAIT_HEIGHT <= 660` portrait); never stack all rounds in a multi-screen form wall.
+- Shuffle option order deterministically across rounds (never hardcode index 0 as correct), and set `static SELF_CHECKING = true` (or `check: false` on `GameBoard`) whenever the scene renders its own Check button so the host does not show a duplicate button.
+
 Canonical 40-line canvas game (rounds, final-only verdict):
 
 ```js

@@ -103,18 +103,49 @@ if (!fs.existsSync(SOURCE_DIR) || !isBundleRoot(SOURCE_DIR)) {
 
 // ---- filesystem walk ----
 
-const SKIP_BASENAMES = new Set(['manifest.json', '_headers']); // regenerated, never merged
-function isSkippable(basename) {
-  return basename.startsWith('.') || basename.endsWith('.swp') || basename.endsWith('~') || SKIP_BASENAMES.has(basename);
+const SKIP_BASENAMES = new Set([
+  'manifest.json',
+  '_headers',
+  'review-notes.json',
+  'bundle.json',
+  'COURSE-BRIEF.md',
+  'FIGURES.md',
+  'GENERATION-LOG.md',
+  'OUTLINE.md',
+  'BANK-NOTES.md',
+  'README.md',
+  'NOTES.md',
+]); // regenerated or authoring-only, never exported
+const SKIP_DIRS = new Set([
+  'source',
+  'build',
+  'steer',
+  'gates-last',
+  '_work',
+  'old-artifacts',
+  'node_modules',
+  '__MACOSX',
+  'shots',
+  'scratch',
+]);
+const SKIP_SUFFIXES = ['.swp', '~', '.pdf', '.stub.md', '.dropped-stub.md', '.design.md', '.helper.md'];
+
+function isSkippable(basename, isDir = false) {
+  if (basename.startsWith('.')) return true;
+  if (isDir) return SKIP_DIRS.has(basename);
+  if (SKIP_BASENAMES.has(basename)) return true;
+  const lower = basename.toLowerCase();
+  return SKIP_SUFFIXES.some((s) => lower.endsWith(s));
 }
 
 function walkFiles(rootDir) {
   const out = [];
   (function recurse(dir) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (isSkippable(entry.name)) continue;
+      const isDir = entry.isDirectory();
+      if (isSkippable(entry.name, isDir)) continue;
       const abs = path.join(dir, entry.name);
-      if (entry.isDirectory()) recurse(abs);
+      if (isDir) recurse(abs);
       else if (entry.isFile()) out.push(path.relative(rootDir, abs).split(path.sep).join('/'));
     }
   })(rootDir);

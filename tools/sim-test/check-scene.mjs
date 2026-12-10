@@ -48,6 +48,7 @@ import { unusedRecipes } from './lib/kit-use.mjs';
 import { contrastLint } from './contrast-lint.mjs';
 import { usePortFlag } from './lib/serve.mjs';
 import { sceneProfile } from './lib/profile.mjs';
+import { auditSceneFile } from '../polish-audit.mjs';
 
 const USAGE = 'node tools/sim-test/check-scene.mjs <L0N/Scene | Scene | path | lesson folder L0N> [--bundle <id|dir>] [--no-browser] [--no-probes] [--verbose] [--look id] [--port N]'; // also --no-count (tool-made call, not counted), --more (operator: run past the budget)
 const A = parseArgs(process.argv.slice(2), { tool: 'check-scene', file: import.meta.url, usage: USAGE, val: ['bundle', 'look', 'port'], bool: ['no-browser', 'no-probes', 'verbose', 'more', 'no-count'] });
@@ -462,6 +463,17 @@ for (const file of scenes) {
     for (const n of cl.note) if (/^0 colour pairs/.test(n)) NOTE(`contrast-lint: ${n}`);
     if (cl.warn.length) NOTE(`contrast (palette, not this scene): ${cl.warn.length} pair(s) under WCAG: ${cl.warn.slice(0, 3).map((l) => l.replace(/^.*?: /, '')).join('; ')}${cl.warn.length > 3 ? '; ...' : ''}`);
     done.push('contrast-lint');
+  }
+
+  // polish-audit: static layout, minigame, visual and arcade checks
+  {
+    const auditFindings = auditSceneFile(file, { bundleDir: B });
+    for (const f of auditFindings) {
+      const msg = `polish-audit [${f.code}]: ${f.message} (${f.fix})`;
+      if (f.level === 'FAIL') FAIL(msg);
+      else WARN(msg);
+    }
+    done.push('polish-audit');
   }
 
   // DOM kit checks

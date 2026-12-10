@@ -111,10 +111,14 @@ const hostRole = val('host-role') || (String(val('beats')).trim() === '0' ? 'set
 if (hostRole && !['setup', 'explanation', 'observe'].includes(hostRole)) { console.error(`--host-role ${hostRole}: use setup, explanation or observe`); process.exit(2); }
 const roleMount = hostRole === 'setup' || hostRole === 'explanation';
 let beats = Number(val('beats')) || 0;
+let mountBeatCounts = [];
 if (!beats && t.bundle) {
   // only blocks a lesson links count (an orphan block's count is stale)
-  const counts = liveAttachers(attachersOf(t.bundle, file)).map((a) => a.beats).filter((n) => n);
-  if (counts.length) beats = Math.max(...counts);
+  const counts = [...new Set(liveAttachers(attachersOf(t.bundle, file)).map((a) => a.beats).filter((n) => n))].sort((a, b) => a - b);
+  if (counts.length) {
+    beats = counts[counts.length - 1];
+    if (counts.length > 1 && /\bBEAT_MAPS\b/.test(src)) mountBeatCounts = counts;
+  }
 }
 if (!beats) beats = getDeclaredBeatCount(src) || (src.match(/BEAT_STEP_MAP\s*=\s*\[([\s\S]*?)\]\s*;/)?.[1].match(/\[\s*\{/g) || []).length || 0;
 if (!beats && !val('beats')) {
@@ -165,7 +169,9 @@ let steps;
 if (val('steps')) {
   steps = parseSteps(val('steps'), 'shoot');
 } else if (roleMount) steps = [{ role: hostRole, name: hostRole }];
-else steps = Array.from({ length: beats }, (_, b) => ({ beat: b, name: `b${b}` }));
+else if (mountBeatCounts.length > 1) {
+  steps = mountBeatCounts.flatMap((n) => Array.from({ length: n }, (_, b) => ({ beat: b, beats: n, name: `m${n}-b${b}` })));
+} else steps = Array.from({ length: beats }, (_, b) => ({ beat: b, name: `b${b}` }));
 // An arcade: the beats show its menu; one more shot past PLAY, inside the first round.
 // the class chain, as check-scene and sim-lint follow it: a course wrapper (extends FsSort extends ajjiHouse(ArcadeSortScene)) counts too
 const isArcadeSrc = /extends\s+Arcade\w*Scene\b/.test(src) || sceneKindOf(file).chain.some((c) => /^Arcade\w*Scene$/.test(c));
@@ -478,12 +484,14 @@ for (const theme of themes) {
   await page.goto(`${origin}/__kit/preview-harness.html?sim=${encodeURIComponent(simUrl)}&beats=${beats}&hostw=${portrait ? 380 : 680}${portrait ? '&portrait=1' : ''}${extraParams}`);
   try { await page.waitForFunction(() => window.__ready === true, null, { timeout: 15000 }); }
   catch { errors.push(`${theme}: harness never became ready (see page errors)`); await page.close(); continue; }
-  const walk = reportOnly && !val('steps') ? Array.from({ length: beats }, (_, b) => ({ beat: b, name: `b${b}` })) : steps;
+  const walk = reportOnly && !val('steps')
+    ? (mountBeatCounts.length > 1 ? mountBeatCounts.flatMap((n) => Array.from({ length: n }, (_, b) => ({ beat: b, beats: n, name: `m${n}-b${b}` }))) : Array.from({ length: beats }, (_, b) => ({ beat: b, name: `b${b}` })))
+    : steps;
   for (const s of walk) {
     const notes = [];
-    const unknownKeys = Object.keys(s).filter((k) => !['beat', 'ctrl', 'set', 'click', 'tap', 'drag', 'wait', 'name', 'probe', 'role', 'arcade'].includes(k));
-    if (unknownKeys.length) notes.push(`ignored: unknown step key(s) ${unknownKeys.join(', ')} (a shoot step has beat, ctrl, set, click, tap, drag, wait, name, probe)`);
-    if (s.beat != null) await page.evaluate(([b, n]) => { window.__scene.onBeatChange?.(b, n); window.__scene.requestUiUpdate?.(); }, [s.beat, beats]);
+    const unknownKeys = Object.keys(s).filter((k) => !['beat', 'beats', 'ctrl', 'set', 'click', 'tap', 'drag', 'wait', 'name', 'probe', 'role', 'arcade'].includes(k));
+    if (unknownKeys.length) notes.push(`ignored: unknown step key(s) ${unknownKeys.join(', ')} (a shoot step has beat, beats, ctrl, set, click, tap, drag, wait, name, probe)`);
+    if (s.beat != null) await page.evaluate(([b, n]) => { window.__scene.onBeatChange?.(b, n); window.__scene.requestUiUpdate?.(); }, [s.beat, s.beats ?? beats]);
     // A setup / explanation mount: the question host's freeplay call (simulationHost.js).
     if (s.role) await page.evaluate(() => { window.__scene.onBeatChange?.(Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER); window.__scene.requestUiUpdate?.(); });
     // An arcade: press PLAY (startRun) and let the bot play the first round for about 3.5 s, then shoot it mid-play.
@@ -568,12 +576,14 @@ if (!reportOnly && !has('no-sheet') && shots.length > 1) {
   const scale = Number(val('sheet-scale')) || 0.5;
   const names = [...new Set(shots.map((s) => s.name))];
   const cols = themes.filter((th) => shots.some((s) => s.theme === th));
-  const cell = (s) => (s ? `<img src="/__shots/${path.basename(s.file)}" style="zoom:${scale}">` : '');
+  const cell = (s) => (s ? `<img src="/__shots/${path.basename(s.file)}" style="zoom:${scale};max-width:none;display:block">` : '');
   const html = `<!doctype html><body style="margin:0;background:#888;font:13px sans-serif"><table cellspacing="4">${names.map((n) => `<tr><td style="color:#fff;writing-mode:vertical-rl">${n}</td>${cols.map((th) => `<td>${cell(shots.find((s) => s.name === n && s.theme === th))}</td>`).join('')}</tr>`).join('')}</table></body>`;
   fs.writeFileSync(path.join(out, `.${scene}-sheet.html`), html);
-  const page = await browser.newPage({ viewport: { width: 400, height: 300 } });
+  const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   await page.goto(`${origin}/__shots/.${scene}-sheet.html`);
   await page.waitForLoadState('networkidle');
+  const box = await page.locator('table').boundingBox();
+  if (box && box.width > 1600) await page.setViewportSize({ width: Math.ceil(box.width) + 32, height: 900 });
   const sheet = path.join(out, `${scene}${portrait ? '-portrait' : ''}-sheet.png`);
   await page.locator('table').screenshot({ path: sheet });
   fs.unlinkSync(path.join(out, `.${scene}-sheet.html`));

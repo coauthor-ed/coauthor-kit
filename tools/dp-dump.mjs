@@ -25,6 +25,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadTeachQuill, loadSceneClass } from '../validators/thinking-lint.mjs';
+import { bundleFromArg } from './sim-test/lib/bundle.mjs';
 
 const args = process.argv.slice(2);
 const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
@@ -43,9 +44,10 @@ const items = [];
 if (pos[0] && pos[0].endsWith('.json') && !opt('--lesson')) {
   items.push({ file: path.resolve(pos[0]), data: rd(pos[0]) });
 } else {
-  const bundle = opt('--bundle');
+  const bundleArg = opt('--bundle');
   const les = opt('--lesson') || pos[0];
-  if (!bundle || !les) { console.error('usage: node tools/dp-dump.mjs --bundle <dir> --lesson <les-NN | path> [--out <dir>] | <item.json>'); process.exit(2); }
+  if (!bundleArg || !les) { console.error('usage: node tools/dp-dump.mjs --bundle <id|dir> --lesson <les-NN | path> [--out <dir>] | <item.json>'); process.exit(2); }
+  const bundle = bundleFromArg(bundleArg);
   const lf = les.endsWith('.json') ? (path.isAbsolute(les) || fs.existsSync(les) ? les : path.join(bundle, les)) : path.join(bundle, 'lessons', `${les}.json`);
   const lesson = rd(lf);
   for (const b of lesson.blocks || []) {

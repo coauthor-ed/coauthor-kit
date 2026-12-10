@@ -137,6 +137,11 @@ if (A.val('sig')) {
   process.exit(0);
 }
 
+if (!files.length) {
+  console.log('# (no bundle helper .js files found yet)');
+  process.exit(0);
+}
+
 for (const f of files) {
   const { exports, error } = moduleExports(f);
   if (error) { console.log(`\n# ${importPath(f)}: does not parse (${error.message})`); continue; }

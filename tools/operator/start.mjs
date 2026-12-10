@@ -72,7 +72,17 @@ try {
   }
   if (pack && !fs.existsSync(path.join(into, 'packs', 'subject', pack, 'CARD.md'))) notes.push(`WARN subject pack "${pack}": packs/subject/${pack}/CARD.md does not exist yet`);
   fs.mkdirSync(path.join(B, 'source'), { recursive: true }); fs.mkdirSync(path.join(B, '_work'), { recursive: true });
-  if (src) { if (!fs.existsSync(src)) { console.error(`chapter file not found: ${src}`); process.exit(1); } fs.copyFileSync(src, path.join(B, 'source', path.basename(src))); }
+  const resolveSrc = (s) => {
+    const tries = path.isAbsolute(s)
+      ? [s]
+      : [s, path.join(into, 'incoming', s), path.join(into, '..', 'incoming', s), path.join(process.cwd(), 'incoming', s), path.join(process.cwd(), '..', 'incoming', s)];
+    return tries.find((p) => fs.existsSync(p) && fs.statSync(p).isFile()) || '';
+  };
+  if (src) {
+    const found = resolveSrc(src);
+    if (!found) { console.error(`chapter file not found: ${src} (also checked incoming/)`); process.exit(1); }
+    fs.copyFileSync(found, path.join(B, 'source', path.basename(found)));
+  }
   const manifest = { bundleId: id, title: id, subject };
   if (grade) manifest.grade = Number(grade) || grade;
   Object.assign(manifest, { description: '', icon: '', tags: [], publicPath: id });

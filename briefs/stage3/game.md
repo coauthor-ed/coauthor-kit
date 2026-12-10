@@ -15,6 +15,9 @@ For a stub whose role is `game` (block `mini-game@1`), and for `MonsterScene`, `
 - Plain look or college audience: an exercise, not a game (`docs/mini-games.md` "Exercise, not game"): no game, play, level, score, badge or challenge in any string (OBJECTIVE, labels, ARIA_LABEL, feedback); a live model, a check, worked feedback; fits 1280x800 and 390x844 with no page scroll. `prose-lint` flags the words.
 - `withChallenge` has no rounds: the scene owns the deal and the advance; `checkObjective()` returns null until the last round, then `{ ok }` or `{ value, target }`. `solved` latches on the first success (`docs/mini-games.md`, "Rounds": `node tools/doc-section.mjs docs/mini-games.md "Rounds"`).
 - The win condition IS the concept's rule (tie to the lesson's level), not a count of clicks.
+- Step-by-step single-screen layout: 1 active puzzle or round at a time with progress pips (`WIDTH = 620, HEIGHT <= 540` landscape; `PORTRAIT_WIDTH = 380, PORTRAIT_HEIGHT <= 660` portrait) - never stack all puzzles in a tall vertical form wall.
+- Canvas `mini-game@1` (`SimScene` with `withChallenge`): when host `CONTROLS` sit below the canvas, keep canvas height compact (`static HEIGHT = 390` to `410`) or limit host controls to 1 short row so the `Check` button stays above the fold on `1280x800` desktop (`y <= 800`, verified by `slide-shots.mjs`).
+- Set `static SELF_CHECKING = true` when rendering an in-scene Check button (or `check: false` in `mountGame()` on `GameBoard`). Every `GameFrame` button must carry both `.tap` and `.btn` (dark-mode surface). Never hardcode option 0 as correct or leak the answer on miss #1.
 - Quill already reacts in the plugin; use `SimMascotDom` only when he must stand inside the scene.
 
 ## Commands for this kind of scene

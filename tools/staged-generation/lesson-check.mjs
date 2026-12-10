@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // lesson-check - every Stage 2 gate for one lesson, in one command.
 //
-//   node tools/staged-generation/lesson-check.mjs <bundle id | dir> <L0N> [--verbose]
+//   node tools/staged-generation/lesson-check.mjs <bundle id | dir> <L0N> [--verbose] [--all]
+//
+//   --all       also run prose-lint, flow-lint, glossary-lint and question-mix in one batched pass
 //
 //   validate    validators/validate.mjs over the lesson file and every block/
 //               question/explanation JSON of that lesson (only failures printed)
@@ -27,6 +29,7 @@ import { geometrySubject, DIAGRAM_HINT } from './lib/figureField.mjs';
 import { stubDecoration, plainOrCollege } from './lib/plainRules.mjs';
 import { bundleProfile } from './lib/bundleProfile.mjs';
 import { KIT_ROOT, KIT_SIMS, LESSON_ID_RE, lessonSlug, workDirOfLesson, bundleFromArg, defaultBundle, contentFiles, attachersOf, markdownOf, rel } from '../sim-test/lib/bundle.mjs';
+import { auditStage2Lesson } from '../polish-audit.mjs';
 
 const args = process.argv.slice(2);
 const pos = args.filter((a) => !a.startsWith('--'));
@@ -34,6 +37,7 @@ const B = pos[0] ? bundleFromArg(pos[0]) : defaultBundle();
 const L = (pos[1] || '').toUpperCase();
 if (!B || !LESSON_ID_RE.test(L)) { console.error('usage: node tools/staged-generation/lesson-check.mjs <bundle> <L0N | C0N | L<part>-<module>-<lesson>>'); process.exit(2); }
 const verbose = args.includes('--verbose');
+const runAll = args.includes('--all');
 const VISUAL = (() => { const p = bundleProfile(path.dirname(path.dirname(B)), path.basename(B)); return plainOrCollege(p.look, p.audience); })();
 let fails = 0, warns = 0;
 const FAIL = (s) => { fails++; console.log('  FAIL ' + s); };
@@ -136,6 +140,39 @@ for (const arch of Object.keys(ARCADE_SKINS)) {
   } catch { /* no kit copy here: keep the table */ }
 }
 const REQUIRED = ['Save path', 'Attached by', 'Beats', 'Base class', 'Hero', 'Dials', 'Run shows', 'Note card', 'Must get right', 'Not yet taught', 'Reuse'];
+// Parse known domain components from briefs/stage3/INDEX.md and any components named on OUTLINE.md scene lines.
+const KNOWN_COMPONENTS = (() => {
+  const out = [];
+  const idxP = path.join(KIT_ROOT, 'briefs', 'stage3', 'INDEX.md');
+  if (fs.existsSync(idxP)) {
+    for (const ln of fs.readFileSync(idxP, 'utf8').split(/\r?\n/)) {
+      if (!ln.startsWith('|')) continue;
+      for (const m of ln.matchAll(/`(?:Component:\s*)?([A-Z][A-Za-z0-9]+)`/g)) out.push(m[1]);
+    }
+  }
+  return [...new Set(out)];
+})();
+const OUTLINE_SCENE_COMP = (() => {
+  const map = new Map();
+  const outP = path.join(workDirOfLesson(B, L), 'OUTLINE.md');
+  if (!fs.existsSync(outP) || !KNOWN_COMPONENTS.length) return map;
+  const compRe = new RegExp(`\\b(${KNOWN_COMPONENTS.join('|')})\\b`);
+  for (const ln of fs.readFileSync(outP, 'utf8').split(/\r?\n/)) {
+    const sm = /\*\*sim\*\*\s+`([^`]+)`/.exec(ln) || /`([A-Z][A-Za-z0-9]+Scene)`/.exec(ln);
+    if (!sm) continue;
+    const cm = compRe.exec(ln);
+    if (cm) map.set(sm[1], cm[1]);
+  }
+  return map;
+})();
+const SUBJECT_CARD_HAS_COMPS = (() => {
+  try {
+    const bj = JSON.parse(fs.readFileSync(path.join(B, 'bundle.json'), 'utf8')) || {};
+    const subj = String(bj.subjectPack || bj.subject || '').toLowerCase().trim();
+    const cardP = subj ? path.join(KIT_ROOT, 'packs', 'subject', subj, 'CARD.md') : '';
+    return !!(cardP && fs.existsSync(cardP) && /Live domain components/i.test(fs.readFileSync(cardP, 'utf8')));
+  } catch { return false; }
+})();
 const stubs = fs.existsSync(simDir) ? fs.readdirSync(simDir).filter((f) => f.endsWith('.stub.md')).sort().map((f) => path.join(simDir, f)) : [];
 // A scene another lesson owns, mounted here: its stub must now declare this mount too
 // (per-slide beat lists, Beat maps / Same beats, or a variant file) - the gate runs on it.
@@ -169,6 +206,16 @@ for (const p of [...stubs, ...foreign]) {
   const arcade = !!arcadeM;
   const missing = (arcade ? REQUIRED_ARCADE : REQUIRED).filter((k) => line(k) == null || !line(k).trim());
   if (missing.length) FAIL(`${tag}: stub is missing ${missing.join(', ')} (briefs/reference/stub-format.md)`);
+  if (!arcade && !isForeign) {
+    const compInline = line('Component') || (/\bComponent:[ \t]*([A-Za-z][A-Za-z0-9]*)/i.exec(text) || [])[1] || '';
+    const sceneKey = f.replace('.stub.md', '');
+    const outlineComp = OUTLINE_SCENE_COMP.get(sceneKey);
+    if (outlineComp && !compInline.trim()) {
+      FAIL(`${tag}: OUTLINE.md names domain component "${outlineComp}" for ${sceneKey}, but the stub omits "Component: ${outlineComp}" (add it so next.mjs routes Stage 3 to the domain guide)`);
+    } else if (SUBJECT_CARD_HAS_COMPS && !compInline.trim()) {
+      WARN(`${tag}: stub has no "Component: <Name | none>" line - check your Subject Pack's live domain components (packs/subject/<subject>/CARD.md) so Stage 3 gets the matching domain guide`);
+    }
+  }
   const save = line('Save path');
   if (save && save.trim() !== rel(B, scene)) FAIL(`${tag}: Save path "${save}" should be ${rel(B, scene)}`);
   const att = attachersOf(B, scene);
@@ -249,5 +296,38 @@ for (const p of [...stubs, ...foreign]) {
 }
 if (legacy.length) WARN(`${legacy.length} pre-kit stub(s) of already built scenes, format not enforced (judge the scenes with check-scene): ${legacy.slice(0, 4).join(', ')}${legacy.length > 4 ? ', ...' : ''}`);
 console.log(`  ${stubs.length} stub(s), ${srcs.size} simulation src(s) checked`);
+{
+  const auditFindings = auditStage2Lesson(B, L);
+  let auditFails = 0;
+  for (const f of auditFindings) {
+    const msg = `polish-audit [${f.code}] ${f.file}: ${f.message} (${f.fix})`;
+    if (f.level === 'FAIL') { auditFails++; FAIL(msg); }
+    else WARN(msg);
+  }
+  if (!auditFails && verbose) console.log(`  ok   polish-audit: 0 fail, ${auditFindings.length} warn`);
+}
+if (runAll) {
+  const bId = path.basename(B);
+  const extraChecks = [
+    ['prose-lint', [path.join(KIT_ROOT, 'tools', 'prose-lint.mjs'), '--bundle', bId, '--lesson', L]],
+    ['flow-lint', [path.join(KIT_ROOT, 'validators', 'flow-lint.mjs'), '--bundle', bId]],
+    ['glossary-lint', [path.join(KIT_ROOT, 'tools', 'glossary-lint.mjs'), B]],
+    ['question-mix', [path.join(KIT_ROOT, 'tools', 'question-mix.mjs'), '--bundle', bId, '--lesson', L]],
+  ];
+  for (const [label, cmdArgs] of extraChecks) {
+    if (!fs.existsSync(cmdArgs[0])) continue;
+    const r = spawnSync(process.execPath, cmdArgs, { cwd: KIT_ROOT, encoding: 'utf8', maxBuffer: 16 << 20 });
+    const out = ((r.stdout || '') + (r.stderr || '')).trim();
+    if (r.status !== 0) {
+      FAIL(`${label}: exited ${r.status}`);
+      if (out) console.log(out.split('\n').map((l) => '    ' + l).join('\n'));
+    } else if (verbose || /\bWARN\b/i.test(out)) {
+      console.log(`  ok   ${label}`);
+      if (out) console.log(out.split('\n').filter((l) => verbose || /warn|fail|summary|total/i.test(l)).slice(0, 20).map((l) => '    ' + l).join('\n'));
+    } else {
+      console.log(`  ok   ${label}`);
+    }
+  }
+}
 console.log(`\n${fails ? 'FAIL' : 'PASS'} - ${fails} fail(s), ${warns} warning(s)`);
 process.exit(fails ? 1 : 0);

@@ -17,7 +17,7 @@
 //   math-workspace      one item per part, <id>#<part>: expression / interval / step-chain "LaTeX" (step-chain: your
 //                       final line), solution-set ["2","3"] or "2, 3", slots {"<slot id>": "LaTeX"}; two-sided parts are
 //                       checked by hand. Graded by the engine's math core (src/core/math, check.* + form): found via
-//                       --engine <dir>, $COAUTHOR_ENGINE, $COAUTHOR_ENGINE_DIR, or a coauthor checkout next to or above
+//                       --engine <dir>, $COAUTHOR_ENGINE, or a coauthor checkout next to or above
 //                       the repo; not found (or --no-engine): every part is listed "check by hand" with that note.
 //                       An expression key that fails its own `form` rule is a mismatch (KEY-FORM).
 //   plot-function       "3*x - 2" (the function you would plot) or "(0,1) (1,3) (2,5)" (points); targetFunction is
@@ -101,7 +101,7 @@ const AR_TEXT = { a: 'Both A and R are true, and R is the correct explanation of
 const KIT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let MATH = null, MATH_NOTE = '', PARAMS = null;
 function engineDirs() {
-  const c = [A.val('engine'), process.env.COAUTHOR_ENGINE, process.env.COAUTHOR_ENGINE_DIR];
+  const c = [A.val('engine'), process.env.COAUTHOR_ENGINE];
   for (const base of [repo, KIT_ROOT, process.cwd()].filter(Boolean)) for (let d = path.resolve(base), k = 0; k < 4; k++, d = path.dirname(d)) c.push(d, path.join(d, 'coauthor'));
   return [...new Set(c.filter(Boolean).map((d) => path.resolve(d)))];
 }

@@ -1,0 +1,27 @@
+{
+  "type": "skill-catalog@1",
+  "version": "1",
+  "bundleId": "socratic-showcase",
+  "skills": [
+    {
+      "id": "science.dissolving-mass-conservation",
+      "title": {
+        "en": "Predict total mass when a solid dissolves"
+      },
+      "description": {
+        "en": "Add the mass of solvent and solute to predict the mass of a solution."
+      },
+      "lessonRef": "lessons/les-01.json"
+    },
+    {
+      "id": "science.dissolving-particle-model",
+      "title": {
+        "en": "Explain dissolving using particles and gaps"
+      },
+      "description": {
+        "en": "Explain why dissolved sugar disappears from sight yet stays in the mixture."
+      },
+      "lessonRef": "lessons/les-01.json"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Stage R - Critique one lesson (you edit nothing)
 
-If profile.json (or the prompt) names a non-default audience, look or a subject pack, read those cards first; they override this brief.
+If repo-root `profile.json` (not per-bundle; skip if absent) or the prompt names a non-default audience, look or a subject pack, read those cards first; they override this brief.
 
 Invocation: `Read START-HERE.md and follow it. Stage: R. Bundle: X. Scope: L02. Check: facts | pedagogy | answers. [Web: on]`
 Target: one lesson. Output: review notes only, through `node tools/note.mjs` (the operator accepts or rejects each). Write-scope: none: no content file, no log, no scene. A second, different model reads the lesson than the one that wrote it.

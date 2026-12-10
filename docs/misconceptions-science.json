@@ -427,6 +427,66 @@
       }
     },
     {
+      "id": "loud-sound-crosses-vacuum",
+      "topic": "sound",
+      "en": "A louder sound can force its way across a vacuum",
+      "example": "Thinking striking a fork harder makes it heard inside an empty bell jar",
+      "card": {
+        "title": "Loudness still needs matter",
+        "killedBy": "With the air pumped out, striking the fork harder still leaves it silent outside. Loudness cannot cross where there are no particles to pass on the push."
+      }
+    },
+    {
+      "id": "vacuum-stops-source",
+      "topic": "sound",
+      "en": "Pumping out the air stops the source from vibrating",
+      "example": "Thinking a bell or tuning fork goes silent in a vacuum because empty space freezes its prongs",
+      "card": {
+        "title": "The fork still vibrates",
+        "killedBy": "Even in the pumped-out jar the tuning fork's prongs keep blurring to and fro, and touching them with a solid rod carries the sound out at once."
+      }
+    },
+    {
+      "id": "sound-only-travels-in-air",
+      "topic": "sound",
+      "en": "Sound can travel only through air, not through solids or liquids",
+      "example": "Saying sound fails whenever air is missing, even if a solid rod or water connects source and ear",
+      "card": {
+        "title": "Solids and liquids carry sound too",
+        "killedBy": "A scratch on a wooden desk, a click underwater, and a metal rod touching a fork in a vacuum jar are all heard clearly. Sound needs a medium—solid, liquid, or gas—not just air."
+      }
+    },
+    {
+      "id": "sound-is-pushed-air",
+      "topic": "sound-propagation",
+      "en": "Sound is a puff or stream of air pushed out by the source",
+      "example": "Thinking a beaten drum blows a puff of air across the room to your ear.",
+      "card": {
+        "title": "Sound is not a wind",
+        "killedBy": "A drum skin or a tuning fork pushes the air next to it only a tiny way, then pulls back. No stream of air crosses the room: the push is passed on from particle to particle, and that is the sound."
+      }
+    },
+    {
+      "id": "sound-carries-the-air-along",
+      "topic": "sound-propagation",
+      "en": "The particles of the medium travel along with the sound",
+      "example": "Thinking the air next to a ringing bell is carried all the way to your ear.",
+      "card": {
+        "title": "The air stays, the sound moves",
+        "killedBy": "Each particle only moves to and fro about its own place, like the red turn on a slinky. What travels is the compressions and rarefactions, and the energy they carry."
+      }
+    },
+    {
+      "id": "sound-carries-bits-of-source",
+      "topic": "sound-propagation",
+      "en": "Bits of the source travel to the ear",
+      "example": "Thinking tiny pieces of a beaten metal plate fly across to the listener.",
+      "card": {
+        "title": "Nothing of the source travels",
+        "killedBy": "A bell can ring for years and keep its weight. The source only vibrates and makes the air next to it vibrate: a sound wave carries energy, not matter."
+      }
+    },
+    {
       "id": "light-is-seen-leaving-eye",
       "topic": "light",
       "en": "We see because rays go out of our eyes",
@@ -2555,6 +2615,490 @@
       "card": {
         "title": "Direct-N2-leaf idea",
         "killedBy": "Without soil decomposers, rhizobia, or lightning, plants yellow for lack of usable nitrogen even in air rich with nitrogen gas."
+      }
+    },
+    {
+      "id": "light-transmission-means-side-beam-visible",
+      "topic": "chemistry-mixtures",
+      "en": "Thinking that because clear water lets light pass straight through, a beam's path will be visible when looking from the side",
+      "example": "expecting clear salt water to show a bright laser line from the side",
+      "card": {
+        "title": "Clear water shows a beam from the side",
+        "killedBy": "Beaker A lets the laser straight through to the far wall, yet shows no red line from the side because nothing scatters enough light to your eye."
+      }
+    },
+    {
+      "id": "visible-grains-required-for-scattering",
+      "topic": "chemistry-mixtures",
+      "en": "Thinking that only grains resolved by the eye or a hand lens can scatter a beam of light",
+      "example": "predicting milk will not show a beam path because the hand lens shows no grains",
+      "card": {
+        "title": "No visible grains means nothing can scatter light",
+        "killedBy": "Milk in Beaker C showed no grains under the hand lens, yet lit up the laser beam across the liquid."
+      }
+    },
+    {
+      "id": "cloudiness-alone-explains-beam-path",
+      "topic": "chemistry-mixtures",
+      "en": "Treating bulk whiteness or cloudiness as the cause of a beam path without separate particles redirecting light sideways",
+      "example": "saying any white liquid glows on its own without suspended particles",
+      "card": {
+        "title": "Only milky-looking liquids can scatter a beam",
+        "killedBy": "Even a clear-looking liquid shows a laser path in this bench test when suspended particles not resolved by the hand lens scatter light sideways."
+      }
+    },
+    {
+      "id": "uniform-appearance-means-homogeneous",
+      "topic": "chemistry-mixtures",
+      "en": "Assuming any liquid mixture that looks uniform to the eye or hand lens must be a homogeneous solution",
+      "example": "calling milk homogeneous because it looks smooth and even",
+      "card": {
+        "title": "Looks uniform, so it must be a solution",
+        "killedBy": "Diluted milk looks uniform throughout, but the bench beam test reveals separate scattering particles, showing it is heterogeneous."
+      }
+    },
+    {
+      "id": "velocity-is-acceleration",
+      "topic": "motion",
+      "en": "Treating an object's steady velocity reading itself as its acceleration, or thinking that amount is added each second",
+      "example": "A bus cruising at 15 m/s said to have 15 m/s² acceleration",
+      "provisional": true,
+      "card": {
+        "title": "Velocity reading is the acceleration",
+        "killedBy": "If a bus at 15 m/s actually had 15 m/s² acceleration, its speed would jump 15, 30, 45, 60 m/s every second; instead the speedometer stays at 15 m/s, so the change per second is 0."
+      }
+    },
+    {
+      "id": "moving-means-accelerating",
+      "topic": "motion",
+      "en": "Thinking any moving object must have non-zero acceleration and only a parked object has zero acceleration",
+      "example": "Claiming a cruising bus cannot have zero acceleration because it is still moving",
+      "provisional": true,
+      "card": {
+        "title": "Moving means accelerating",
+        "killedBy": "Both a parked bus at 0 m/s and a steady bus at 15 m/s have zero change in velocity from second to second, so both have a = 0 m/s²."
+      }
+    },
+    {
+      "id": "curved-impetus-continues",
+      "topic": "motion",
+      "en": "Expecting an object moving round a circle to keep curving on its own after the circular wall or string is removed",
+      "example": "Predicting a marble keeps going round in a circle or wide curve after lifting the ring",
+      "provisional": true,
+      "card": {
+        "title": "Curved path carries on",
+        "killedBy": "Once the tape ring is lifted, equal-time dots lie along a ruler-straight tangent line because nothing pushes the marble sideways anymore."
+      }
+    },
+    {
+      "id": "radial-outward-escape",
+      "topic": "motion",
+      "en": "Thinking an object released from circular motion shoots straight outward away from the centre along the radius",
+      "example": "Predicting a marble flies straight outward from the centre of the ring when the ring is lifted",
+      "provisional": true,
+      "card": {
+        "title": "Outward along the radius",
+        "killedBy": "When the ring is lifted, the marble leaves straight ahead along the tangent line at the release point, 90 degrees from the outward radius."
+      }
+    },
+    {
+      "id": "work-without-motion",
+      "topic": "motion",
+      "en": "A force does work whenever it acts, even if nothing moves",
+      "example": "Holding a heavy barbell still above the head does work on it",
+      "card": {
+        "title": "Work without moving",
+        "killedBy": "A steel stand can hold the same barbell still for a whole day with no food or fuel. Work is force times displacement, and a still barbell has zero displacement, so no work is done on it, however hard or long the push."
+      },
+      "provisional": true
+    },
+    {
+      "id": "carrying-level-does-work",
+      "topic": "motion",
+      "en": "Carrying a load across level ground does work against its weight",
+      "example": "A porter carrying a bag along a level platform does work on the bag with his upward push",
+      "card": {
+        "title": "Carrying on the level",
+        "killedBy": "The hands push the load up, but on level ground the load moves only sideways. It has no displacement along the upward force, so that force does no work on it."
+      },
+      "provisional": true
+    },
+    {
+      "id": "longer-means-more-work",
+      "topic": "energy",
+      "en": "Taking longer over a job means doing more work",
+      "example": "A slow lift is taken to do more work than a quick one on the same load",
+      "card": {
+        "title": "Longer work",
+        "killedBy": "The same load lifted to the same height gains the same $mgh$ however long it takes: the extra time lowers the power, it adds no work."
+      },
+      "provisional": true
+    },
+    {
+      "id": "motion-without-force-is-work",
+      "topic": "motion",
+      "en": "Any moving object has scientific work being done on it, even when no force pushes or pulls it",
+      "example": "A puck gliding across smooth ice after a stick lets go is said to have work done on it",
+      "card": {
+        "title": "Motion alone is work",
+        "killedBy": "Once a puck glides freely across smooth ice, no forward push acts on it (F = 0). Work needs both a force and a displacement along it, so zero push means zero work."
+      },
+      "provisional": true
+    },
+    {
+      "id": "ke-independent-of-speed",
+      "topic": "motion",
+      "en": "Identical objects carry the same kinetic energy and stop in the same distance even at different speeds",
+      "example": "An identical car moving twice as fast stops in the same distance as the slower car",
+      "card": {
+        "title": "Same car, same energy",
+        "killedBy": "With the same brakes, a car moving twice as fast takes twice as long to stop while moving twice as fast on average, so it needs four times the stopping distance and carries four times the energy."
+      },
+      "provisional": true
+    },
+    {
+      "id": "no-friction-while-coasting",
+      "topic": "motion",
+      "en": "Thinking that once you stop pedalling or pushing on a level road, no horizontal force acts on the object at all (ignoring friction)",
+      "example": "Predicting a coasting bicycle glides at the same speed forever on tarmac because her feet are still",
+      "card": {
+        "title": "No force when coasting",
+        "killedBy": "Even after you stop pedalling, friction from the road and air still pushes backward against the bicycle, slowing it bit by bit; rough roads stop it soonest and wet ice lets it coast farther."
+      },
+      "provisional": true
+    },
+    {
+      "id": "push-must-beat-friction",
+      "topic": "motion",
+      "en": "Believing that to keep cruising at a steady speed on a real surface, the forward push must stay larger than friction",
+      "example": "Claiming a sliding crate needs a push bigger than 35 N friction just to maintain a constant 4 m/s",
+      "card": {
+        "title": "Push must beat friction to cruise",
+        "killedBy": "When the forward push equals friction (40 N forward and 40 N backward), the net force is zero so the object keeps a steady speed; pushing harder than friction makes it speed up."
+      },
+      "provisional": true
+    },
+    {
+      "id": "no-friction-speeds-up",
+      "topic": "motion",
+      "en": "Thinking that with zero friction holding a moving object back, it keeps gaining speed on its own",
+      "example": "Predicting a block sliding across a frictionless floor speeds up faster and faster with no forward push",
+      "card": {
+        "title": "No friction speeds it up",
+        "killedBy": "Speeding up requires an unbalanced forward net force; removing backward friction leaves zero net force, so the block keeps its exact steady velocity."
+      },
+      "provisional": true
+    },
+    {
+      "id": "weight-acts-as-net-force",
+      "topic": "motion",
+      "en": "Thinking an object's downward weight makes the net force non-zero on a level floor because gravity never stops pulling",
+      "example": "Claiming a block sliding on a frictionless horizontal floor slows down due to its downward weight",
+      "card": {
+        "title": "Weight counts as an unbalanced force",
+        "killedBy": "Downward weight is balanced by the equal upward normal push from the level floor, so vertical forces cancel to zero net force."
+      },
+      "provisional": true
+    },
+    {
+      "id": "backward-push-in-accelerating-frame",
+      "topic": "motion",
+      "en": "A real backward push acts on a tilted bob or passenger inside a forward-accelerating bus, even from the road",
+      "example": "Claiming air, the seat, or motion pushes a hanging bob backward inside an accelerating bus",
+      "provisional": true,
+      "card": {
+        "title": "Real backward push idea",
+        "killedBy": "From the pavement, no object touches or pushes the bob backward: Earth pulls straight down and the tilted string pulls up and forward to speed the bob up with the bus."
+      }
+    },
+    {
+      "id": "gravity-tilts-with-motion",
+      "topic": "motion",
+      "en": "When a vehicle accelerates, Earth's gravity tilts sideways with the motion instead of pulling straight down",
+      "example": "Saying gravity itself tilts the hanging bob backward while the bus pulls away",
+      "provisional": true,
+      "card": {
+        "title": "Tilting-gravity idea",
+        "killedBy": "Gravity always pulls straight down toward Earth's centre; only the string leans forward so its horizontal pull accelerates the bob."
+      }
+    },
+    {
+      "id": "still-in-bus-means-zero-net-force",
+      "topic": "motion",
+      "en": "If an object sits still relative to an accelerating bus, the real forces on it must add to zero in the road frame too",
+      "example": "Saying the forces on a tilted hanging bob cancel to zero from the pavement",
+      "provisional": true,
+      "card": {
+        "title": "Still-inside means zero net force",
+        "killedBy": "From the road, the bob speeds up forward alongside the bus, so the real forces leave an unbalanced forward pull."
+      }
+    },
+    {
+      "id": "centrifugal-is-real-outward-force",
+      "topic": "motion",
+      "en": "A real outward centrifugal force acts on an orbiting body in the Sun's or Earth's frame to balance gravity",
+      "example": "Saying Earth stays in orbit because a real outward push balances the Sun's pull",
+      "provisional": true,
+      "card": {
+        "title": "Real outward balance force",
+        "killedBy": "Nothing outside Earth pushes it outward: when gravity cuts off, Earth flies straight along the tangent at 90 degrees to the radius, proving only the inward pull was real."
+      }
+    },
+    {
+      "id": "faster-does-more-work",
+      "topic": "energy",
+      "en": "Doing a job faster means doing more work",
+      "example": "Running up the stairs is taken to do more work on the bag than walking up",
+      "provisional": true,
+      "card": {
+        "title": "Faster work",
+        "killedBy": "A bag carried up 3 m holds $mgh = 240$ J at the top whether the climb took 10 s or 50 s: the time is not in $mgh$, so speed changes the power, not the work."
+      }
+    },
+    {
+      "id": "power-same-as-work",
+      "topic": "energy",
+      "en": "Equal work means equal power, whatever the time taken",
+      "example": "Two people who lift the same bag up the same stairs are taken to have the same power",
+      "provisional": true,
+      "card": {
+        "title": "Power is just work",
+        "killedBy": "Power is work per second: 240 J in 10 s is 24 W, the same 240 J in 50 s is only 4.8 W."
+      }
+    },
+    {
+      "id": "ke-created-from-nothing",
+      "topic": "energy",
+      "en": "A falling or accelerating body creates fresh kinetic energy out of nothing instead of converting potential energy",
+      "example": "Claiming a falling ball gains kinetic energy while its potential energy stays full or total K + U rises above starting mgh",
+      "provisional": true,
+      "card": {
+        "title": "Kinetic energy out of nothing",
+        "killedBy": "Halfway down a fall, potential energy drops from 100 J to 50 J at the exact moment kinetic energy rises from 0 J to 50 J — total K + U never exceeds the starting mgh."
+      }
+    },
+    {
+      "id": "louder-means-higher",
+      "topic": "pitch-loudness",
+      "en": "Loudness and pitch go together: the louder sound is the higher one",
+      "example": "Thinking a drum or thick band struck harder gives a higher note.",
+      "card": {
+        "title": "Loud is not high",
+        "killedBy": "Loudness comes from amplitude, how far the density swings. Pitch comes from frequency, how often it swings. Thunder and a hard-plucked thick band are loud and low; a soft-plucked thin band is soft and high."
+      }
+    },
+    {
+      "id": "higher-frequency-is-louder",
+      "topic": "pitch-loudness",
+      "en": "A higher-frequency (faster-vibrating) sound is always louder",
+      "example": "Thinking the thin band or a high mosquito whine must sound louder than a thick band or thunder simply because it vibrates more times each second.",
+      "provisional": true,
+      "card": {
+        "title": "Faster is not louder",
+        "killedBy": "A thin band plucked softly vibrates three times as fast as a thick band plucked hard, yet its swing and loudness stay small. Faster vibrations raise pitch, while a bigger swing raises loudness."
+      }
+    },
+    {
+      "id": "same-pluck-same-pitch",
+      "topic": "pitch-loudness",
+      "en": "Plucking two bands the same way always makes the same note",
+      "example": "Saying a thin band and a thick band plucked with the same pull must produce the same pitch because the pluck is identical.",
+      "provisional": true,
+      "card": {
+        "title": "Same pluck, different rate",
+        "killedBy": "Pulled by the same 15 mm, the thin band completes 3 swings in 1 second while the thick band completes 1. The pluck sets how far each band swings (loudness), while the band itself sets how fast it swings (pitch)."
+      }
+    },
+    {
+      "id": "small-imbalance-too-weak",
+      "topic": "motion",
+      "en": "A tiny extra weight on one side of a balanced pulley is too small to break equilibrium or start motion",
+      "example": "Predicting a 1 g washer added to a 200 g bob over a smooth pulley leaves both bobs motionless",
+      "provisional": true,
+      "card": {
+        "title": "Too small to move",
+        "killedBy": "Dropping a 1 g washer onto one of two balanced 200 g bobs makes the 201 g side descend faster and faster while the 200 g side rises."
+      }
+    },
+    {
+      "id": "tension-local-to-heavy-side",
+      "topic": "motion",
+      "en": "The pull inside a stretched thread acts only on the heavier side instead of pulling all along the string",
+      "example": "Claiming adding 1 g on the left tightens only the left strand without lifting the right bob",
+      "provisional": true,
+      "card": {
+        "title": "Pull stays on one side",
+        "killedBy": "When 1 g lands on the left bob, the string carries the pull right over the pulley and lifts the 200 g bob on the other side."
+      }
+    },
+    {
+      "id": "tension-adds-both-ends",
+      "topic": "motion",
+      "en": "Equal weights W hanging from both ends of a string add together to double the tension inside it to 2W",
+      "example": "Predicting a spring scale between two 200 g (1.96 N) weights reads 3.92 N instead of 1.96 N",
+      "provisional": true,
+      "card": {
+        "title": "Double pull from two ends",
+        "killedBy": "Replacing one 200 g bob with a wall hook leaves the middle spring scale reading the exact same 1.96 N; the second weight only anchors the far end."
+      }
+    },
+    {
+      "id": "equal-pulls-cancel-tension-to-zero",
+      "topic": "motion",
+      "en": "When equal weights pull opposite ends of a string at rest, the tension inside the middle cancels to zero",
+      "example": "Predicting a middle spring scale between two equal hanging weights reads 0 N",
+      "provisional": true,
+      "card": {
+        "title": "Equal pulls mean zero stretch",
+        "killedBy": "A spring scale spliced between two balanced 200 g (1.96 N) bobs stretches clearly and reads 1.96 N, showing the string is taut inside."
+      }
+    },
+    {
+      "id": "spring-hardens-as-it-stretches",
+      "topic": "motion",
+      "en": "A spring gets harder to stretch as its coils open, so tripling the weight gives less than triple the extension",
+      "example": "Predicting 300 g stretches a spring less than 6 cm when 100 g stretched it 2 cm",
+      "provisional": true,
+      "card": {
+        "title": "Hardening spring",
+        "killedBy": "Adding 100 g discs one by one moves the pointer in equal 2 cm steps: 2 cm, 4 cm, and 6 cm within the elastic limit."
+      }
+    },
+    {
+      "id": "spring-softens-as-it-stretches",
+      "topic": "motion",
+      "en": "A spring gets easier to stretch once pulled, so tripling the weight gives more than triple the extension",
+      "example": "Predicting 300 g stretches a spring more than 6 cm when 100 g stretched it 2 cm",
+      "provisional": true,
+      "card": {
+        "title": "Softening spring",
+        "killedBy": "Hanging 100 g, 200 g, and 300 g gives 2 cm, 4 cm, and 6 cm; each 100 g step adds the exact same 2 cm within the elastic limit."
+      }
+    },
+    {
+      "id": "spring-saturates-at-first-load",
+      "topic": "motion",
+      "en": "Once an initial weight stretches a spring, hanging extra weight adds no further extension",
+      "example": "Predicting 300 g keeps the pointer stuck at 2 cm because 100 g already stretched it out",
+      "provisional": true,
+      "card": {
+        "title": "Maxed-out at first load",
+        "killedBy": "Adding a second and third 100 g weight stretches the spring straight past 2 cm to 4 cm and 6 cm."
+      }
+    },
+    {
+      "id": "stiffness-changes-with-load",
+      "topic": "motion",
+      "en": "Hanging a heavier load makes a spring stiffer or changes its stretch per unit force inside the elastic limit",
+      "example": "Claiming a 300 g stack changes the spring constant instead of scaling extension proportionally",
+      "provisional": true,
+      "card": {
+        "title": "Weight changes the spring",
+        "killedBy": "On the same spring, 100 g, 200 g, and 300 g all give 2 cm per 100 g; only swapping to a thicker spring changes that ratio to 1 cm per 100 g."
+      }
+    },
+    {
+      "id": "total-length-confused-with-extension",
+      "topic": "motion",
+      "en": "Scaling a spring's total hanging length directly with load instead of scaling only the extension past natural length",
+      "example": "Multiplying total length (empty length + stretch) by 2.5 when load increases 2.5 times",
+      "provisional": true,
+      "card": {
+        "title": "Total length instead of stretch",
+        "killedBy": "Proportionality applies only to the stretch measured from the empty dashed zero mark, not to the unstretched coil length."
+      }
+    },
+    {
+      "id": "fixed-anchor-pulls-harder",
+      "topic": "motion",
+      "en": "A rigid wall or fixed anchor exerts a larger force than the hand or object pulling on it",
+      "example": "Two spring balances are hooked together with A fixed to a wall and B pulled by a hand. A learner says balance A reads more because the wall holds it still.",
+      "card": {
+        "title": "Fixed wall pulls harder",
+        "killedBy": "When balance B is pulled with 6 N, both balance A (on the wall) and balance B (in your hand) read 6 N; replacing the wall with a second hand gives the exact same 6 N reading."
+      }
+    },
+    {
+      "id": "same-force-same-acceleration",
+      "topic": "motion",
+      "en": "The same force gives every object the same acceleration, whatever its mass",
+      "example": "The same cup pulls a cart and a cart of double mass, so both get the same acceleration",
+      "card": {
+        "title": "Same pull, different carts",
+        "killedBy": "The same pull from the cup gave the cart with double the mass a smaller acceleration; a 60 N push gives a 20 kg handcart 3 m/s² but a 60 kg one only $60 / 60 = 1$ m/s²."
+      }
+    },
+    {
+      "id": "smaller-partner-exerts-no-force",
+      "topic": "motion",
+      "en": "A small or light object exerts no force back on a big one",
+      "example": "A fruit falls to the Earth. A learner says the fruit does not pull the Earth at all.",
+      "card": {
+        "title": "The fruit pulls the Earth too",
+        "killedBy": "A compass needle pulls the magnet as hard as the magnet pulls it, and the fruit pulls the Earth as hard as the Earth pulls it. The big partner only moves too little to see."
+      }
+    },
+    {
+      "id": "compact-shape-falls-faster",
+      "topic": "motion",
+      "en": "A compact or crumpled shape naturally falls faster than a wide flat shape even when no air is present",
+      "example": "Predicting a crumpled paper ball still lands before an equal-mass flat sheet inside a pumped-out vacuum tube",
+      "provisional": true,
+      "card": {
+        "title": "Compact shape always wins",
+        "killedBy": "Once all air is pumped out of the tubes, a flat paper sheet and a crumpled ball fall side by side and touch the bottom at the exact same instant."
+      }
+    },
+    {
+      "id": "no-air-means-no-gravity",
+      "topic": "motion",
+      "en": "Pumping out the air removes gravity too, so objects float or hover in a vacuum",
+      "example": "Predicting paper pieces float inside an evacuated glass tube or that a hammer floats on the airless Moon",
+      "provisional": true,
+      "card": {
+        "title": "No air means no gravity",
+        "killedBy": "Gravity does not need air — in a pumped-out tube or on the airless Moon, dropped objects still fall straight down."
+      }
+    },
+    {
+      "id": "gravity-proportional-to-distance-from-surface",
+      "topic": "motion",
+      "en": "Gravity weakens in direct proportion to the distance from Earth's surface, so the same distance up and down gives the same g",
+      "example": "The depth rule g(1 - h/R) used above the ground; or expecting doubling distance to 2R to halve g instead of quartering it",
+      "card": {
+        "title": "Same distance, same gravity",
+        "killedBy": "Above the surface g falls with the square of R/(R+h) and never reaches zero; below it, g falls in a straight line with depth to zero at the centre."
+      }
+    },
+    {
+      "id": "gravity-constant-with-height",
+      "topic": "motion",
+      "en": "Earth's gravity stays fixed at 9.8 m/s² at every height above the ground",
+      "example": "Predicting a probe 800 km or 6400 km above Earth still reads 9.80 m/s²",
+      "provisional": true,
+      "card": {
+        "title": "Same 9.8 everywhere up",
+        "killedBy": "Moving farther from Earth's centre weakens gravity: the gauge drops from 9.80 m/s² at the ground to 7.74 m/s² at 800 km and 2.45 m/s² at 6400 km."
+      }
+    },
+    {
+      "id": "water-makes-ions",
+      "topic": "matter",
+      "en": "Water makes the ions; solid salt has none",
+      "example": "Predicting molten salt stays dark because no water is present to create ions",
+      "card": {
+        "title": "Water-made ions",
+        "killedBy": "The ions formed when an electron moved from sodium to chlorine, long before any water, so a dry crystal is already full of Na⁺ and Cl⁻."
+      }
+    },
+    {
+      "id": "only-metals-conduct",
+      "topic": "matter",
+      "en": "Only metals conduct electricity",
+      "example": "Claiming neither salt water nor molten salt can carry current because salt is not a metal",
+      "card": {
+        "title": "Metals-only conduction",
+        "killedBy": "Salt water and molten salt light the bulb because moving ions carry the charge, so a substance does not need to be a metal to conduct."
       }
     }
   ]

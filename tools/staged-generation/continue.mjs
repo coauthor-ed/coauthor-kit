@@ -58,6 +58,10 @@ function main() {
   if (!isCheckout(repoDir)) { console.error(`${repoDir} doesn't look like a content-repo-template checkout (missing AGENTS.md or courses/).`); return 2; }
   const bundleId = resolveBundleId(repoDir, val('--bundle'));
   if (!bundleId) { console.error(`--bundle <id> is required (or the only bundle)\nusage: ${USAGE}`); return 2; }
+  if (!fs.existsSync(path.join(repoDir, 'courses', bundleId))) {
+    console.error(`courses/${bundleId}/ does not exist. Scaffold one first with tools/operator/start.mjs or fix --bundle.`);
+    return 1;
+  }
   const harness = val('--harness');
   console.log(step1(repoDir, bundleId, harness));
   const r = recover(repoDir, bundleId, {});
