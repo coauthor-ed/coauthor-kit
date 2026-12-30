@@ -3100,6 +3100,246 @@
         "title": "Metals-only conduction",
         "killedBy": "Salt water and molten salt light the bulb because moving ions carry the charge, so a substance does not need to be a metal to conduct."
       }
+    },
+    {
+      "id": "losing-electron-makes-negative",
+      "topic": "matter",
+      "en": "Losing an electron leaves an atom negative",
+      "example": "Predicting Na⁻ (−1) after neutral sodium loses 1 electron because losing feels like a minus",
+      "card": {
+        "title": "Lose-a-minus idea",
+        "killedBy": "An electron is negative, so an atom that loses one has more positive charge than negative, and sodium with 11 protons and 10 electrons is Na⁺, not Na⁻."
+      }
+    },
+    {
+      "id": "atom-always-neutral",
+      "topic": "matter",
+      "en": "An atom stays neutral (charge 0) even after losing or gaining an electron",
+      "example": "Predicting sodium stays at charge 0 after 1 electron moves to chlorine",
+      "card": {
+        "title": "Always-neutral atom",
+        "killedBy": "An atom is neutral only when protons and electrons are equal; once sodium loses an electron (11p⁺, 10e⁻), its charge is +1."
+      }
+    },
+    {
+      "id": "gaining-electron-makes-positive",
+      "topic": "matter",
+      "en": "Gaining an electron gives an atom a positive charge",
+      "example": "Predicting Cl⁺ (+1) or F⁺ (+1) after a chlorine or fluorine atom gains 1 electron",
+      "card": {
+        "title": "Gain-a-plus idea",
+        "killedBy": "Each electron carries a negative charge, so chlorine gaining one has 17 protons and 18 electrons, giving Cl⁻ (−1), not Cl⁺."
+      }
+    },
+    {
+      "id": "solute-crosses-membrane",
+      "topic": "membrane-transport",
+      "en": "Salt or sugar crosses a selectively permeable membrane along with water to even out concentration"
+    },
+    {
+      "id": "membrane-sealed",
+      "topic": "membrane-transport",
+      "en": "A cell membrane is completely sealed so not even water can cross it"
+    },
+    {
+      "id": "strong-solution-gives-water",
+      "topic": "membrane-transport",
+      "en": "A concentrated salt or sugar solution pushes water into a cell or toward the purer side"
+    },
+    {
+      "id": "cells-mitosis-halves",
+      "topic": "cell-division-mechanism",
+      "en": "Mitosis shares the chromosomes out, so each new cell gets half."
+    },
+    {
+      "id": "mitosis-doubles-daughter",
+      "topic": "cell-division-mechanism",
+      "en": "Copying DNA before mitosis leaves each daughter cell with double the parent's chromosome number."
+    },
+    {
+      "id": "mitosis-copy-after-works",
+      "topic": "cell-division-mechanism",
+      "en": "A cell can split its chromosomes in half first and each daughter cell can simply rebuild the missing chromosomes afterwards."
+    },
+    {
+      "id": "polar-air-thicker",
+      "topic": "earth-science",
+      "en": "The layer of air over the poles is much thicker than at the equator and blocks most sunlight",
+      "example": "Poles have a thicker atmosphere blanket that stops sunlight",
+      "card": {
+        "title": "Thicker-polar-air idea",
+        "killedBy": "Earth's shell of air is about the same thickness all around; slanted rays cross a longer path through that same shell, and spreading over more ground is the main reason poles stay cold."
+      }
+    },
+    {
+      "id": "ice-makes-polar-cold",
+      "topic": "earth-science",
+      "en": "Polar ice makes its own cold and chills the arriving sunlight before it can warm the ground",
+      "example": "Ice creates coldness at the poles",
+      "card": {
+        "title": "Ice-makes-cold idea",
+        "killedBy": "Ice does not create cold. The poles stay cold mainly because parallel rays spread over a huge area there, so each square metre receives far less sunlight energy."
+      }
+    },
+    {
+      "id": "no-sun-no-wind",
+      "topic": "earth-science",
+      "en": "Without sunlight shining, local winds stop completely until sunrise",
+      "example": "The mountain wind stops after sunset because the Sun is gone",
+      "card": {
+        "title": "No-sun-no-wind idea",
+        "killedBy": "After sunset, uneven cooling keeps creating temperature and pressure differences: the slopes cool faster than the valley floor, driving a cool mountain breeze down into the valley."
+      }
+    },
+    {
+      "id": "breeze-direction-fixed",
+      "topic": "earth-science",
+      "en": "Warm air always rises uphill, so slope winds blow up the mountain even at night",
+      "example": "Air keeps moving up the hills after dark because warm air rises",
+      "card": {
+        "title": "Always-uphill-wind idea",
+        "killedBy": "Warm air rises, but after sunset the slopes cool faster than the valley floor, so the air over the slopes is the cool, dense air and sinks down them."
+      }
+    },
+    {
+      "id": "slopes-stay-warmer-at-night",
+      "topic": "earth-science",
+      "en": "Slopes that heated up more by day stay warmer than the valley floor after sunset",
+      "example": "The slopes got hotter in the sun, so they remain warmer at night too",
+      "card": {
+        "title": "Slopes-stay-warm idea",
+        "killedBy": "Exposed mountain slopes lose heat to the night sky faster than the sheltered valley floor, so at night the slopes become cooler than the valley floor."
+      }
+    },
+    {
+      "id": "tis-cell-count-decides",
+      "topic": "biology-tissues",
+      "en": "What a body can do depends on how many cells it has, not on how the work is shared",
+      "example": "A thousand amoeba-like cells can catch bigger food",
+      "card": {
+        "title": "Strength in numbers",
+        "killedBy": "A clump of 1,000 cells that each work alone still does only what one amoeba does."
+      }
+    },
+    {
+      "id": "tis-every-cell-every-job",
+      "topic": "biology-tissues",
+      "en": "One cell or tissue doing every job works as well as giving each job to its own group",
+      "example": "Let every cell pass on a little water and a little food",
+      "card": {
+        "title": "Everyone does everything",
+        "killedBy": "Groups that each do one job again and again do it well, while a cell that keeps switching jobs does none of them well."
+      }
+    },
+    {
+      "id": "tis-tissue-any-cell-mix",
+      "topic": "biology-tissues",
+      "en": "Any group of cells in one place is a tissue, even cells of different kinds working alone",
+      "example": "Skin, bone and nerve cells in the arm make one tissue",
+      "card": {
+        "title": "Any heap is a tissue",
+        "killedBy": "A tissue is a group of similar cells that share one job; a mix of different cells working alone is not one."
+      }
+    },
+    {
+      "id": "tis-position-makes-type",
+      "topic": "biology-tissues",
+      "en": "Where a cell sits decides what kind of cell it is; move it and it changes",
+      "example": "A cell pushed away from the tip has become a permanent cell",
+      "card": {
+        "title": "Place makes the cell",
+        "killedBy": "A cell shows it has differentiated by a change in its structure and job, not by where it has moved to."
+      }
+    },
+    {
+      "id": "chromosomes-auto-trim-to-species-count",
+      "topic": "genetics",
+      "en": "Full-set gametes automatically trim or average back to 46 chromosomes in the child",
+      "example": "46 + 46 staying 46 in child and grandchild",
+      "card": {
+        "title": "Auto-trimming chromosome idea",
+        "killedBy": "When two full 46-chromosome cells fuse, the child gets 92 and the grandchild 184; only halving before fusion keeps 46 steady."
+      }
+    },
+    {
+      "id": "reproduction-halves-body-count-each-gen",
+      "topic": "genetics",
+      "en": "Sexual reproduction cuts the body-cell chromosome count in half every generation",
+      "example": "46 in parents, 23 in child, 12 in grandchild",
+      "card": {
+        "title": "Shrinking-count idea",
+        "killedBy": "Each parent gives half (23), and two halves join to restore the full 46 in the child every generation."
+      }
+    },
+    {
+      "id": "chromosomes-reset-after-one-generation",
+      "topic": "genetics",
+      "en": "Passing full sets doubles the count once to 92, then resets to 46 in the grandchild",
+      "example": "92 in child, then back to 46 in grandchild",
+      "card": {
+        "title": "One-generation-spike idea",
+        "killedBy": "Without halving, two 92-chromosome parents pass 92 each, giving 184 in the grandchild — the doubling never resets on its own."
+      }
+    },
+    {
+      "id": "metal-bond-is-covalent-pairs",
+      "topic": "bonding",
+      "en": "Metallic bonding consists of fixed covalent shared pairs between neighbour atoms",
+      "example": "Metal atoms held together by stretchy covalent pairs when hammered",
+      "card": {
+        "title": "Giant-covalent metal",
+        "killedBy": "Fixed covalent pairs snap when layers shift; metals bend because a non-directional electron sea flows with the ions."
+      }
+    },
+    {
+      "id": "metal-layers-cannot-slide",
+      "topic": "bonding",
+      "en": "Atoms in a solid metal lattice are locked rigidly in place and cannot slide sideways without cracking",
+      "example": "Thinking any hammered metal lattice must either stay frozen or shatter like a brittle crystal",
+      "card": {
+        "title": "Locked-rigid metal",
+        "killedBy": "In real metals, layers of positive ions slide over each other under a hammer while the shared electron sea keeps holding them intact."
+      }
+    },
+    {
+      "id": "metal-electrons-stay-on-own-atoms",
+      "topic": "bonding",
+      "en": "Outer electrons in a solid metal stay bound to their own individual atoms instead of forming a shared sea",
+      "example": "Thinking each silver or copper atom keeps its outer electron locked in its own orbit during bending",
+      "card": {
+        "title": "Atom-locked electrons",
+        "killedBy": "Metal atoms release outer electrons into a delocalised sea shared across all positive ions in the lattice."
+      }
+    },
+    {
+      "id": "enzymes-are-living-germs",
+      "topic": "biotechnology",
+      "en": "Enzymes in washing powder are living microbes that eat stains",
+      "example": "Boiling water kills living detergent germs",
+      "card": {
+        "title": "Living-enzyme idea",
+        "killedBy": "An enzyme has no cell or DNA and cannot divide; it is a folded protein that unfolds in boiling water."
+      }
+    },
+    {
+      "id": "hotter-water-always-cleans-enzymes",
+      "topic": "biotechnology",
+      "en": "Boiling water makes laundry enzymes clean stubborn stains faster",
+      "example": "Wash protease detergent at 95 C to lift egg white faster",
+      "card": {
+        "title": "Hotter-always-better wash",
+        "killedBy": "Boiling water unfolds the enzyme's pocket so it can no longer grip the stain; warm water works best."
+      }
+    },
+    {
+      "id": "one-enzyme-cleans-all-stains",
+      "topic": "biotechnology",
+      "en": "Any laundry enzyme can break down any food stain once the water is warm",
+      "example": "Amylase removes dried egg-white protein stains",
+      "card": {
+        "title": "All-purpose enzyme",
+        "killedBy": "Each enzyme pocket matches one substrate shape: protease cuts protein, amylase cuts starch, and lipase cuts fat."
+      }
     }
   ]
 }

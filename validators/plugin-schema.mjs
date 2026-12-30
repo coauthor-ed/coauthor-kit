@@ -16,7 +16,7 @@ export const snapshotDate = SNAP?.generated || null;
 
 // keys any question may carry (metadata, authoring, practice and companion media read by the hosts)
 const META = ['id', 'type', 'difficulty', 'topicId', 'chapterId', 'subject', 'grade', 'bloomLevel', 'tags', 'skills', 'hints', 'explanation',
-  'explanationSlide', 'authoring', 'estimatedTimeSec', 'practice', 'markdownRef', '_comment', '_src', 'marks', 'poolable', 'diagnosticFor', 'hideHints'];
+  'explanationSlide', 'authoring', 'estimatedTimeSec', 'practice', 'markdownRef', '_comment', '_src', 'marks', 'poolable', 'diagnosticFor', 'hideHints', 'socraticRemediation'];
 // what QuestionBase itself renders for every subclass
 const BASE = ['stem', 'image', 'simulation', 'graph', 'diagram', 'hints', 'explanation', 'explanationSlide'];
 // keys an author (or model) invents that the plugin silently ignores, while the item looks keyed: always FAIL

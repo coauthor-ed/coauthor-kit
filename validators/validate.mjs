@@ -63,11 +63,16 @@ import { fileURLToPath } from 'node:url';
 import { validateLesson } from './lesson.js';
 import { checkFigure } from './figure.js';
 import { checkQuestion, hasSchema } from './plugin-schema.mjs';
+import {
+  validateQuestionSocraticRemediation,
+  validateSocraticPackFile,
+  validateSocraticTutorBlock,
+} from './socratic-pack-validate.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..');
 
-const VALID_BLOCK_TYPES = ['text-block@1', 'content-block@1', 'poe-predict@1', 'poe-observe-sim@1', 'poe-explain@1', 'diagram-explore@1', 'reflection@1', 'mini-game@1', 'socratic-episode@1'];
+const VALID_BLOCK_TYPES = ['text-block@1', 'content-block@1', 'poe-predict@1', 'poe-observe-sim@1', 'poe-explain@1', 'diagram-explore@1', 'reflection@1', 'mini-game@1', 'socratic-episode@1', 'socratic-tutor@1'];
 const VALID_QUESTION_TYPES = [
   'mcq-single@2', 'numeric-value@1', 'fuzzy-descriptive@1', 'drag-match@1',
   // 'molecule-drag-match@1' is a legacy alias for 'drag-match@1'
@@ -978,6 +983,10 @@ function classify(data) {
   if (data.type === 'detour@1') return 'detour';
   if (data.type === 'question-bank@1') return 'bank';
   if (data.type === 'socratic-episode-graph@1') return 'episode-graph';
+  if (data.type === 'socratic-pack@1') return 'socratic-pack';
+  if (['socratic-skill-dag@1', 'socratic-misconception-net@1', 'socratic-workbenches@1', 'socratic-cell-pack@1'].includes(data.type)) {
+    return 'socratic-pack-member';
+  }
   if (data.type === 'skill-catalog@1') return 'skills';
   if (VALID_QUESTION_TYPES.includes(data.type)) return 'question';
   if (VALID_BLOCK_TYPES.includes(data.type)) return 'block';
@@ -1006,7 +1015,7 @@ if (BUNDLE_ARG !== null) {
     return false;
   };
   const walkB = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walkB(f); else if (e.name.endsWith('.json') && keep(path.relative(dir, f))) files.push(f); } };
-  for (const sub of ['lessons', 'modules', 'blocks', 'questions', 'episodes', 'detours', 'banks', 'explanations']) if (fs.existsSync(path.join(dir, sub))) walkB(path.join(dir, sub));
+  for (const sub of ['lessons', 'modules', 'blocks', 'questions', 'episodes', 'detours', 'banks', 'explanations', 'socratic-packs']) if (fs.existsSync(path.join(dir, sub))) walkB(path.join(dir, sub));
   if (!nn) for (const f of ['bundle.json', 'misconceptions.json', 'glossary.json', 'skills.json']) if (fs.existsSync(path.join(dir, f))) files.push(path.join(dir, f));
   else if (fs.existsSync(path.join(dir, 'skills.json'))) files.push(path.join(dir, 'skills.json'));
   if (!files.length) { console.error(`validate: no content files in ${dir}${nn ? ` for lesson ${LESSON_ARG}` : ''}`); process.exit(2); }
@@ -1036,9 +1045,29 @@ for (const file of files) {
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
   const base = path.basename(file);
   // Kit files with no "type": a light shape check, not "Unrecognized type" (export-course.mjs passes every .json it ships).
-  const kind = base === 'bundle.json' ? 'bundle-meta' : base === 'glossary.json' ? 'glossary' : base === 'misconceptions.json' ? 'misconceptions' : base === 'skills.json' ? 'skills' : classify(data);
+  // Check explicit Socratic pack member types first so socratic-packs/<id>/{skills,misconceptions}.json
+  // are never misclassified as bundle-root skill-catalog@1 or museum misconceptions.json.
+  const preKind = classify(data);
+  const kind = (preKind === 'socratic-pack' || preKind === 'socratic-pack-member')
+    ? preKind
+    : (base === 'bundle.json' ? 'bundle-meta' : base === 'glossary.json' ? 'glossary' : base === 'misconceptions.json' ? 'misconceptions' : base === 'skills.json' ? 'skills' : preKind);
   let result;
-  if (kind === 'bundle-meta') {
+  if (kind === 'socratic-pack') {
+    const r = await validateSocraticPackFile(file);
+    result = { valid: !r.errors.length, errors: r.errors, warnings: r.warnings };
+  } else if (kind === 'socratic-pack-member') {
+    const parentPack = fs.existsSync(path.join(path.dirname(file), 'pack.json'))
+      ? path.join(path.dirname(file), 'pack.json')
+      : (fs.existsSync(path.join(path.dirname(path.dirname(file)), 'pack.json'))
+        ? path.join(path.dirname(path.dirname(file)), 'pack.json')
+        : null);
+    if (parentPack) {
+      const r = await validateSocraticPackFile(parentPack);
+      result = { valid: !r.errors.length, errors: r.errors, warnings: r.warnings };
+    } else {
+      result = { valid: true, errors: [], warnings: [] };
+    }
+  } else if (kind === 'bundle-meta') {
     const errors = typeof data.bundleId === 'string' && data.bundleId ? [] : ['bundle.json needs a "bundleId" string'];
     result = { valid: !errors.length, errors };
   } else if (kind === 'skills') {
@@ -1257,9 +1286,21 @@ for (const file of files) {
       mw.lintEstimate(data, mwCore.P || null, (level, rule, msg) => (level === 'FAIL' ? result.errors : result.warnings).push(`mw-lint ${rule}: ${msg}`));
     }
     await thinkingLint(data, result, file);
+    if (data.socraticRemediation !== undefined) {
+      const bRoot = findBundleRoot(file);
+      const sr = await validateQuestionSocraticRemediation(data, bRoot);
+      result.errors.push(...sr.errors);
+      result.warnings.push(...sr.warnings);
+    }
     result.valid = result.errors.length === 0;
   } else if (kind === 'block') {
     result = { valid: true, errors: validateBlockLocal(data, file), warnings: predictMathWarnings(data) };
+    if (data.type === 'socratic-tutor@1') {
+      const bRoot = findBundleRoot(file);
+      const st = await validateSocraticTutorBlock(data, bRoot);
+      result.errors.push(...st.errors);
+      result.warnings.push(...st.warnings);
+    }
     await thinkingLint(data, result, file);
     result.valid = result.errors.length === 0;
   } else if (kind === 'module') {

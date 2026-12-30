@@ -149,10 +149,11 @@ function normalizeLessonFilter(raw) {
 function matchesLesson(rel, lessonCode) {
   if (!lessonCode) return true;
   const num = lessonCode.replace(/^L/i, '');
-  if (rel === 'manifest.json' || rel === 'glossary.json' || rel === 'bundle.json' || rel === 'misconceptions.json') return true;
+  if (rel === 'manifest.json' || rel === 'glossary.json' || rel === 'bundle.json' || rel === 'misconceptions.json' || rel === 'skills.json') return true;
   if (rel.startsWith('modules/')) return true;
+  if (rel.startsWith('socratic-packs/')) return true;
   if ((rel.startsWith('simulations/') || rel.startsWith('media/')) && !/^(simulations|media)\/L\d+\//i.test(rel)) return true;
-  if (new RegExp(`^lessons/les-?0*${Number(num)}\\.json$`, 'i').test(rel)) return true;
+  if (new RegExp(`^lessons/les-?0*${Number(num)}(?:-[^/]+)?\\.json$`, 'i').test(rel)) return true;
   if (new RegExp(`^(blocks|questions|simulations|media|explanations|episodes)/${lessonCode}/`, 'i').test(rel)) return true;
   if (new RegExp(`^detours/${lessonCode}[-_/]`, 'i').test(rel)) return true;
   return false;
