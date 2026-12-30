@@ -14,7 +14,7 @@
   "stem": {
     "en": "30 g of sugar is completely dissolved in 270 g of water. What is the mass of the sugar solution in grams?"
   },
-  "correctAnswer": 300,
+  "expectedValue": 300,
   "tolerance": 0.5,
   "unit": "g",
   "wrongValues": [

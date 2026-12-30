@@ -11,7 +11,12 @@
     "en": "Reference module showcasing socratic-episode@1 patterns."
   },
   "lessons": [
-    "lessons/les-01.json"
+    {
+      "lessonRef": "lessons/les-01.json",
+      "title": {
+        "en": "Where Does the Sugar Go?"
+      }
+    }
   ],
   "curriculumAlignment": {
     "board": "CBSE",

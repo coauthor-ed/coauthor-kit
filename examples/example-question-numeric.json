@@ -1,7 +1,7 @@
 {
   "id": "q-tiled-rectangles",
   "type": "numeric-value@1",
-  "difficulty": "hard",
+  "difficulty": "medium",
   "bloomLevel": "apply",
   "stem": {
     "en": "Nine identical rectangles are arranged in a 3×3 grid to form one large rectangle. Each small rectangle is twice as long as it is wide. If the area of the large rectangle is 72 cm², find the perimeter of one small rectangle, in cm."
